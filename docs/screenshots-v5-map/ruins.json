@@ -1,0 +1,33 @@
+{
+  "tag": "ruins",
+  "stats": {
+    "fx": 0,
+    "tweens": 0,
+    "walks": 0,
+    "entities": 4,
+    "rooms": 4,
+    "bodiesHidden": 0,
+    "calls": 183,
+    "triangles": 10904,
+    "geometries": 183,
+    "textures": 1,
+    "canvas": [
+      1440,
+      851
+    ],
+    "gl": {
+      "created": 1,
+      "lost": 0
+    },
+    "drawCalls": 183,
+    "rate": 4.990518015769341,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "characters": [
+      "default",
+      "wuliuqi",
+      "dapihuai",
+      "hero-today"
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,3370 @@
+{
+  "passed": true,
+  "step": "solo AI full match",
+  "browser": "158.0.4370.33",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "evidence": {
+    "01-overview": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4751999999997206,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 544.7639164558088,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4751999999997206,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172110946487,
+          "y": 348.035044288724,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4751999999997206,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 203.3158020191961,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4751999999997206,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827889053514,
+          "y": 348.03504428872395,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 184,
+        "triangles": 11132,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "02-pending": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": true,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "attack",
+          "t": 0,
+          "dur": 0.5,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 542.8815805233185,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 6.922600000000092,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.9860301618257,
+          "y": 346.28693854823945,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 6.922600000000092,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 201.70382378750224,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 6.922600000000092,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.0139698381743,
+          "y": 346.2869385482394,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 2,
+        "tweens": 2,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 186,
+        "triangles": 11204,
+        "geometries": 185,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "03-same-room": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": []
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P2-isfb",
+                1
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 15.33759999999964,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 706.0110391394929,
+          "y": 679.1840288595441,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 4.231000000000001,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 709.7682057864953,
+          "y": 285.13404988920723,
+          "z": -5.17
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 22.893699999999708,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 710.0447363245693,
+          "y": 256.60409153882625,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.29580000000027945,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 744.7685049647508,
+          "y": 270.67366322132347,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 1,
+        "tweens": 2,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 192,
+        "triangles": 11772,
+        "geometries": 188,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "04-portrait": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": []
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P2-isfb",
+                1
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 15.812599999999641,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 194.70749391314288,
+          "y": 314.6571946541148,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 4.706000000000001,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 194.77149024590472,
+          "y": 157.69825112032612,
+          "z": -5.17
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 23.368699999999706,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 194.77655285859728,
+          "y": 145.501725317255,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.7708000000002794,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 209.61211829311853,
+          "y": 151.53167829039805,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 1,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 184,
+        "triangles": 11132,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "05-aoe": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "actor",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": []
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "effect": "aoe",
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P2-isfb",
+                1
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 25.63929999999983,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 665.6792977761442,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "attack",
+          "t": 0.3055,
+          "dur": 0.52,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 245.00670810629111,
+          "z": -5.494166666666667
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 6.307800000000279,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 224.81753876083835,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 10.597500000000464,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 753.9263943026525,
+          "y": 238.6367303179163,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 1,
+        "tweens": 2,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 176,
+        "triangles": 10820,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "06-blast": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "effect": "blast",
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 3.359200000000187,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 657.1770580713053,
+          "y": 483.55342640443155,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.3531000000000931,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 876.9294980100265,
+          "y": 304.6175173896654,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.485094999999669,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 674.0696001769959,
+          "y": 175.13686109396377,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.4515000000004656,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 700.8853862905511,
+          "y": 185.66841720542442,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 3,
+        "tweens": 4,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 2,
+        "calls": 164,
+        "triangles": 10372,
+        "geometries": 188,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "07-result": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "winner",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "cheer",
+          "t": 0.7663999999999068,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 719.9811902587107,
+          "y": 357.99029535846887,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 0,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 2.250599999999628,
+          "dur": null,
+          "room": "R2",
+          "alive": false,
+          "visible": true,
+          "x": 974.0676199532821,
+          "y": 164.97623816215318,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.485094999999669,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 719.9871387675639,
+          "y": 34.96684215886621,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.4515000000004656,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 752.2873096397084,
+          "y": 45.272359887062066,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 2,
+        "calls": 153,
+        "triangles": 9472,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": true
+    },
+    "08-winner": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "winner",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ],
+              [
+                "P4-8ftq",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": []
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "cheer",
+          "t": 1.488100000000093,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 719.9997850320422,
+          "y": 325.50110815799934,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 0,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 2.9722999999998145,
+          "dur": null,
+          "room": "R2",
+          "alive": false,
+          "visible": true,
+          "x": 974.6824807358954,
+          "y": 149.20867262108712,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.485094999999669,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 719.9998531496567,
+          "y": 30.578069600414576,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 0,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "dead",
+          "t": 3.4515000000004656,
+          "dur": null,
+          "room": "R3",
+          "alive": false,
+          "visible": false,
+          "x": 752.365236716432,
+          "y": 39.978360309369535,
+          "z": -5.76
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 2,
+        "calls": 153,
+        "triangles": 9472,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "09-rematch": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "winner",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 719.9999993765158,
+          "y": 364.201591770307,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 950.8298754349329,
+          "y": 153.21155132982972,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 719.9999995351986,
+          "y": -2.279279686975192,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 489.1701234980024,
+          "y": 153.21155132982966,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 128,
+        "triangles": 8176,
+        "geometries": 115,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 1,
+        "lost": 0,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "toggle-1": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.010100000000093132,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 544.7639164558088,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.010100000000093132,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172110946487,
+          "y": 348.035044288724,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.010100000000093132,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 203.3158020191961,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.010100000000093132,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827889053514,
+          "y": 348.03504428872395,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "textures": 0
+      },
+      "contexts": {
+        "created": 2,
+        "lost": 1,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": false,
+      "finale": false
+    },
+    "toggle-2": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4533999999999069,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 544.7639164558088,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4533999999999069,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172110946487,
+          "y": 348.035044288724,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4533999999999069,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 203.3158020191961,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4533999999999069,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827889053514,
+          "y": 348.03504428872395,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 184,
+        "triangles": 11132,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 3,
+        "lost": 2,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": false,
+      "finale": false
+    },
+    "toggle-3": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4505,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 544.7639164558088,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4505,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172110946487,
+          "y": 348.035044288724,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4505,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 203.3158020191961,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4505,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827889053514,
+          "y": 348.03504428872395,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 184,
+        "triangles": 11132,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 4,
+        "lost": 3,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": false,
+      "finale": false
+    },
+    "toggle-4": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4516999999997206,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 544.7639164558088,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4516999999997206,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172110946487,
+          "y": 348.035044288724,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4516999999997206,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720,
+          "y": 203.3158020191961,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0.4516999999997206,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827889053514,
+          "y": 348.03504428872395,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 184,
+        "triangles": 11132,
+        "geometries": 184,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 5,
+        "lost": 4,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": false,
+      "finale": false
+    },
+    "10-skip": {
+      "map": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P1-zus8",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R2",
+            "center": [
+              6.858,
+              0,
+              3.888253587292846e-16
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-isfb",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R3",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": true,
+            "slots": [
+              [
+                "P3-pkmm",
+                0
+              ]
+            ]
+          },
+          {
+            "id": "R4",
+            "center": [
+              -6.858,
+              0,
+              -1.1664760761878538e-15
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P4-8ftq",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "players": [
+        {
+          "pid": "P1-zus8",
+          "hp": 2,
+          "charId": "ivan-girl",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R1",
+          "alive": true,
+          "visible": true,
+          "x": 719.9999726254892,
+          "y": 544.7639270221141,
+          "z": 6.35
+        },
+        {
+          "pid": "P2-isfb",
+          "hp": 3,
+          "charId": "wuliuqi",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R2",
+          "alive": true,
+          "visible": true,
+          "x": 955.8172368909572,
+          "y": 348.035069140814,
+          "z": 3.888253587292846e-16
+        },
+        {
+          "pid": "P3-pkmm",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R3",
+          "alive": true,
+          "visible": true,
+          "x": 720.000039758381,
+          "y": 203.31578625455685,
+          "z": -6.35
+        },
+        {
+          "pid": "P4-8ftq",
+          "hp": 2,
+          "charId": "default",
+          "asset": "humanoid",
+          "pose": "idle",
+          "t": 0,
+          "dur": null,
+          "room": "R4",
+          "alive": true,
+          "visible": true,
+          "x": 484.1827973670167,
+          "y": 348.03501237354675,
+          "z": -1.1664760761878538e-15
+        }
+      ],
+      "stats": {
+        "fx": 0,
+        "tweens": 0,
+        "walks": 0,
+        "entities": 4,
+        "rooms": 4,
+        "bodiesHidden": 0,
+        "calls": 190,
+        "triangles": 12084,
+        "geometries": 186,
+        "textures": 1
+      },
+      "contexts": {
+        "created": 5,
+        "lost": 4,
+        "active": 1,
+        "peak": 1
+      },
+      "reuse": false,
+      "finale": false
+    },
+    "11-webgl-fallback": {
+      "contexts": {
+        "created": 5,
+        "lost": 5,
+        "active": 0,
+        "peak": 1
+      },
+      "reuse": true,
+      "finale": false
+    },
+    "multiplayer": {
+      "catchUpLastSeq": 13,
+      "room": "G4UC",
+      "players": [
+        [
+          "在线甲",
+          "R2"
+        ],
+        [
+          "在线乙",
+          "R2"
+        ]
+      ],
+      "resumedRound": 2,
+      "acceptedNewThrow": true,
+      "guestScene": {
+        "map": "floating-ruins",
+        "shot": "overview",
+        "rooms": [
+          {
+            "id": "R1",
+            "center": [
+              0,
+              0,
+              6.35
+            ],
+            "pending": false,
+            "slots": []
+          },
+          {
+            "id": "R2",
+            "center": [
+              8.398627748552548e-16,
+              0,
+              -6.35
+            ],
+            "pending": false,
+            "slots": [
+              [
+                "P2-vdn8",
+                0
+              ],
+              [
+                "P1-iszb",
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "ai": {
+      "rounds": 7,
+      "winner": "AI_2",
+      "canvas": 1,
+      "inputs": 7,
+      "reducedMotion": true
+    }
+  },
+  "errors": [],
+  "logs": [
+    {
+      "seq": 1,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "游戏开始：4 名玩家，随机种子 2291363686",
+      "important": true
+    },
+    {
+      "seq": 2,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收1（卖大伊万的小女孩）初始位置 R1，血量 2",
+      "important": false
+    },
+    {
+      "seq": 3,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收2（伍六七）初始位置 R2，血量 3",
+      "important": false
+    },
+    {
+      "seq": 4,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收3（无业游民）初始位置 R3，血量 2",
+      "important": false
+    },
+    {
+      "seq": 5,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收4（无业游民）初始位置 R4，血量 2",
+      "important": false
+    },
+    {
+      "seq": 6,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 1 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 7,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:石头，遗迹验收2:剪刀，遗迹验收3:剪刀，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 8,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收1 获得行动资格；遗迹验收2、遗迹验收3、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 9,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收1 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 10,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收1（卖大伊万的小女孩，位于 P1-zus8）行动",
+      "important": false
+    },
+    {
+      "seq": 11,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "deferred",
+      "text": "💣 遗迹验收1 向 R2 投掷大伊万！预计第 2 回合末爆炸（若中间出现平局回合则顺延）",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "room": "R2",
+        "explodeRound": 2
+      }
+    },
+    {
+      "seq": 12,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收1 执行行动：投掷大伊万",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "fx": "skill",
+        "label": "投掷大伊万",
+        "room": "R2"
+      }
+    },
+    {
+      "seq": 13,
+      "round": 1,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 1 回合小结：遗迹验收1 获得行动资格；遗迹验收1 投掷大伊万",
+      "important": true
+    },
+    {
+      "seq": 14,
+      "round": 1,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 1 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 15,
+      "round": 2,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 2 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 16,
+      "round": 2,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:石头，遗迹验收2:石头，遗迹验收3:石头，遗迹验收4:石头）：同拳平局——本回合无人获得行动资格，回合结束",
+      "important": false
+    },
+    {
+      "seq": 17,
+      "round": 2,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 2 回合小结：回合判定平局（同拳平局）",
+      "important": true
+    },
+    {
+      "seq": 18,
+      "round": 2,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 2 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 19,
+      "round": 3,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 3 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 20,
+      "round": 3,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:石头，遗迹验收3:剪刀，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 21,
+      "round": 3,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收2 获得行动资格；遗迹验收1、遗迹验收3、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 22,
+      "round": 3,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收2 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 23,
+      "round": 3,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收2（伍六七，位于 P2-isfb）行动",
+      "important": false
+    },
+    {
+      "seq": 24,
+      "round": 3,
+      "sub": 1,
+      "phase": "act",
+      "type": "move",
+      "text": "遗迹验收2 从 R2 移动到 R3",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "from": "R2",
+        "to": "R3"
+      }
+    },
+    {
+      "seq": 25,
+      "round": 3,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收2 执行行动：移动到 R3",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "fx": "move",
+        "label": "移动到 R3",
+        "room": "R3"
+      }
+    },
+    {
+      "seq": 26,
+      "round": 3,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 3 回合小结：遗迹验收2 获得行动资格；遗迹验收2 移动到 R3",
+      "important": true
+    },
+    {
+      "seq": 27,
+      "round": 3,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 3 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 28,
+      "round": 3,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "deferred",
+      "text": "💥 大伊万在 R2 爆炸！爆炸时房间内成员：（无存活玩家）",
+      "important": true,
+      "data": {
+        "room": "R2",
+        "source": "P1-zus8"
+      }
+    },
+    {
+      "seq": 29,
+      "round": 4,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 4 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 30,
+      "round": 4,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:剪刀，遗迹验收3:剪刀，遗迹验收4:石头）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 31,
+      "round": 4,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收4 获得行动资格；遗迹验收1、遗迹验收2、遗迹验收3 无资格",
+      "important": true
+    },
+    {
+      "seq": 32,
+      "round": 4,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收4 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 33,
+      "round": 4,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收4（无业游民，位于 P4-8ftq）行动",
+      "important": false
+    },
+    {
+      "seq": 34,
+      "round": 4,
+      "sub": 1,
+      "phase": "act",
+      "type": "move",
+      "text": "遗迹验收4 从 R4 移动到 R3",
+      "important": true,
+      "data": {
+        "pid": "P4-8ftq",
+        "from": "R4",
+        "to": "R3"
+      }
+    },
+    {
+      "seq": 35,
+      "round": 4,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收4 执行行动：移动到 R3",
+      "important": true,
+      "data": {
+        "pid": "P4-8ftq",
+        "fx": "move",
+        "label": "移动到 R3",
+        "room": "R3"
+      }
+    },
+    {
+      "seq": 36,
+      "round": 4,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 4 回合小结：遗迹验收4 获得行动资格；遗迹验收4 移动到 R3",
+      "important": true
+    },
+    {
+      "seq": 37,
+      "round": 4,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 4 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 38,
+      "round": 5,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 5 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 39,
+      "round": 5,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:剪刀，遗迹验收3:石头，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 40,
+      "round": 5,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收3 获得行动资格；遗迹验收1、遗迹验收2、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 41,
+      "round": 5,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收3 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 42,
+      "round": 5,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收3（无业游民，位于 P3-pkmm）行动",
+      "important": false
+    },
+    {
+      "seq": 43,
+      "round": 5,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收3 近战攻击 遗迹验收2（伤害 1）",
+      "important": true,
+      "data": {
+        "declared": true,
+        "source": "P3-pkmm",
+        "target": "P2-isfb",
+        "amount": 1,
+        "ranged": false,
+        "room": "R3"
+      }
+    },
+    {
+      "seq": 44,
+      "round": 5,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收2 受到 1 伤害（物理）：3 → 2（来源 遗迹验收3）",
+      "important": true,
+      "data": {
+        "target": "P2-isfb",
+        "source": "P3-pkmm",
+        "amount": 1,
+        "hpBefore": 3,
+        "hpAfter": 2,
+        "lethal": false,
+        "dtype": "physical",
+        "room": "R3",
+        "reflected": false,
+        "transferred": false
+      }
+    },
+    {
+      "seq": 45,
+      "round": 5,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收3 执行行动：攻击 遗迹验收2",
+      "important": true,
+      "data": {
+        "pid": "P3-pkmm",
+        "fx": "attack",
+        "label": "攻击 遗迹验收2",
+        "targetId": "P2-isfb"
+      }
+    },
+    {
+      "seq": 46,
+      "round": 5,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 5 回合小结：遗迹验收3 获得行动资格；遗迹验收3 攻击 遗迹验收2",
+      "important": true
+    },
+    {
+      "seq": 47,
+      "round": 5,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 5 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 48,
+      "round": 6,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 6 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 49,
+      "round": 6,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:石头，遗迹验收3:剪刀，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 50,
+      "round": 6,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收2 获得行动资格；遗迹验收1、遗迹验收3、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 51,
+      "round": 6,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收2 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 52,
+      "round": 6,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收2（伍六七，位于 P2-isfb）行动",
+      "important": false
+    },
+    {
+      "seq": 53,
+      "round": 6,
+      "sub": 1,
+      "phase": "act",
+      "type": "heal",
+      "text": "遗迹验收2 回复：2 → 3（满血）",
+      "important": true,
+      "data": {
+        "target": "P2-isfb",
+        "amount": 1,
+        "hpBefore": 2,
+        "hpAfter": 3
+      }
+    },
+    {
+      "seq": 54,
+      "round": 6,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收2 执行行动：回复",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "fx": "heal",
+        "label": "回复"
+      }
+    },
+    {
+      "seq": 55,
+      "round": 6,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 6 回合小结：遗迹验收2 获得行动资格；遗迹验收2 回复",
+      "important": true
+    },
+    {
+      "seq": 56,
+      "round": 6,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 6 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 57,
+      "round": 7,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 7 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 58,
+      "round": 7,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:石头，遗迹验收3:剪刀，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 59,
+      "round": 7,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收2 获得行动资格；遗迹验收1、遗迹验收3、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 60,
+      "round": 7,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收2 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 61,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收2（伍六七，位于 P2-isfb）行动",
+      "important": false
+    },
+    {
+      "seq": 62,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "⚔️ 伍六七释放三段AOE！释放房间 R3（攻击时固定），目标：遗迹验收3、遗迹验收4",
+      "important": true
+    },
+    {
+      "seq": 63,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收3 受到 1 伤害（物理·wuliuqi-aoe·第1/3段）：2 → 1（来源 遗迹验收2）",
+      "important": true,
+      "data": {
+        "target": "P3-pkmm",
+        "source": "P2-isfb",
+        "amount": 1,
+        "hpBefore": 2,
+        "hpAfter": 1,
+        "lethal": false,
+        "dtype": "physical",
+        "tag": "wuliuqi-aoe",
+        "segment": {
+          "index": 1,
+          "total": 3
+        },
+        "aoe": true,
+        "room": "R3",
+        "reflected": false,
+        "transferred": false,
+        "groupId": "GRP-7-2"
+      }
+    },
+    {
+      "seq": 64,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收4 受到 1 伤害（物理·wuliuqi-aoe·第1/3段）：2 → 1（来源 遗迹验收2）",
+      "important": true,
+      "data": {
+        "target": "P4-8ftq",
+        "source": "P2-isfb",
+        "amount": 1,
+        "hpBefore": 2,
+        "hpAfter": 1,
+        "lethal": false,
+        "dtype": "physical",
+        "tag": "wuliuqi-aoe",
+        "segment": {
+          "index": 1,
+          "total": 3
+        },
+        "aoe": true,
+        "room": "R3",
+        "reflected": false,
+        "transferred": false,
+        "groupId": "GRP-7-2"
+      }
+    },
+    {
+      "seq": 65,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收3 受到 1 伤害（物理·wuliuqi-aoe·第2/3段）：1 → 0（来源 遗迹验收2）",
+      "important": true,
+      "data": {
+        "target": "P3-pkmm",
+        "source": "P2-isfb",
+        "amount": 1,
+        "hpBefore": 1,
+        "hpAfter": 0,
+        "lethal": true,
+        "dtype": "physical",
+        "tag": "wuliuqi-aoe",
+        "segment": {
+          "index": 2,
+          "total": 3
+        },
+        "aoe": true,
+        "room": "R3",
+        "reflected": false,
+        "transferred": false,
+        "groupId": "GRP-7-2"
+      }
+    },
+    {
+      "seq": 66,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "eliminate",
+      "text": "💀 遗迹验收3（无业游民）被淘汰（原因：wuliuqi-aoe，击杀者 遗迹验收2）",
+      "important": true,
+      "data": {
+        "pid": "P3-pkmm",
+        "cause": "wuliuqi-aoe",
+        "killer": "P2-isfb"
+      }
+    },
+    {
+      "seq": 67,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "damage",
+      "text": "遗迹验收4 受到 1 伤害（物理·wuliuqi-aoe·第2/3段）：1 → 0（来源 遗迹验收2）",
+      "important": true,
+      "data": {
+        "target": "P4-8ftq",
+        "source": "P2-isfb",
+        "amount": 1,
+        "hpBefore": 1,
+        "hpAfter": 0,
+        "lethal": true,
+        "dtype": "physical",
+        "tag": "wuliuqi-aoe",
+        "segment": {
+          "index": 2,
+          "total": 3
+        },
+        "aoe": true,
+        "room": "R3",
+        "reflected": false,
+        "transferred": false,
+        "groupId": "GRP-7-2"
+      }
+    },
+    {
+      "seq": 68,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "eliminate",
+      "text": "💀 遗迹验收4（无业游民）被淘汰（原因：wuliuqi-aoe，击杀者 遗迹验收2）",
+      "important": true,
+      "data": {
+        "pid": "P4-8ftq",
+        "cause": "wuliuqi-aoe",
+        "killer": "P2-isfb"
+      }
+    },
+    {
+      "seq": 69,
+      "round": 7,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收2 执行行动：攻击 遗迹验收3",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "fx": "attack",
+        "label": "攻击 遗迹验收3",
+        "targetId": "P3-pkmm"
+      }
+    },
+    {
+      "seq": 70,
+      "round": 7,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 7 回合小结：遗迹验收2 获得行动资格；遗迹验收3 被淘汰（wuliuqi-aoe）；遗迹验收4 被淘汰（wuliuqi-aoe）；遗迹验收2 攻击 遗迹验收3",
+      "important": true
+    },
+    {
+      "seq": 71,
+      "round": 7,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 7 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 72,
+      "round": 8,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 8 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 73,
+      "round": 8,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:石头，遗迹验收2:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 74,
+      "round": 8,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收1 获得行动资格；遗迹验收2 无资格",
+      "important": true
+    },
+    {
+      "seq": 75,
+      "round": 8,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收1 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 76,
+      "round": 8,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收1（卖大伊万的小女孩，位于 P1-zus8）行动",
+      "important": false
+    },
+    {
+      "seq": 77,
+      "round": 8,
+      "sub": 1,
+      "phase": "act",
+      "type": "deferred",
+      "text": "💣 遗迹验收1 向 R2 投掷大伊万！预计第 9 回合末爆炸（若中间出现平局回合则顺延）",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "room": "R2",
+        "explodeRound": 9
+      }
+    },
+    {
+      "seq": 78,
+      "round": 8,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收1 执行行动：投掷大伊万",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "fx": "skill",
+        "label": "投掷大伊万",
+        "room": "R2"
+      }
+    },
+    {
+      "seq": 79,
+      "round": 8,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 8 回合小结：遗迹验收1 获得行动资格；遗迹验收1 投掷大伊万",
+      "important": true
+    },
+    {
+      "seq": 80,
+      "round": 8,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 8 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 81,
+      "round": 9,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 9 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 82,
+      "round": 9,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:剪刀，遗迹验收2:石头）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 83,
+      "round": 9,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收2 获得行动资格；遗迹验收1 无资格",
+      "important": true
+    },
+    {
+      "seq": 84,
+      "round": 9,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收2 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 85,
+      "round": 9,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收2（伍六七，位于 P2-isfb）行动",
+      "important": false
+    },
+    {
+      "seq": 86,
+      "round": 9,
+      "sub": 1,
+      "phase": "act",
+      "type": "move",
+      "text": "遗迹验收2 从 R3 移动到 R2",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "from": "R3",
+        "to": "R2"
+      }
+    },
+    {
+      "seq": 87,
+      "round": 9,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收2 执行行动：移动到 R2",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "fx": "move",
+        "label": "移动到 R2",
+        "room": "R2"
+      }
+    },
+    {
+      "seq": 88,
+      "round": 9,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 9 回合小结：遗迹验收2 获得行动资格；遗迹验收2 移动到 R2",
+      "important": true
+    },
+    {
+      "seq": 89,
+      "round": 9,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 9 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 90,
+      "round": 9,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "deferred",
+      "text": "💥 大伊万在 R2 爆炸！爆炸时房间内成员：遗迹验收2",
+      "important": true,
+      "data": {
+        "room": "R2",
+        "source": "P1-zus8"
+      }
+    },
+    {
+      "seq": 91,
+      "round": 9,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "damage",
+      "text": "遗迹验收2 受到 999999 伤害（特殊·ivan）：3 → 0（来源 遗迹验收1）",
+      "important": true,
+      "data": {
+        "target": "P2-isfb",
+        "source": "P1-zus8",
+        "amount": 999999,
+        "hpBefore": 3,
+        "hpAfter": 0,
+        "lethal": true,
+        "dtype": "special",
+        "tag": "ivan",
+        "aoe": true,
+        "room": "R2",
+        "reflected": false,
+        "transferred": false,
+        "groupId": "GRP-9-3"
+      }
+    },
+    {
+      "seq": 92,
+      "round": 9,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "eliminate",
+      "text": "💀 遗迹验收2（伍六七）被淘汰（原因：ivan，击杀者 遗迹验收1）",
+      "important": true,
+      "data": {
+        "pid": "P2-isfb",
+        "cause": "ivan",
+        "killer": "P1-zus8"
+      }
+    },
+    {
+      "seq": 93,
+      "round": 9,
+      "sub": 1,
+      "phase": "over",
+      "type": "result",
+      "text": "🏆 游戏结束：遗迹验收1（卖大伊万的小女孩）获得胜利！",
+      "important": true
+    },
+    {
+      "seq": 94,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "游戏开始：4 名玩家，随机种子 532728048",
+      "important": true
+    },
+    {
+      "seq": 95,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收1（卖大伊万的小女孩）初始位置 R1，血量 2",
+      "important": false
+    },
+    {
+      "seq": 96,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收2（伍六七）初始位置 R2，血量 3",
+      "important": false
+    },
+    {
+      "seq": 97,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收3（无业游民）初始位置 R3，血量 2",
+      "important": false
+    },
+    {
+      "seq": 98,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "info",
+      "text": "遗迹验收4（无业游民）初始位置 R4，血量 2",
+      "important": false
+    },
+    {
+      "seq": 99,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 1 回合 · 隐藏出拳 ——",
+      "important": true
+    },
+    {
+      "seq": 100,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "回合判定（遗迹验收1:石头，遗迹验收2:剪刀，遗迹验收3:剪刀，遗迹验收4:剪刀）：分出胜负",
+      "important": false
+    },
+    {
+      "seq": 101,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "judge",
+      "text": "⭐ 初次判定结果：遗迹验收1 获得行动资格；遗迹验收2、遗迹验收3、遗迹验收4 无资格",
+      "important": true
+    },
+    {
+      "seq": 102,
+      "round": 1,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "order",
+      "text": "⭐ 行动顺序：仅 遗迹验收1 获得行动资格，直接行动",
+      "important": true
+    },
+    {
+      "seq": 103,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "phase",
+      "text": "等待 遗迹验收1（卖大伊万的小女孩，位于 P1-zus8）行动",
+      "important": false
+    },
+    {
+      "seq": 104,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "deferred",
+      "text": "💣 遗迹验收1 向 R3 投掷大伊万！预计第 2 回合末爆炸（若中间出现平局回合则顺延）",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "room": "R3",
+        "explodeRound": 2
+      }
+    },
+    {
+      "seq": 105,
+      "round": 1,
+      "sub": 1,
+      "phase": "act",
+      "type": "action",
+      "text": "遗迹验收1 执行行动：投掷大伊万",
+      "important": true,
+      "data": {
+        "pid": "P1-zus8",
+        "fx": "skill",
+        "label": "投掷大伊万",
+        "room": "R3"
+      }
+    },
+    {
+      "seq": 106,
+      "round": 1,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "info",
+      "text": "📋 第 1 回合小结：遗迹验收1 获得行动资格；遗迹验收1 投掷大伊万",
+      "important": true
+    },
+    {
+      "seq": 107,
+      "round": 1,
+      "sub": 1,
+      "phase": "roundEnd",
+      "type": "phase",
+      "text": "第 1 回合行动结束，进入回合末结算",
+      "important": false
+    },
+    {
+      "seq": 108,
+      "round": 2,
+      "sub": 1,
+      "phase": "rps1",
+      "type": "phase",
+      "text": "—— 第 2 回合 · 隐藏出拳 ——",
+      "important": true
+    }
+  ]
+}
