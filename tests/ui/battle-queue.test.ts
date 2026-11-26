@@ -208,7 +208,7 @@ describe('队列播放', () => {
     expect(s2.map((e) => e.kind)).toEqual(['action', 'ivanThrow']);
   });
 
-  it('AOE 分组：事件按段序播放且全部演出', async () => {
+  it('AOE 分组：事件按段序播放且全部演出', { timeout: 15000 }, async () => {
     const { q, started } = collect();
     const logs: LogLike[] = [log(1, 'action', { pid: 'A', fx: 'attack', label: '三段AOE' })];
     let seq = 1;

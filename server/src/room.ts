@@ -17,6 +17,7 @@ import type {
   LogEntry,
 } from '../../shared/src/types.js';
 import { randomThrow, RNG } from '../../shared/src/rng.js';
+import { buildAnnouncements, type AnnounceItem } from '../../shared/src/announce.js';
 
 export interface Seat {
   playerId: PlayerId;
@@ -277,6 +278,19 @@ export class Room {
   catchUpLogs(limit: number = Room.RECONNECT_CATCHUP_LOGS): LogEntry[] {
     const logs = this.game?.logs ?? [];
     return logs.slice(-limit);
+  }
+
+  playerNames(): Record<PlayerId, string> {
+    return Object.fromEntries(this.seats.map((seat) => [seat.playerId, seat.name]));
+  }
+
+  toAnnouncements(logs: readonly LogEntry[]): AnnounceItem[] {
+    if (logs.length === 0) return [];
+    return buildAnnouncements(logs, { names: this.playerNames(), now: Date.now() });
+  }
+
+  catchUpAnnouncements(limit: number = Room.RECONNECT_CATCHUP_LOGS): AnnounceItem[] {
+    return this.toAnnouncements(this.catchUpLogs(limit));
   }
 
   /** AI 行动驱动（AI 与真人使用同一引擎接口，难度决定决策质量） */

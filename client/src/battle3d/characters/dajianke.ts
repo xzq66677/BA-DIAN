@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, glowMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
  * 大贱客 · dajianke-v1
- * 剪影信号：紫衫瘦高 + 头顶悬浮磁环（spin，场景自转——「吸引全场伤害」语义）+ 挑眉贱笑。
+ * 剪影信号：紫衫瘦高 + 肩后身侧悬浮磁环（spin，场景自转——「吸引全场伤害」语义）+ 挑眉贱笑。
  * attackSwing = 辱骂指点（前倾戳指），cast = 磁环脉冲（伤害吸引）。
  */
 
@@ -52,21 +52,16 @@ export function createDajiankeRig(scale: number) {
   });
 
   // 头：油头分线 + 挑眉贱笑
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .046, .03, .149], [s * .092, .022, .142], .009, .007, 0x27221d); // 眼（微眯）
-      g.stroke([s * .044, .086, .144], [s * .096, .072, .136], .008, .006, hair); // 挑眉（斜）
-    }
-    g.loft([[0, 0, .148, .017, .014], [0, .022, .152, .019, .018], [0, .044, .146, .012, .01]], 6, 0xcba084);
-    g.stroke([-.05, -.07, .132], [.05, -.07, .132], .008, .008, 0x8a5a48); // 大咧嘴
-    g.stroke([-.05, -.062, .132], [.05, -.062, .132], .006, .006, 0x5f3d31); // 嘴缝
-    g.loft([[0, .09, -.005, .155, .145], [0, .12, -.008, .148, .14]], 12, hair); // 油头
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, eye: 0x27221d, smirk: true, mouth: 0x8a5a48 });
+    g.loft([[0, .09, -.005, .155, .145], [0, .12, -.008, .148, .14]], 14, hair); // 油头
     g.stroke([.06, .14, -.06], [.12, .1, -.02], .02, .012, hair, 6); // 分线刘海
+    g.stroke([-.14, .09, .03], [-.15, .0, .05], .014, .009, hair, 6); // 鬓角
   });
 
-  // 头顶悬浮磁环（spin：场景自转；红马蹄铁语义，贴头顶斜置）
+  // 肩后身侧悬浮磁环（spin 名称保留兼容；挂 body，脉冲放大也不侵入头脸）
   const magnet = new THREE.Group(); magnet.name = 'spin';
-  magnet.position.set(0, .2, 0);
+  magnet.position.set(.52, .30, -.16);
   {
     const g = new Surface();
     g.loft([[.06, -.02, .02, .13, .13], [.06, 0, .02, .135, .135], [.06, .02, .02, .13, .13]], 16, ring);
@@ -74,7 +69,7 @@ export function createDajiankeRig(scale: number) {
     g.mesh(magnet, charged);
     magnet.rotation.x = 1.25; // 斜置悬浮
   }
-  frame.headTop.add(magnet);
+  frame.body.add(magnet);
 
   // rest：双手背身后、仰头贱笑
   function rest() {

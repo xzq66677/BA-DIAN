@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BattleEventQueue, type QueueState, type Speed } from './queue.js';
 import type { BattleEvent, LogLike } from './events.js';
 import { sfx, type SfxKind } from '../audio/sfx.js';
+import { condenseAnnounceQueue, isBannerCandidate, type AnnounceItem } from '../../../shared/src/announce.js';
 
 /** 行动者卡 fx（⚔️/💊/🚶/✨ 弹出动画）；targetId 供 3D 场景确定动作朝向（2D 不使用） */
 export interface FxView { kind: string; key: number; targetId?: string }
@@ -58,13 +59,12 @@ export interface PresentationState {
   ivanBoom: IvanBoomView | null;
   /** 领域展开（重大事件）：爆发 + 聚焦（3D 场景穹顶由快照 domainHolder 驱动） */
   domainDecl: { key: number; pid: string } | null;
-  /** 全局播报（喝牛奶 / 今日勇者运势）：战场中央横幅，一次一条 */
-  announce: { key: number; kind: 'milk' | 'fortune'; pid: string; roll?: number } | null;
+  globalAnnounce: AnnounceItem | null;
 }
 
 export const EMPTY_PRESENTATION: PresentationState = {
   fx: {}, decls: {}, hits: {}, heals: {}, misses: {}, deaths: {}, revives: {}, zoneAlert: null, moveBanner: null,
-  ivanThrow: null, ivanBoom: null, domainDecl: null, announce: null,
+  ivanThrow: null, ivanBoom: null, domainDecl: null, globalAnnounce: null,
 };
 
 /** 叠加层展示时长（ms，覆盖 CSS 动画全长）；reduced-motion 时缩短 */
@@ -79,7 +79,7 @@ const BANNER_MS = 1300;
 const IVAN_THROW_MS = 1150;
 const IVAN_BOOM_MS = 1250;
 const DOMAIN_MS = 1100;
-const ANNOUNCE_MS = 1800;
+const ANNOUNCE_QUEUE_MAX = 6;
 
 export type PresentationSignal = { event: BattleEvent; durationMs: number } | { reset: true };
 
@@ -124,6 +124,7 @@ export function useBattlePresentation(
   gameNo?: number,
   gamePhase?: 'rps1' | 'rps2' | 'act' | 'judge' | 'roundEnd' | 'over',
   resync?: { cursor: number },
+  announces?: AnnounceItem[],
 ): BattlePresentation {
   const [pres, setPres] = useState<PresentationState>(EMPTY_PRESENTATION);
   const [queueState, setQueueState] = useState<QueueState>({ playing: false, depth: 0, mode: 'normal', speed: 1 });
@@ -146,6 +147,34 @@ export function useBattlePresentation(
   const fallbackArmedRef = useRef(false);
   const queueStateRef = useRef(queueState);
   queueStateRef.current = queueState;
+
+  const [globalAnnounce, setGlobalAnnounce] = useState<AnnounceItem | null>(null);
+  const announceRef = useRef<{
+    queue: AnnounceItem[];
+    timer: ReturnType<typeof setTimeout> | null;
+    lastSeq: number;
+    booted: boolean;
+  }>({ queue: [], timer: null, lastSeq: 0, booted: false });
+
+  function pumpAnnounce(): void {
+    const state = announceRef.current;
+    if (state.timer !== null) return;
+    const next = state.queue.shift();
+    if (!next) return;
+    setGlobalAnnounce(next);
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      setGlobalAnnounce((current) => current?.id === next.id ? null : current);
+      pumpAnnounce();
+    }, next.ttlMs);
+  }
+
+  function clearAnnounceQueue(): void {
+    const state = announceRef.current;
+    if (state.timer !== null) { clearTimeout(state.timer); state.timer = null; }
+    state.queue = [];
+    setGlobalAnnounce(null);
+  }
 
   // 回调经由 ref 转发，保证队列持有的一直是最新闭包
   const applyEventRef = useRef<(e: BattleEvent, durationMs: number) => void>(() => {});
@@ -193,7 +222,7 @@ export function useBattlePresentation(
 
   function scheduleExpiry(key: keyof PresentationState, id: string, ms: number): void {
     const singleton = key === 'zoneAlert' || key === 'moveBanner' || key === 'ivanThrow'
-      || key === 'ivanBoom' || key === 'domainDecl' || key === 'announce';
+      || key === 'ivanBoom' || key === 'domainDecl' || key === 'globalAnnounce';
     const clockKey = singleton ? key : `${key}:${id}`;
     clearTimeout(timersRef.current.get(clockKey));
     const t = setTimeout(() => {
@@ -222,11 +251,6 @@ export function useBattlePresentation(
         if (!pid) break;
         next.fx = { ...prev.fx, [pid]: { kind: e.fx ?? (e.kind === 'attackDecl' ? 'attack' : 'skill'), key: e.seq, targetId: e.targetId } };
         scheduleExpiry('fx', pid, e.kind === 'attackDecl' ? 420 : FX_MS);
-        // 喝牛奶：全局播报一次（嘲讽是全场事件，不只演在个人卡上）
-        if (e.fx === 'milk') {
-          next.announce = { key: e.seq, kind: 'milk', pid };
-          scheduleExpiry('announce', String(e.seq), ANNOUNCE_MS);
-        }
         if (e.kind === 'attackDecl' && e.targetId) {
           next.decls = { ...prev.decls, [pid]: { key: e.seq, targetId: e.targetId, amount: e.amount, room: e.room } };
           scheduleExpiry('decls', pid, 520);
@@ -302,12 +326,8 @@ export function useBattlePresentation(
         scheduleExpiry('domainDecl', 'decl', DOMAIN_MS);
         break;
       }
-      case 'fortune': {
-        const t = e.targetId!;
-        next.announce = { key: e.seq, kind: 'fortune', pid: t, roll: e.roll };
-        scheduleExpiry('announce', String(e.seq), ANNOUNCE_MS + 600);
+      case 'fortune':
         break;
-      }
       case 'trigger':
         // 触发：日志面板有完整信息，战场层不额外阻挡
         break;
@@ -319,6 +339,7 @@ export function useBattlePresentation(
   applyEventRef.current = applyEvent;
   flushRef.current = () => {
     clearAllTimers();
+    clearAnnounceQueue();
     publish(EMPTY_PRESENTATION);
     for (const listen of listenersRef.current) listen({ reset: true });
   };
@@ -330,6 +351,9 @@ export function useBattlePresentation(
     return () => {
       q.dispose();
       clearAllTimers();
+      clearAnnounceQueue();
+      announceRef.current.lastSeq = 0;
+      announceRef.current.booted = false;
       if (finaleFallbackRef.current !== null) clearTimeout(finaleFallbackRef.current);
       finaleFallbackRef.current = null;
     };
@@ -355,6 +379,9 @@ export function useBattlePresentation(
     if (gameNoRef.current !== undefined && gameNo !== undefined && gameNo !== gameNoRef.current) {
       queue.clear();
       bootstrappedRef.current = false;
+      clearAnnounceQueue();
+      announceRef.current.lastSeq = 0;
+      announceRef.current.booted = false;
       // 终局等待一并复位（新对局不继承旧局等待状态）
       overSeenRef.current = false;
       fallbackArmedRef.current = false;
@@ -382,6 +409,23 @@ export function useBattlePresentation(
       queue.pushLogs(logs);
     }
   }, [logs, queue, resync, gameNo]);
+
+  useLayoutEffect(() => {
+    const state = announceRef.current;
+    const list = announces ?? [];
+    if (list.length === 0) return;
+    const maxSeq = list.reduce((max, item) => Math.max(max, item.seq), state.lastSeq);
+    const previousSeq = state.lastSeq;
+    if (!state.booted) {
+      state.booted = true;
+      if (list.length > 3) { state.lastSeq = maxSeq; return; }
+    }
+    const fresh = list.filter((item) => item.seq > previousSeq && isBannerCandidate(item));
+    state.lastSeq = maxSeq;
+    if (fresh.length === 0) return;
+    state.queue = condenseAnnounceQueue(state.queue, fresh, ANNOUNCE_QUEUE_MAX);
+    pumpAnnounce();
+  }, [announces]);
 
   useEffect(() => {
     const syncHidden = () => { if (document.hidden) queue.skipAll(); };
@@ -451,5 +495,5 @@ export function useBattlePresentation(
     },
   }), [queue]);
 
-  return { pres, queue: queueState, api, finaleWaiting };
+  return { pres: globalAnnounce ? { ...pres, globalAnnounce } : pres, queue: queueState, api, finaleWaiting };
 }

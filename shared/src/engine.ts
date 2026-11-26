@@ -1027,7 +1027,7 @@ export class Game implements GameLike {
     if (!this.rules.allowHide) return { ok: false, error: '本局不允许躲藏' };
     if (p.hidden) return { ok: false, error: '已在躲藏状态' };
     p.hidden = true;
-    this.log('state', `${p.name} 进入躲藏（指向性攻击无法锁定，AOE 与无视躲避攻击仍可命中）`);
+    this.log('state', `${p.name} 进入躲藏（指向性攻击无法锁定，AOE 与无视躲避攻击仍可命中）`, { pid: p.id, hidden: true });
     return { ok: true };
   }
 
@@ -1039,7 +1039,7 @@ export class Game implements GameLike {
     const tp = this.players[targetId];
     if (!tp.hidden) return { ok: false, error: '目标未躲藏' };
     tp.hidden = false;
-    this.log('state', `${this.players[pid].name} 将 ${tp.name} 找了出来（现身）`);
+    this.log('state', `${this.players[pid].name} 将 ${tp.name} 找了出来（现身）`, { pid, target: targetId, seek: true });
     return { ok: true };
   }
 

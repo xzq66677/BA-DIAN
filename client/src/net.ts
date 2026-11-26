@@ -4,6 +4,9 @@
 
 import { io, type Socket } from 'socket.io-client';
 import type { RuinsConditions } from '../../shared/src/floating-ruins.js';
+import type { AnnounceItem } from '../../shared/src/announce.js';
+
+export type { AnnounceItem } from '../../shared/src/announce.js';
 
 export interface Identity {
   playerId: string;
@@ -200,6 +203,7 @@ export interface RoomUpdate {
   lobby: LobbyState;
   game: GameSnapshot | null;
   newLogs: SnapLog[];
+  announces?: AnnounceItem[];
   catchUp?: boolean;
   you: string;
 }

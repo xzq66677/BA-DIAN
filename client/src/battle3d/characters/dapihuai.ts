@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -55,18 +55,9 @@ export function createDapihuaiRig(scale: number) {
   // 头：超大圆头（相对身体）+ 呆毛 + 圆腮
   bakeHead(frame, solid, [
     [0, -.15, .005, .15, .135], [0, -.04, .008, .185, .165], [0, .08, .004, .185, .165], [0, .155, 0, .145, .13],
-  ], skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .048, .02, .162], [s * .094, .018, .152], .013, .009, 0x27221d); // 圆眼
-      g.stroke([s * .05, .07, .156], [s * .092, .066, .148], .007, .005, hair);
-    }
-    g.loft([[0, -.014, .158, .017, .014], [0, .006, .162, .019, .018], [0, .026, .156, .012, .01]], 6, 0xdda27f);
-    g.stroke([-.04, -.078, .142], [.04, -.078, .142], .007, .007, 0x9c6a52); // 嘟嘴
-    // 圆腮红
-    g.stroke([-.12, -.02, .08], [-.13, -.02, .08], .018, .014, 0xe89a80, 6);
-    g.stroke([.12, -.02, .08], [.13, -.02, .08], .018, .014, 0xe89a80, 6);
-    // 头发盖 + 呆毛
-    g.loft([[0, .11, -.004, .172, .158], [0, .145, -.006, .16, .148]], 12, hair);
+  ], skin, 14, (g) => {
+    drawFace(g, { skin, hair, big: true, scale: 1.12, eye: 0x27221d, blush: 0xe89a80, mouth: 0x9c6a52 });
+    g.loft([[0, .11, -.004, .172, .158], [0, .145, -.006, .16, .148]], 14, hair); // 头发盖
     g.stroke([0, .155, -.01], [.015, .24, -.02], .016, .006, hair, 6); // 呆毛
   });
 

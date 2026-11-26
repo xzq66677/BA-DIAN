@@ -1,6 +1,7 @@
 /** Three.js arena, DOM overlays and character presentation. Rules live in the engine. */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TABLE, createRuinsMap, defaultPose, stableMembers, type RoomAnchor } from './layout.js';
 import { CameraDirector, type Shot } from './camera-director.js';
 import { RUINS_COLORS, buildBridge, createRuinsEnvironment, island } from './ruins.js';
@@ -145,6 +146,7 @@ export class BattleScene3D {
   private reduced = false;
   private lowEffects = false;
   private pixelRatio = 1;
+  private envTex?: THREE.Texture;
   private readonly environment = createRuinsEnvironment();
   private readonly weather = createRuinsWeather();
   private map = createRuinsMap([]);
@@ -195,8 +197,18 @@ export class BattleScene3D {
     this.pixelRatio = software ? 1 : Math.min(window.devicePixelRatio || 1, 1.55);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.1;
     this.renderer.setClearColor(BG);
+    // 静态 PMREM 环境贴图：给角色/石材一层柔和反射，替代纯平光（一次性烘焙，无每帧开销）
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (typeof this.renderer.getClearColor === 'function') {
+      const room = new RoomEnvironment();
+      this.envTex = pmrem.fromScene(room, 0.04).texture;
+      room.dispose();
+      this.scene.environment = this.envTex;
+      this.scene.environmentIntensity = 0.42;
+    }
+    pmrem.dispose();
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.className = 'b3-canvas';
     gllog.push('scene-init', {
@@ -1839,6 +1851,8 @@ export class BattleScene3D {
     }
     this.scene.clear();
     this.rooms.clear();
+    this.scene.environment = null;
+    this.envTex?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.renderer.domElement.remove();

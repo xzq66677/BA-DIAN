@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -51,16 +51,13 @@ export function createWuliuqiRig(scale: number) {
   });
 
   // 头：碎发 + 头巾垂角
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .048, .024, .15], [s * .092, .022, .143], .008, .006, hair); // 眼
-      g.stroke([s * .048, .078, .144], [s * .09, .074, .138], .007, .005, hair); // 眉
-    }
-    g.loft([[0, -.026, .148, .019, .016], [0, -.004, .152, .021, .02], [0, .018, .146, .013, .011]], 6, 0xcaa088);
-    g.loft([[0, .095, -.005, .156, .145], [0, .125, -.008, .15, .14]], 12, hair); // 发顶
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, eye: 0x27221d, mouth: 0x8a6a52 });
+    g.loft([[0, .095, -.005, .156, .145], [0, .125, -.008, .15, .14]], 14, hair); // 发顶
     g.stroke([-.15, .11, .02], [-.19, -.02, .05], .03, .02, suitDark, 7); // 头巾左垂角
     g.stroke([.15, .11, .02], [.19, -.02, .05], .03, .02, suitDark, 7);
     g.stroke([0, .135, -.06], [0, .21, -.09], .038, .024, hair, 8); // 顶髻
+    g.stroke([-.15, .1, .03], [.15, .1, .03], .014, .014, trim, 7); // 头巾束带
   });
 
   // 大剪刀：右手持，双刃开合（刃长收短、前倾，避免贴脸）

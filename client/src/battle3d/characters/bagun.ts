@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -52,15 +52,11 @@ export function createBagunRig(scale: number) {
   });
 
   // 头：束发髻 + 会在收棍时更醒目的平头轮廓
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .048, .05, .15], [s * .096, .046, .142], .009, .007, bun); // 眉
-      g.stroke([s * .05, .01, .152], [s * .09, .008, .146], .007, .005, 0x27221d); // 眼
-    }
-    g.loft([[0, -.03, .148, .02, .016], [0, -.006, .152, .022, .02], [0, .016, .146, .014, .012]], 6, 0xc9a184); // 鼻
-    g.stroke([-.036, -.075, .132], [.036, -.075, .132], .007, .007, 0x8a6a52); // 嘴
-    // 发髻（accent 深色，头顶轮廓信号）
-    g.stroke([0, .13, -.01], [0, .21, -.015], .042, .03, bun, 8);
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair: bun, eye: 0x27221d, mouth: 0x8a6a52 });
+    g.loft([[0, .095, -.004, .156, .146], [0, .125, -.006, .148, .14]], 14, bun); // 短发顶
+    g.stroke([0, .13, -.01], [0, .21, -.015], .042, .03, bun, 8); // 发髻
+    g.stroke([-.02, .15, -.01], [.02, .15, -.01], .012, .012, sash, 6); // 髻绳
   });
 
   // 棍：挂在右前臂末端（拳头处），向前握持，可由场景切换可见；拔出时随手臂动作

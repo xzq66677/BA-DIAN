@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
  * 今日勇者 · hero-today-v1
- * 剪影信号：绿披风轻甲勇者 + 头顶大骰子（spin，场景自转，呼应「抽取今日运势」）。
- * attackSwing 通用劈砍；运势抽取走 cast（抬头望骰）。
+ * 剪影信号：绿披风轻甲勇者 + 肩后身侧大骰子（spin，场景自转，呼应「抽取今日运势」）。
+ * attackSwing 通用劈砍；运势抽取走 cast（转头看向身侧骰子）。
  */
 
 const tunic = 0x2f8f4f, tunicDark = 0x246f3c, trim = 0xbdf0cf;
@@ -55,21 +55,16 @@ export function createHeroTodayRig(scale: number) {
   });
 
   // 头：短发 + 发带
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .05, .026, .149], [s * .092, .024, .142], .008, .006, 0x27221d);
-      g.stroke([s * .05, .078, .144], [s * .092, .074, .138], .007, .005, hair);
-    }
-    g.loft([[0, 0, .148, .018, .015], [0, .024, .152, .02, .019], [0, .046, .146, .013, .011]], 6, 0xd0a68c);
-    g.stroke([-.034, -.078, .133], [.034, -.078, .133], .006, .006, 0x9c7a62);
-    g.loft([[0, .09, 0, .157, .147], [0, .12, -.004, .15, .142]], 12, hair);
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, eye: 0x27221d, mouth: 0x9c7a62 });
+    g.loft([[0, .09, 0, .157, .147], [0, .12, -.004, .15, .142]], 14, hair);
     g.stroke([-.152, .095, .02], [.152, .095, .02], .022, .022, trim, 8); // 发带
     g.stroke([0, .125, -.05], [0, .17, -.07], .03, .018, hair, 7); // 小揪揪
   });
 
-  // 头顶大骰子（spin：场景自转；运势抽取 cast 时放大脉冲）
+  // 肩后身侧大骰子（spin 名称保留兼容；挂在 body，避免随头部转动侵入头脸）
   const die = new THREE.Group(); die.name = 'spin';
-  die.position.set(0, .1, 0);
+  die.position.set(.46, .26, -.18);
   {
     const g = new Surface();
     g.loft([[0, -.09, -.09, .1, .1], [0, .11, -.09, .1, .1]], 4, dice, 0); // 方块（4 边 = 方柱，棱角骰）
@@ -77,7 +72,7 @@ export function createHeroTodayRig(scale: number) {
     g.stroke([.06, .05, .04], [.06, .05, .04], .012, .012, dicePip, 6); // 侧点
     g.mesh(die, solid);
   }
-  frame.headTop.add(die);
+  frame.body.add(die);
 
   // rest：昂首挺胸勇者站姿
   function rest() {
@@ -95,16 +90,17 @@ export function createHeroTodayRig(scale: number) {
   root.scale.setScalar(scale);
 
   const poses = makePoses(frame, rest);
-  // 施法（抽取今日运势）：抬头望骰，骰子放大脉冲
+  // 施法（抽取今日运势）：头看向 relocated die，骰子放大脉冲但不贴近头脸
   function cast(t: number) {
     rest();
     const wave = Math.sin(t * 2.5);
-    frame.head.rotation.x -= .3;
     frame.armR.upper.rotation.set(-.8, -.1, .3);
     frame.armR.elbow.rotation.x = -1.3 + .08 * wave;
     frame.armL.upper.rotation.z -= .1;
     die.scale.setScalar(1.15 + Math.max(0, wave) * .18);
     die.rotation.y = t * 3;
+    die.updateWorldMatrix(true, false);
+    frame.head.lookAt(die.getWorldPosition(new THREE.Vector3()));
   }
   function idle(t: number, phase = 0) {
     poses.idle(t, phase);

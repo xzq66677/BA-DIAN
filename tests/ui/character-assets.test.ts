@@ -7,15 +7,44 @@ import { Humanoid } from '../../client/src/battle3d/rig.js';
 // 专属 3D 视觉的通用资产契约（gojo-v1 另有 tests/ui/gojo-asset.test.ts）。
 // 每接入一个新角色，追加到 rigs 表：名称、期望视觉 ID、剪影断言。
 type Extra = (rig: CharacterRig) => void;
+
+function expectShoulderSpin(rig: CharacterRig) {
+  const spin = rig.root.getObjectByName('spin');
+  const headTop = rig.root.getObjectByName('headTop');
+  expect(spin).toBeTruthy();
+  expect(spin!.parent).toBe(rig.root.getObjectByName('body'));
+  let ancestor: THREE.Object3D | null = spin;
+  while (ancestor && ancestor !== headTop) ancestor = ancestor.parent;
+  expect(ancestor).toBeNull(); // spin 保留旧名字，但不再是 headTop 的后代
+  expect(headTop!.getObjectByName('spin')).toBeUndefined();
+}
+
+// 两个包围盒都从同一 root 的世界矩阵取得；间隙阈值随 root scale 缩放，避免不同角色比例误判。
+function expectAttachmentClearOfHead(rig: CharacterRig, attachmentName: string, label: string) {
+  rig.root.updateMatrixWorld(true);
+  const headBox = new THREE.Box3().setFromObject(rig.root.getObjectByName('head')!, true);
+  const attachmentBox = new THREE.Box3().setFromObject(rig.root.getObjectByName(attachmentName)!, true);
+  expect(attachmentBox.intersectsBox(headBox), label).toBe(false);
+  const gap = new THREE.Vector3(
+    Math.max(headBox.min.x - attachmentBox.max.x, attachmentBox.min.x - headBox.max.x, 0),
+    Math.max(headBox.min.y - attachmentBox.max.y, attachmentBox.min.y - headBox.max.y, 0),
+    Math.max(headBox.min.z - attachmentBox.max.z, attachmentBox.min.z - headBox.max.z, 0),
+  );
+  expect(gap.length(), `${label} clearance`).toBeGreaterThan(.01 * Math.abs(rig.root.scale.x));
+}
+
 const rigs: Record<string, { id: string; extra?: Extra }> = {
   laodaye: { id: 'laodaye-v1', extra: r => { expect(r.root.getObjectByName('jade')).toBeTruthy(); } },
   bagun: { id: 'bagun-v1', extra: r => { expect(r.root.getObjectByName('stick')).toBeTruthy(); } },
   chuixiao: { id: 'chuixiao-v1', extra: r => { expect(r.root.getObjectByName('flute')).toBeTruthy(); } },
   wuliuqi: { id: 'wuliuqi-v1', extra: r => { expect(r.root.getObjectByName('scissors')).toBeTruthy(); } },
-  mabaoguo: { id: 'mabaoguo-v1', extra: r => { expect(r.root.getObjectByName('spin')).toBeTruthy(); } },
+  mabaoguo: { id: 'mabaoguo-v1', extra: r => {
+    expect(r.root.getObjectByName('back-sigil')).toBeTruthy();
+    expect(r.root.getObjectByName('spin')).toBeUndefined();
+  } },
   'ivan-girl': { id: 'ivan-girl-v1', extra: r => { expect(r.root.getObjectByName('bomb')).toBeTruthy(); } },
-  'hero-today': { id: 'hero-today-v1', extra: r => { expect(r.root.getObjectByName('spin')).toBeTruthy(); } },
-  dajianke: { id: 'dajianke-v1', extra: r => { expect(r.root.getObjectByName('spin')).toBeTruthy(); } },
+  'hero-today': { id: 'hero-today-v1', extra: expectShoulderSpin },
+  dajianke: { id: 'dajianke-v1', extra: expectShoulderSpin },
   dapihuai: { id: 'dapihuai-v1', extra: r => { expect(new THREE.Box3().setFromObject(r.root, true).max.y).toBeLessThan(1.1); } },
   default: { id: 'nobody-v1' },
 };
@@ -43,7 +72,7 @@ describe('dedicated character assets', () => {
       const size = box.getSize(new THREE.Vector3());
       const scale = charVisual(id).scale;
       expect(size.y).toBeGreaterThan(0.85 * scale); // 站姿身高按角色视觉缩放归一（矮个角色如大屁孩 0.74）
-      expect(size.y).toBeLessThan(1.85 * scale); // 上限放宽到含头饰（斗笠/光环/磁环）；缩放一致性由专项用例覆盖
+      expect(size.y).toBeLessThan(1.85 * scale); // 上限放宽到含头饰与肩侧挂件（斗笠/骰子/磁环）；缩放一致性由专项用例覆盖
       expect(box.min.y).toBeGreaterThan(-0.02); // 脚底不穿地
       expect(box.min.y).toBeLessThan(0.06); // 脚底不漂浮
       expect(asset.rig.headHeight()).toBeGreaterThan(0);
@@ -144,6 +173,61 @@ describe('dedicated character assets', () => {
     expect(asset.rig.root.parent).toBeNull();
     expect(disposals.length).toBe(probe.size);
     expect(disposals.length).toBeGreaterThan(0);
+  });
+});
+
+describe('character attachments stay clear of the head', () => {
+  const spinPoses: [string, (rig: CharacterRig) => void][] = [
+    ['rest', r => r.resetPose()],
+    ...[0, .4, 1.1].map(t => [`idle ${t}`, (r: CharacterRig) => r.idle(t, .7)] as [string, (rig: CharacterRig) => void]),
+    ...[0, .25, .5, .75, 1, 1.9].map(t => [`cast ${t}`, (r: CharacterRig) => r.cast(t)] as [string, (rig: CharacterRig) => void]),
+  ];
+
+  it.each(['hero-today', 'dajianke'])('%s shoulder-mounted spin clears the head at rest, idle, and cast samples', id => {
+    const asset = createCharacterAsset(id);
+    try {
+      expectShoulderSpin(asset.rig);
+      for (const [label, pose] of spinPoses) {
+        pose(asset.rig);
+        expectAttachmentClearOfHead(asset.rig, 'spin', `${id} ${label}`);
+      }
+    } finally {
+      asset.dispose();
+    }
+  });
+
+  it('hero-today cast turns the head toward the relocated die', () => {
+    const asset = createCharacterAsset('hero-today');
+    try {
+      for (const t of [0, .5, 1, 1.9]) {
+        asset.rig.cast(t);
+        asset.rig.root.updateMatrixWorld(true);
+        const head = asset.rig.root.getObjectByName('head')!;
+        const die = asset.rig.root.getObjectByName('spin')!;
+        const toDie = die.getWorldPosition(new THREE.Vector3()).sub(head.getWorldPosition(new THREE.Vector3())).normalize();
+        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion())).normalize();
+        expect(forward.dot(toDie)).toBeGreaterThan(.995);
+      }
+    } finally {
+      asset.dispose();
+    }
+  });
+
+  it('ivan-girl keeps the bomb held at rest and clear of the head throughout the side-to-overhead throw', () => {
+    const asset = createCharacterAsset('ivan-girl');
+    try {
+      asset.rig.resetPose();
+      const bomb = asset.rig.root.getObjectByName('bomb')!;
+      expect(bomb.position.toArray()).toEqual([0, .12, .16]);
+      expectAttachmentClearOfHead(asset.rig, 'bomb', 'ivan-girl rest');
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        asset.rig.attackSwing(t);
+        expectAttachmentClearOfHead(asset.rig, 'bomb', `ivan-girl attackSwing ${t.toFixed(2)}`);
+      }
+    } finally {
+      asset.dispose();
+    }
   });
 });
 

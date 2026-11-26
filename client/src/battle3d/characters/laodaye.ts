@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, glowMaterial, makePoses,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -55,14 +55,8 @@ export function createLaodayeRig(scale: number) {
   });
 
   // 头：圆脸 + 眉眼 + 长髯（网格随头动）
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    // 白眉（细）+ 闭目眼线
-    for (const s of [-1, 1]) {
-      g.stroke([s * .048, .082, .144], [s * .098, .074, .138], .008, .006, beard);
-      g.stroke([s * .05, .038, .152], [s * .094, .034, .146], .007, .005, 0x6d5142);
-    }
-    // 鼻
-    g.loft([[0, .012, .148, .02, .016], [0, .04, .152, .022, .02], [0, .062, .146, .014, .012]], 6, 0xcfa088);
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair: beard, closed: true, brow: beard, mouth: 0x6d5142 });
     // 长髯：颏下三绺，微散开垂到胸前（提前收细避免正面读成板状）
     g.stroke([-.02, -.06, .136], [-.075, -.24, .1], .026, .008, beard);
     g.stroke([.02, -.06, .136], [.075, -.24, .1], .026, .008, beard);

@@ -80,12 +80,14 @@ function broadcastRoom(room: Room): void {
   const snap = room.game ? room.game.snapshot() : null;
   // 增量日志：房间级单游标，只发新条目（seq 去重由客户端处理；上限 Room.MAX_BROADCAST_LOGS）
   const newLogs = room.takeNewLogs();
+  const announces = room.toAnnouncements(newLogs);
   for (const seat of room.seats) {
     if (!seat.socketId) continue;
     io.to(seat.socketId).emit('room:update', {
       lobby: room.lobbySnapshot(),
       game: snap,
       newLogs,
+      announces,
       you: seat.playerId,
     });
   }
@@ -113,6 +115,7 @@ function sendRoomStateTo(room: Room, socketId: string): void {
     lobby: room.lobbySnapshot(),
     game: room.game ? room.game.snapshot() : null,
     newLogs: room.catchUpLogs(),
+    announces: room.catchUpAnnouncements(),
     catchUp: true,
     you: room.seatBySocket(socketId)[0]?.playerId ?? null,
   });
@@ -178,7 +181,7 @@ io.on('connection', (socket: Socket) => {
     seat.connected = true;
     socket.join(room.code);
     socket.data.roomCode = room.code;
-    ack?.({ ok: true, code: room.code, seats: room.seats.map((s) => ({ playerId: s.playerId, name: s.name, token: s.token })) });
+    ack?.({ ok: true, code: room.code, seats: [{ playerId: seat.playerId, name: seat.name, token: seat.token }] });
     broadcastRoom(room);
     broadcastLobby();
   });

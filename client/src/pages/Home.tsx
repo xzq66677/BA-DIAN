@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { net, type RoomListEntry } from '../net.js';
 import { CHARACTER_LIST } from '../../../shared/src/characters/index.js';
 import { thumbOf, cardMeta } from '../cards.js';
+import CharPreview3D from '../components/CharPreview3D.js';
 
 /** 创建/加入被服务端拒绝时携带的占用房间码（B-029 逃生口） */
 interface RoomOpResult {
@@ -33,8 +34,6 @@ export default function Home({ onEnter, onArena }: {
     const off = net.onLobbyRooms(setRooms);
     return off;
   }, []);
-
-  const charOptions = CHARACTER_LIST.filter((c) => c.id !== 'default' || true);
 
   async function wrap(fn: () => Promise<void>) {
     setBusy(true);
@@ -80,8 +79,7 @@ export default function Home({ onEnter, onArena }: {
         return;
       }
       setStuckCode(null);
-      const mine = r.seats[r.seats.length - 1];
-      onEnter(r.code, [{ playerId: mine.playerId, name: mine.name, token: mine.token }]);
+      onEnter(r.code, r.seats);
     });
   }
 
@@ -117,107 +115,121 @@ export default function Home({ onEnter, onArena }: {
 
   const detailMeta = detail ? cardMeta(detail) : null;
   const detailChar = detail ? CHARACTER_LIST.find((c) => c.id === detail) : null;
+  const selectedChar = CHARACTER_LIST.find((c) => c.id === charId);
 
   return (
-    <div className="tcg-app tcg-lobby">
-      <h1 className="hall-title">拔 典</h1>
-      <p className="hall-sub">多人房间制生存游戏 · 石头剪刀布 · 卡桌对决 · 最后一名存活者获胜</p>
-
-      {/* 角色卡展示墙 */}
-      <div className="tcg-panel">
-        <h2>🃏 角色卡池（点击查看卡面）</h2>
-        <div className="char-showcase">
-          {CHARACTER_LIST.map((c) => (
-            thumbOf(c.id) ? (
-              <img key={c.id} src={thumbOf(c.id)} alt={c.name} title={c.name}
-                onClick={() => setDetail(c.id)}
-                style={{ cursor: 'pointer' }}
-              />
-            ) : (
-              <div key={c.id} className="showcase-ph" title={c.name} onClick={() => setDetail(c.id)}>
-                <span>{c.name.slice(0, 1)}</span>
-                <small>{c.name}</small>
-              </div>
-            )
-          ))}
-        </div>
-        <p className="muted" style={{ fontSize: 12 }}>
-          ⚔ 每回合所有存活玩家隐藏出拳 → 胜者获得行动资格 → 再判定行动顺序（输者先动）→ 依次移动 / 攻击 / 回复 / 发动技能 → HP归零淘汰 → 最后一人获胜
-        </p>
-      </div>
-
-      <div className="hall-grid">
-        <div className="tcg-panel">
-          <h2>🎴 开启对局</h2>
-          <label className="field">
-            <span>① 昵称（必填，本设备会记住）</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="输入昵称" maxLength={12} />
-          </label>
-          <label className="field">
-            <span>选择角色卡</span>
-            <select value={charId} onChange={(e) => setCharId(e.target.value)}>
-              {charOptions.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}（血{c.hp ?? 3} 攻{c.attack ?? 1}）</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>单设备多人（本机玩家数）</span>
-            <select value={localCount} onChange={(e) => setLocalCount(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label className="field">
-            <span>AI 数量（单人游戏填 1 以上）</span>
-            <select value={aiCount} onChange={(e) => setAiCount(Number(e.target.value))}>
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <div className="btn-row">
-            <button className="tcg-btn" disabled={busy || !name.trim()} onClick={() => createRoom(true)}>
-              {aiCount > 0 ? '⚔ 单人开局（+AI）' : '⚔ 创建房间'}
-            </button>
-            <button className="tcg-btn ghost" disabled={busy || !name.trim()} onClick={() => createRoom(false)}>仅创建（邀请好友）</button>
-            <button className="tcg-btn ghost" onClick={() => setShowRules(true)}>📖 规则</button>
+    <div className="tcg-app tcg-lobby lobby-v2">
+      <header className="lobby-hero">
+        <img className="hero-art" src="./art/lobby-key-art-v1.webp" alt="" aria-hidden="true" />
+        <div className="hero-veil" />
+        <div className="hero-copy">
+          <div className="hero-eyebrow">多人房间制 · 生存卡桌对决</div>
+          <h1 className="hall-title">拔 典</h1>
+          <p className="hall-sub">隐藏出拳争夺行动资格 · 悬浮遗迹上的卡桌生死局 · 最后一名存活者获胜</p>
+          <div className="hero-tags">
+            <span>石头剪刀布</span><span>隐藏出拳</span><span>角色技能</span><span>悬浮遗迹</span>
           </div>
-          <hr className="sep" />
-          <label className="field">
-            <span>加入房间（邀请码）</span>
-            <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="4位邀请码" maxLength={4} />
-          </label>
-          <button className="tcg-btn" disabled={busy || joinCode.trim().length < 4 || !name.trim()} onClick={() => joinRoom()}>加入房间</button>
-          <button className="tcg-btn ghost" onClick={onArena}>🧪 机制测试场</button>
-          {stuckCode && (
-            <div className="stuck-panel">
-              <div>🔒 你在该设备的连接仍占用着房间 <b>{stuckCode}</b></div>
-              <div className="btn-row" style={{ marginTop: 8 }}>
-                <button className="tcg-btn" disabled={busy} onClick={resumeStuck}>↩ 回到房间 {stuckCode}</button>
-                <button className="tcg-btn danger" disabled={busy} onClick={detachStuck}>🚪 退出旧房间并继续</button>
-              </div>
-            </div>
-          )}
-          {error && <div className="error-text">{error}</div>}
         </div>
+      </header>
 
-        <div className="tcg-panel">
-          <h2>🎴 房间列表 <button className="tcg-btn ghost" style={{ float: 'right', padding: '2px 10px', fontSize: 11 }} onClick={() => net.connect().then(() => net.requestLobbyRooms())}>刷新</button></h2>
-          <div className="room-list">
-            {rooms.length === 0 && <div className="zone-empty" style={{ minHeight: 80 }}>暂无房间 · 创建一个吧</div>}
-            {rooms.filter((r) => r.state !== 'over').map((r) => (
-              <div key={r.code} className="room-item">
-                <div>
-                  <div className="ri-code">{r.code}</div>
-                  <div className="ri-meta">房主 {r.hostName} · {r.seatCount}人（真人{r.humans}）</div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className={`ri-state ${r.state}`}>{r.state === 'lobby' ? '等待中' : r.state === 'playing' ? '对战中' : '已结束'}</span>
-                  {r.state === 'lobby' && (
-                    <button className="tcg-btn" style={{ padding: '5px 12px', fontSize: 12 }} disabled={busy || !name.trim()} title={name.trim() ? '' : '请先填写昵称'} onClick={() => joinRoom(r.code)}>加入</button>
-                  )}
-                </div>
-              </div>
+      <div className="lobby-main">
+        <section className="tcg-panel lobby-stage">
+          <div className="stage-head">
+            <h2>出战角色</h2>
+            <button className="tcg-btn ghost" onClick={() => setDetail(charId)}>查看卡面</button>
+          </div>
+          <CharPreview3D charId={charId} />
+          <div className="stage-meta">
+            <div className="sm-name">{selectedChar?.name ?? '无名者'}</div>
+            <div className="sm-stats">
+              <span className="stat hp">HP {selectedChar?.hp ?? 3}</span>
+              <span className="stat atk">攻 {selectedChar?.attack ?? 1}</span>
+            </div>
+            <div className="sm-skill">{cardMeta(charId).skills}</div>
+          </div>
+          <div className="char-grid">
+            {CHARACTER_LIST.map((c) => (
+              <button
+                key={c.id}
+                className={`char-chip${charId === c.id ? ' on' : ''}`}
+                title={c.name}
+                onClick={() => setCharId(c.id)}
+              >
+                {thumbOf(c.id)
+                  ? <img src={thumbOf(c.id)} alt="" />
+                  : <span className="chip-ph">{c.name.slice(0, 1)}</span>}
+                <span className="chip-name">{c.name}</span>
+                <span className="chip-stats">{c.hp ?? 3}/{c.attack ?? 1}</span>
+              </button>
             ))}
           </div>
+        </section>
+
+        <div className="lobby-side">
+          <section className="tcg-panel">
+            <h2>开启对局</h2>
+            <label className="field">
+              <span>昵称（必填，本设备会记住）</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="输入昵称" maxLength={12} />
+            </label>
+            <label className="field">
+              <span>单设备多人（本机玩家数）</span>
+              <select value={localCount} onChange={(e) => setLocalCount(Number(e.target.value))}>
+                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>AI 数量（单人游戏填 1 以上）</span>
+              <select value={aiCount} onChange={(e) => setAiCount(Number(e.target.value))}>
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <div className="btn-row">
+              <button className="tcg-btn" disabled={busy || !name.trim()} onClick={() => createRoom(true)}>
+                {aiCount > 0 ? '单人开局（+AI）' : '创建房间'}
+              </button>
+              <button className="tcg-btn ghost" disabled={busy || !name.trim()} onClick={() => createRoom(false)}>仅创建（邀请好友）</button>
+              <button className="tcg-btn ghost" onClick={() => setShowRules(true)}>规则</button>
+            </div>
+            <hr className="sep" />
+            <label className="field">
+              <span>加入房间（邀请码）</span>
+              <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="4位邀请码" maxLength={4} />
+            </label>
+            <button className="tcg-btn" disabled={busy || joinCode.trim().length < 4 || !name.trim()} onClick={() => joinRoom()}>加入房间</button>
+            <button className="tcg-btn ghost" onClick={onArena}>机制测试场</button>
+            {stuckCode && (
+              <div className="stuck-panel">
+                <div>你在该设备的连接仍占用着房间 <b>{stuckCode}</b></div>
+                <div className="btn-row" style={{ marginTop: 8 }}>
+                  <button className="tcg-btn" disabled={busy} onClick={resumeStuck}>回到房间 {stuckCode}</button>
+                  <button className="tcg-btn danger" disabled={busy} onClick={detachStuck}>退出旧房间并继续</button>
+                </div>
+              </div>
+            )}
+            {error && <div className="error-text">{error}</div>}
+          </section>
+
+          <section className="tcg-panel">
+            <h2>房间列表 <button className="tcg-btn ghost" style={{ float: 'right', padding: '2px 10px', fontSize: 11 }} onClick={() => net.connect().then(() => net.requestLobbyRooms())}>刷新</button></h2>
+            <div className="room-list">
+              {rooms.length === 0 && <div className="zone-empty" style={{ minHeight: 80 }}>暂无房间 · 创建一个吧</div>}
+              {rooms.filter((r) => r.state !== 'over').map((r) => (
+                <div key={r.code} className="room-item">
+                  <div>
+                    <div className="ri-code">{r.code}</div>
+                    <div className="ri-meta">房主 {r.hostName} · {r.seatCount}人（真人{r.humans}）</div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className={`ri-state ${r.state}`}>{r.state === 'lobby' ? '等待中' : r.state === 'playing' ? '对战中' : '已结束'}</span>
+                    {r.state === 'lobby' && (
+                      <button className="tcg-btn" style={{ padding: '5px 12px', fontSize: 12 }} disabled={busy || !name.trim()} title={name.trim() ? '' : '请先填写昵称'} onClick={() => joinRoom(r.code)}>加入</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
 

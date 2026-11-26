@@ -58,12 +58,12 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     const page = await newPage(browser);
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(/拔 典/)).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/角色卡池/)).toBeVisible();
+    await expect(page.locator('.lobby-stage')).toBeVisible();
 
     // 卡面 webp 真实加载（至少一张 naturalWidth > 0）
     await page.waitForTimeout(1200);
     const loaded = await page.evaluate(() => {
-      const imgs = Array.from(document.querySelectorAll('.char-showcase img'));
+      const imgs = Array.from(document.querySelectorAll('.char-chip img'));
       return { total: imgs.length, ok: imgs.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length };
     });
     expect(loaded.total).toBeGreaterThanOrEqual(9);
@@ -77,8 +77,7 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     await page.getByText(/拔 典/).waitFor({ timeout: 15000 });
 
     await page.locator('input[placeholder="输入昵称"]').fill('E2E勇者');
-    const selects = page.locator('select');
-    await selects.nth(2).selectOption('2'); // AI 数量 2
+    await page.locator('label.field', { hasText: 'AI 数量' }).locator('select').selectOption('2'); // AI 数量 2
     await page.getByRole('button', { name: /单人开局/ }).click();
 
     // 战场出现
@@ -113,7 +112,7 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByText(/拔 典/).waitFor({ timeout: 15000 });
     await page.locator('input[placeholder="输入昵称"]').fill('日志验收员');
-    await page.locator('select').nth(2).selectOption('1');
+    await page.locator('label.field', { hasText: 'AI 数量' }).locator('select').selectOption('1');
     await page.getByRole('button', { name: /单人开局/ }).click();
     await page.getByText(/行动坞/).waitFor({ timeout: 20000 });
 
@@ -205,8 +204,7 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
 
     // 单人开局：2 个随机 AI（对局必有攻击/伤害/移动事件）
     await page.locator('input[placeholder="输入昵称"]').fill('演出验证员');
-    const selects = page.locator('select');
-    await selects.nth(2).selectOption('2');
+    await page.locator('label.field', { hasText: 'AI 数量' }).locator('select').selectOption('2');
     await page.getByRole('button', { name: /单人开局/ }).click();
     await page.getByText(/行动坞/).waitFor({ timeout: 20000 });
 
@@ -273,7 +271,7 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     await page.getByText(/拔 典/).waitFor({ timeout: 15000 });
 
     await page.locator('input[placeholder="输入昵称"]').fill('大厅测试员');
-    await page.getByRole('button', { name: '⚔ 创建房间' }).click();
+    await page.getByRole('button', { name: '创建房间', exact: true }).click();
 
     // 大厅页
     await page.getByText(/玩家卡位/).waitFor({ timeout: 20000 });

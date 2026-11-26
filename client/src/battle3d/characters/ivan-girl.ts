@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -51,17 +51,13 @@ export function createIvanGirlRig(scale: number) {
   });
 
   // 头：大眼 + 双马尾（左右各一绺）+ 刘海
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .05, .02, .148], [s * .09, .018, .142], .014, .01, 0x27221d); // 大眼
-      g.stroke([s * .056, .052, .148], [s * .088, .05, .142], .007, .005, hair); // 眉
-    }
-    g.loft([[0, -.02, .148, .016, .013], [0, -.004, .152, .018, .017], [0, .012, .146, .012, .01]], 6, 0xe0a988);
-    g.stroke([-.03, -.062, .134], [.03, -.062, .134], .006, .006, 0xb06a5a); // 嘴
-    g.loft([[0, .09, 0, .158, .148], [0, .125, -.004, .152, .143]], 12, hair); // 刘海盖
-    // 双马尾：垂到肩（发根自然贴合头侧）
-    g.stroke([-.16, .06, -.01], [-.2, -.16, .01], .038, .024, hair);
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, big: true, eye: 0x3a2a20, blush: 0xe89a80, mouth: 0xb06a5a });
+    g.loft([[0, .09, 0, .158, .148], [0, .125, -.004, .152, .143]], 14, hair); // 刘海盖
+    g.stroke([-.16, .06, -.01], [-.2, -.16, .01], .038, .024, hair); // 双马尾
     g.stroke([.16, .06, -.01], [.2, -.16, .01], .038, .024, hair);
+    g.stroke([-.16, .07, 0], [-.17, .05, .01], .014, .012, 0xc23a30, 6); // 红头绳
+    g.stroke([.16, .07, 0], [.17, .05, .01], .014, .012, 0xc23a30, 6);
   });
 
   // 怀里的圆炸弹（胸前，双手环抱的姿态语义；投掷时 attackSwing 抬过头顶）
@@ -92,13 +88,13 @@ export function createIvanGirlRig(scale: number) {
   root.scale.setScalar(scale);
 
   const poses = makePoses(frame, rest);
-  // 出手：过顶投掷——抱弹上举后向前掷出
+  // 出手：抱弹先从身体侧方举起，绕过头顶后再向前释放，路径始终避开脸与头。
   function attackSwing(t: number) {
     rest();
     t = clamp(t);
-    const lift = ease(t / .3);
-    const throwP = ease((t - .32) / .2);
-    const settle = ease((t - .55) / .45);
+    const lift = ease(t / .28);
+    const throwP = ease((t - .46) / .16);
+    const settle = ease((t - .62) / .38);
     frame.armL.upper.rotation.x += -1.9 * lift - .9 * throwP;
     frame.armR.upper.rotation.x += -1.9 * lift - .9 * throwP;
     frame.armL.elbow.rotation.x += -.6 * lift + .5 * throwP;
@@ -108,8 +104,19 @@ export function createIvanGirlRig(scale: number) {
     frame.pelvis.position.y += .05 * lift - .07 * throwP + .02 * settle;
     frame.legR.thigh.rotation.x += .3 * throwP; // 后腿蹬
     frame.legR.knee.rotation.x += -.3 * throwP;
-    bomb.position.set(0, .12 + .34 * lift - .3 * throwP, .16 + .1 * lift + .5 * throwP);
-    bomb.rotation.x = -1.2 * throwP;
+
+    const chest = new THREE.Vector3(0, .12, .16);
+    const sidePocket = new THREE.Vector3(.38, .16, .12);
+    const sideRaise = new THREE.Vector3(.42, .42, .02);
+    const overhead = new THREE.Vector3(.34, .88, -.06);
+    const release = new THREE.Vector3(.27, .73, .62);
+    const thrown = new THREE.Vector3(.26, .62, 1.02);
+    if (t < .12) bomb.position.lerpVectors(chest, sidePocket, ease(t / .12));
+    else if (t < .28) bomb.position.lerpVectors(sidePocket, sideRaise, ease((t - .12) / .16));
+    else if (t < .46) bomb.position.lerpVectors(sideRaise, overhead, ease((t - .28) / .18));
+    else if (t < .62) bomb.position.lerpVectors(overhead, release, throwP);
+    else bomb.position.lerpVectors(release, thrown, settle);
+    bomb.rotation.x = -.35 * lift + 1.2 * throwP;
   }
 
   return {

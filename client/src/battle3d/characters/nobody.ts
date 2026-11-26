@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -35,14 +35,11 @@ export function createNobodyRig(scale: number) {
   bakeArms(frame, solid, { pieces: standardPieces, sleeveTint: wear, handTint: skin, handR: .052 });
 
   // 头：普通短发，没精打采
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .05, .03, .149], [s * .09, .026, .142], .007, .005, 0x27221d); // 眼（半垂）
-      g.stroke([s * .05, .08, .144], [s * .092, .076, .138], .007, .005, hair);
-    }
-    g.loft([[0, .004, .148, .018, .015], [0, .026, .152, .02, .019], [0, .048, .146, .013, .011]], 6, 0xcfa084);
-    g.stroke([-.03, -.07, .133], [.03, -.07, .133], .006, .006, 0x8f6a54);
-    g.loft([[0, .095, -.004, .156, .146], [0, .125, -.006, .148, .14]], 12, hair); // 平头
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, eye: 0x27221d, mouth: 0x8f6a54 });
+    g.loft([[0, .095, -.004, .156, .146], [0, .125, -.006, .148, .14]], 14, hair); // 平头
+    g.stroke([-.14, .1, .04], [-.15, .02, .06], .018, .012, hair, 6); // 鬓角
+    g.stroke([.14, .1, .04], [.15, .02, .06], .018, .012, hair, 6);
   });
 
   // rest：微驼背、双臂下垂

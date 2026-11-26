@@ -8,5 +8,6 @@ export * from './rng.js';
 export * from './judge.js';
 export * from './chardef.js';
 export * from './engine.js';
+export * from './announce.js';
 export * from './characters/index.js';
 export * from './testcases/index.js';

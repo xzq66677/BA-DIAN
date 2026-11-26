@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace, tint,
 } from './kit.js';
 
 /**
  * 马保国 · mabaoguo-v1
- * 剪影信号：朱红对襟褂 + 背后太极盘（spin，场景自转）+ 白发圆髻。
+ * 剪影信号：朱红对襟褂 + 背部小型太极铜牌 + 白发圆髻。
  * attackSwing 通用劈砍；闪电五连鞭/太极判定走 cast/受击既有演出。
  */
 
 const robe = 0x8f2f2a, robeDark = 0x6e2420, trim = 0xefe6d8;
 const pants = 0x4a3a30, shoe = 0x332820, skin = 0xdfb19a, hair = 0xdcd8ce;
-const taijiLight = 0xefe6d8, taijiDark = 0x2a2620;
+const taijiLight = 0xefe6d8;
 
 export function createMabaoguoRig(scale: number) {
   const root = new THREE.Group(); root.name = 'mabaoguo';
@@ -31,6 +31,15 @@ export function createMabaoguoRig(scale: number) {
     g.stroke([.05, .36, .118], [.028, .08, .126], .01, .008, trim);
     g.loft([[0, -.2, .008, .185, .133], [0, -.16, .008, .19, .136]], 12, robeDark); // 下摆
     g.loft([[0, -.06, .008, .168, .12], [0, .0, .008, .17, .122]], 12, trim); // 腰带
+    g.loft([[0, .355, .006, .083, .073], [0, .405, .004, .076, .068], [0, .44, .002, .07, .062]], 18, robeDark); // 立领
+    g.stroke([-.075, .405, .055], [.075, .405, .055], .008, .008, trim, 6);
+    for (let i = 0; i < 4; i++) {
+      const y = .3 - i * .075;
+      g.stroke([-.018, y, .128], [.045, y + .008, .13], .006, .006, trim, 6);
+      g.stroke([.045, y + .008, .13], [.055, y - .004, .128], .005, .005, robeDark, 5);
+    }
+    g.stroke([-.12, .28, .094], [-.095, .04, .116], .004, .003, tint(robe, .78), 5);
+    g.stroke([.12, .28, .094], [.095, .04, .116], .004, .003, tint(robe, .78), 5);
     g.mesh(frame.body, solid);
   }
 
@@ -52,34 +61,43 @@ export function createMabaoguoRig(scale: number) {
   });
 
   // 头：白发圆髻 + 圆眼镜式眼圈
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .05, .028, .148], [s * .094, .026, .141], .008, .006, 0x27221d); // 眼
-      g.stroke([s * .046, .052, .15], [s * .096, .05, .143], .012, .01, 0x6b6259); // 圆眼镜框
-      g.stroke([s * .05, .09, .142], [s * .094, .086, .136], .007, .005, hair); // 白眉
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, eye: 0x27221d, glasses: 0x6b6259, mouth: 0x9c8c7a, age: .8 });
+    g.loft([[0, .1, -.005, .155, .145], [0, .125, -.008, .148, .14]], 18, hair); // 白发顶
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      if (Math.cos(a) > .58) continue;
+      g.stroke(
+        [Math.sin(a) * .105, .127, Math.cos(a) * .097 - .006],
+        [Math.sin(a) * .145, .065, Math.cos(a) * .133 - .006],
+        .0045, .0028, tint(hair, i % 2 ? .94 : 1.03), 5,
+      );
     }
-    g.loft([[0, -.02, .148, .019, .016], [0, .002, .152, .021, .02], [0, .024, .146, .013, .011]], 6, 0xc9a184);
-    g.stroke([-.038, -.08, .132], [.038, -.08, .132], .007, .007, 0x9c8c7a); // 嘴
-    g.loft([[0, .1, -.005, .155, .145], [0, .125, -.008, .148, .14]], 12, hair); // 白发顶
-    g.stroke([0, .135, -.02], [0, .2, -.03], .04, .026, hair, 8); // 圆髻
+    g.loft([
+      [0, .14, -.018, .044, .044],
+      [0, .178, -.02, .055, .052],
+      [0, .215, -.018, .039, .04],
+      [0, .23, -.015, .012, .016],
+    ], 16, hair);
+    g.loft([[0, .15, -.018, .047, .047], [0, .158, -.018, .048, .048]], 16, 0x8e7755);
+    g.stroke([-.145, .08, .03], [-.155, -.04, .05], .016, .01, hair, 6); // 白鬓
+    g.stroke([.145, .08, .03], [.155, -.04, .05], .016, .01, hair, 6);
   });
 
-  // 背后太极盘（spin：场景每帧自转；近水平斜置于肩后，默认俯视机位可读盘面）
-  const disc = new THREE.Group(); disc.name = 'spin';
-  disc.position.set(0, .72, -.28);
+  // 背部小铜牌：技能识别保留在背后，不再用巨型圆盘遮挡头部。
+  const sigil = new THREE.Group(); sigil.name = 'back-sigil';
+  sigil.position.set(0, .24, -.148);
   {
     const g = new Surface();
-    g.loft([[0, -.02, 0, .17, .17], [0, 0, 0, .175, .175], [0, .02, 0, .17, .17]], 20, taijiLight);
-    // 阴阳纹画在上盖面（盘斜立后朝向镜头）：暗半边 + S 界线 + 双鱼眼
-    g.stroke([0, .023, .095], [0, .023, .005], .078, .05, taijiDark, 12);
-    g.stroke([0, .023, .09], [-.03, .023, .028], .014, .014, taijiDark, 7);
-    g.stroke([-.03, .023, .028], [.03, .023, -.028], .014, .014, taijiDark, 7);
-    g.stroke([.03, .023, -.028], [0, .023, -.09], .014, .014, taijiDark, 7);
-    g.stroke([0, .026, .05], [0, .026, .055], .014, .014, taijiDark, 7);
-    g.stroke([0, .026, -.05], [0, .026, -.055], .014, .014, taijiLight, 7);
-    g.mesh(disc, solid);
+    g.loft([[0, -.012, 0, .088, .088], [0, .012, 0, .092, .092]], 24, 0x9b7847);
+    g.loft([[0, .014, 0, .071, .071], [0, .018, 0, .068, .068]], 24, 0x302b25);
+    g.stroke([0, .02, .052], [0, .02, .004], .026, .018, taijiLight, 12);
+    g.stroke([0, .02, .049], [-.018, .02, .018], .009, .009, taijiLight, 8);
+    g.stroke([-.018, .02, .018], [.018, .02, -.018], .009, .009, taijiLight, 8);
+    g.stroke([.018, .02, -.018], [0, .02, -.052], .009, .009, taijiLight, 8);
+    g.mesh(sigil, solid);
   }
-  frame.body.add(disc);
+  frame.body.add(sigil);
 
   // rest：浑圆桩（双臂微抱圆，太极起手式）
   function rest() {
@@ -90,7 +108,6 @@ export function createMabaoguoRig(scale: number) {
     frame.armR.upper.rotation.set(.25, -.12, .2); frame.armR.elbow.rotation.set(-1.15, 0, .1);
     frame.legL.thigh.rotation.set(-.02, .06, -.05); frame.legL.knee.rotation.set(.1, 0, 0);
     frame.legR.thigh.rotation.set(-.02, -.06, .06); frame.legR.knee.rotation.set(.1, 0, 0);
-    disc.rotation.set(1.15, 0, 0); // 近竖立光环，盘面朝上前
   }
   rest();
   const standingHeight = new THREE.Box3().setFromObject(root, true).max.y;

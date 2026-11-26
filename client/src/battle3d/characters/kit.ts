@@ -74,10 +74,47 @@ export class Surface {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.vertices, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    geo.computeVertexNormals();
+    // 焊接位置求平均法线：保留面级色差，同时让皮肤与布料不再像折纸。
+    const normals = new Float32Array(this.vertices.length);
+    const accum = new Map<string, [number, number, number]>();
+    const ax = new THREE.Vector3(), bx = new THREE.Vector3(), cx = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let f = 0; f < this.vertices.length; f += 9) {
+      ax.fromArray(this.vertices, f); bx.fromArray(this.vertices, f + 3); cx.fromArray(this.vertices, f + 6);
+      n.copy(ab.subVectors(bx, ax)).cross(ac.subVectors(cx, ax)).normalize();
+      for (let v = 0; v < 3; v++) {
+        const o = f + v * 3;
+        const key = `${this.vertices[o].toFixed(5)},${this.vertices[o + 1].toFixed(5)},${this.vertices[o + 2].toFixed(5)}`;
+        const sum = accum.get(key);
+        if (sum) { sum[0] += n.x; sum[1] += n.y; sum[2] += n.z; }
+        else accum.set(key, [n.x, n.y, n.z]);
+      }
+    }
+    for (let f = 0; f < this.vertices.length; f += 3) {
+      const key = `${this.vertices[f].toFixed(5)},${this.vertices[f + 1].toFixed(5)},${this.vertices[f + 2].toFixed(5)}`;
+      n.fromArray(accum.get(key)!).normalize();
+      normals[f] = n.x; normals[f + 1] = n.y; normals[f + 2] = n.z;
+    }
+    geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    // 烘焙面级遮蔽：朝下/低处压暗、朝上/高处提亮，让低模有凿刻体积感（零纹理开销）
+    const pos = geo.getAttribute('position');
+    const col = geo.getAttribute('color');
+    const nrm = geo.getAttribute('normal');
+    geo.computeBoundingBox();
+    const minY = geo.boundingBox!.min.y;
+    const spanY = Math.max(1e-4, geo.boundingBox!.max.y - minY);
+    for (let f = 0; f < pos.count; f += 3) {
+      const ny = nrm.getY(f);
+      const h = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3;
+      const shade = Math.min(1.14, Math.max(0.7, 0.82 + 0.22 * Math.max(0, ny) + 0.12 * ((h - minY) / spanY)));
+      for (let v = 0; v < 3; v++) {
+        col.setXYZ(f + v, col.getX(f + v) * shade, col.getY(f + v) * shade, col.getZ(f + v) * shade);
+      }
+    }
     parent.add(new THREE.Mesh(geo, mat));
   }
 }
+
+export const tint = (hex: number, f: number) => new THREE.Color(hex).multiplyScalar(f).getHex();
 
 export function joint(parent: THREE.Group, name: string, x = 0, y = 0, z = 0) {
   const node = new THREE.Group(); node.name = name; node.position.set(x, y, z); parent.add(node); return node;
@@ -133,7 +170,11 @@ export function buildFrame(root: THREE.Group, o: {
 }
 
 export function solidMaterial() {
-  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04 });
+  return new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: 0.58, metalness: 0.04,
+    clearcoat: 0.1, clearcoatRoughness: 0.62,
+    sheen: 0.22, sheenRoughness: 0.82, sheenColor: new THREE.Color(0x8fa4b8),
+  });
 }
 
 export function glowMaterial(emissive: number, intensity = 0.65) {
@@ -151,7 +192,11 @@ export interface BodyPieces {
 /** 默认截面（普通成人体型）；角色按需替换行或整段 */
 export const standardPieces: BodyPieces = {
   torso: [[0, -.14, 0, .155, .11], [0, .02, 0, .175, .115], [0, .22, 0, .185, .12], [0, .38, 0, .175, .115]],
-  head: [[0, -.13, .01, .13, .12], [0, -.04, .012, .16, .145], [0, .06, .008, .165, .15], [0, .13, 0, .13, .115]],
+  //  sculpted head：下巴收尖、颧骨外扩、眉弓与后脑分层，替代旧直筒头
+  head: [
+    [0, -.145, .012, .095, .085], [0, -.1, .014, .128, .112], [0, -.03, .012, .155, .14],
+    [0, .045, .006, .165, .15], [0, .105, 0, .152, .138], [0, .15, -.012, .108, .098],
+  ],
   upperArm: [[0, -.02, 0, .055, .06], [0, -.18, 0, .05, .055]],
   forearm: [[0, 0, .01, .052, .056], [0, -.17, .02, .042, .046]],
   thigh: [[0, .01, 0, .082, .088], [0, -.28, 0, .066, .072]],
@@ -167,12 +212,22 @@ export function bakeLegs(frame: Frame, mat: THREE.MeshStandardMaterial, o: {
   const sole = frame.hipY - frame.thighLen;
   for (const leg of [frame.legL, frame.legR]) {
     const g = new Surface();
-    g.loft(o.pieces.thigh, 9, o.limbTint);
+    g.loft(o.pieces.thigh, 14, o.limbTint);
     g.mesh(leg.thigh, mat);
     const s = new Surface();
-    s.loft(o.pieces.shin, 9, o.limbTint);
+    s.loft(o.pieces.shin, 14, o.limbTint);
     if (o.foot) o.foot(s, sole);
-    else s.loft([[0, -sole + .03, .028, .05, .082], [0, -sole + .03, -.03, .048, .05], [0, -sole + .065, -.02, .046, .052]], 9, o.footTint);
+    else {
+      const y0 = -sole;
+      // 靴筒 → 鞋面 → 鞋头 → 鞋底，四层收口让脚部有体积而非一截圆管
+      s.loft([[0, y0 + .075, -.012, .052, .06], [0, y0 + .045, .004, .056, .07]], 10, tint(o.footTint, 1.12));
+      s.loft([[0, y0 + .04, .012, .056, .088], [0, y0 + .022, .03, .054, .096], [0, y0 + .012, .052, .046, .07]], 10, o.footTint);
+      s.loft([[0, y0 + .006, .018, .058, .1], [0, y0 - .004, .018, .058, .1]], 10, tint(o.footTint, 0.62));
+      for (let i = 0; i < 3; i++) {
+        const y = y0 + .052 + i * .018;
+        s.stroke([-.032, y, .078 - i * .006], [.032, y + .004, .078 - i * .006], .004, .004, tint(o.footTint, 1.35), 5);
+      }
+    }
     s.mesh(leg.knee, mat);
   }
 }
@@ -183,32 +238,116 @@ export function bakeArms(frame: Frame, mat: THREE.MeshStandardMaterial, o: {
   hand?: 'sphere' | 'none'; handR?: number;
 }) {
   for (const arm of [frame.armL, frame.armR]) {
+    const handSide = arm === frame.armL ? -1 : 1;
     const g = new Surface();
-    g.loft(o.pieces.upperArm, 9, o.sleeveTint);
+    g.loft(o.pieces.upperArm, 14, o.sleeveTint);
+    // 肩头圆帽，让手臂与躯干衔接不露缝
+    g.loft([[0, .012, 0, .062, .066], [0, .036, 0, .05, .054]], 10, tint(o.sleeveTint, 1.1));
     g.mesh(arm.upper, mat);
     const s = new Surface();
-    s.loft(o.pieces.forearm, 9, o.sleeveTint);
+    s.loft(o.pieces.forearm, 14, o.sleeveTint);
+    const end = o.pieces.forearm[o.pieces.forearm.length - 1][1];
+    // 袖口滚边
+    s.loft([[0, end + .012, .012, .047, .05], [0, end - .004, .014, .049, .052]], 10, tint(o.sleeveTint, 0.7));
     if (o.hand !== 'none') {
-      const end = o.pieces.forearm[o.pieces.forearm.length - 1][1];
-      s.stroke([0, end + .01, .02], [0, end - .03, .02], o.handR ?? .055, (o.handR ?? .055) * .92, o.handTint, 7);
+      const r = o.handR ?? .055;
+      const hy = end - .028;
+      // 手掌 + 拇指 + 四根独立手指，近景能读出“手”而不是圆球。
+      s.loft([[0, hy - .018, .022, r * .82, r * .62], [0, hy, .024, r, r * .78], [0, hy + .02, .022, r * .86, r * .66]], 12, o.handTint);
+      s.stroke([-r * .72, hy + .004, .03], [-r * .98, hy - .03, .052], r * .34, r * .22, o.handTint, 7);
+      for (let i = 0; i < 4; i++) {
+        const x = (i - 1.5) * r * .36;
+        const len = .026 - Math.abs(i - 1.5) * .004;
+        s.stroke([x, hy - .01, .026 + r * .52], [x + handSide * .002, hy - .01 - len, .028 + r * .58], r * .105, r * .085, o.handTint, 6);
+        s.stroke([x, hy - .014, .026 + r * .61], [x, hy - .016, .026 + r * .64], .0022, .0018, tint(o.handTint, 0.74), 4);
+      }
     }
     s.mesh(arm.elbow, mat);
   }
 }
 
 /** 躯干（body 空间） */
-export function bakeTorso(frame: Frame, mat: THREE.MeshStandardMaterial, sections: Ring[], tint: number, sides = 12, shape?: (p: Point, a: number, row: number) => void) {
+export function bakeTorso(frame: Frame, mat: THREE.MeshStandardMaterial, sections: Ring[], tint: number, sides = 16, shape?: (p: Point, a: number, row: number) => void) {
   const g = new Surface();
-  g.loft(sections, sides, tint, Math.PI / sides, shape);
+  g.loft(sections, Math.max(18, sides), tint, Math.PI / sides, shape);
   g.mesh(frame.body, mat);
 }
 
 /** 头（head 空间）；extra 在同一网格上追加眼/须/发等细节 */
-export function bakeHead(frame: Frame, mat: THREE.MeshStandardMaterial, sections: Ring[], tint: number, sides = 12, extra?: (g: Surface) => void) {
+export function bakeHead(frame: Frame, mat: THREE.MeshStandardMaterial, sections: Ring[], tint: number, sides = 18, extra?: (g: Surface) => void) {
   const g = new Surface();
-  g.loft(sections, sides, tint);
+  g.loft(sections, Math.max(20, sides), tint);
   extra?.(g);
   g.mesh(frame.head, mat);
+}
+
+export interface FaceOpts {
+  skin: number; hair: number;
+  eye?: number; brow?: number; mouth?: number;
+  closed?: boolean; big?: boolean; smirk?: boolean;
+  blush?: number; glasses?: number; scale?: number; age?: number;
+}
+
+/** 通用五官：耳廓 + 眉 + 眼白/虹膜/高光（或闭目线）+ 鼻 + 嘴，可选腮红/圆镜。
+ *  坐标基于 standardPieces.head 的正面（z≈.15），scale 用于大头角色。 */
+export function drawFace(g: Surface, o: FaceOpts) {
+  const k = o.scale ?? 1;
+  const skinDark = tint(o.skin, 0.82), skinLight = tint(o.skin, 1.08);
+  const eye = o.eye ?? 0x2a2620, brow = o.brow ?? o.hair, mouth = o.mouth ?? 0x8a5a48;
+  const r = o.big ? 1.35 : 1;
+  const age = Math.max(0, Math.min(1, o.age ?? 0));
+  for (const side of [-1, 1]) {
+    // 耳廓
+    g.loft([
+      [side * .162 * k, -.052 * k, -.006, .02 * k, .024 * k],
+      [side * .174 * k, -.012 * k, -.009, .027 * k, .036 * k],
+      [side * .166 * k, .028 * k, -.002, .017 * k, .024 * k],
+    ], 8, o.skin);
+    g.stroke([side * .168 * k, -.02 * k, .004], [side * .172 * k, -.008 * k, .002], .008 * k, .006 * k, skinDark, 5);
+    // 眉
+    g.stroke([side * .042 * k, .078 * k, .146 * k], [side * .098 * k, .072 * k, .138 * k], .009 * k, .006 * k, brow, 6);
+    if (o.closed) {
+      g.stroke([side * .046 * k, .026 * k, .143 * k], [side * .094 * k, .023 * k, .137 * k], .006 * k, .004 * k, eye, 6);
+      g.stroke([side * .05 * k, .014 * k, .142 * k], [side * .09 * k, .012 * k, .137 * k], .004 * k, .003 * k, skinLight, 5);
+    } else {
+      // 眼白 → 虹膜 → 瞳孔高光 → 上睫毛（贴面微凸，避免googly凸块）
+      g.stroke([side * .048 * k, .026 * k, .140 * k], [side * .092 * k, .024 * k, .134 * k], .011 * k * r, .009 * k * r, 0xf4efe6, 7);
+      g.stroke([side * .062 * k, .024 * k, .143 * k], [side * .08 * k, .023 * k, .140 * k], .0075 * k * r, .006 * k * r, eye, 7);
+      g.stroke([side * .068 * k, .029 * k, .146 * k], [side * .072 * k, .029 * k, .146 * k], .0028 * k, .0028 * k, 0xffffff, 5);
+      g.stroke([side * .046 * k, .038 * k, .140 * k], [side * .094 * k, .036 * k, .134 * k], .0045 * k, .003 * k, tint(o.hair, 0.8), 6);
+    }
+    if (o.glasses) {
+      const cx = side * .07 * k, cy = .026 * k, cz = .151 * k, rad = .034 * k * r;
+      for (let i = 0; i < 10; i++) {
+        const a0 = i * TAU / 10, a1 = (i + 1) * TAU / 10;
+        g.stroke([cx + rad * Math.cos(a0), cy + rad * .8 * Math.sin(a0), cz], [cx + rad * Math.cos(a1), cy + rad * .8 * Math.sin(a1), cz], .0045 * k, .0045 * k, o.glasses, 4);
+      }
+    }
+    if (o.blush) g.stroke([side * .112 * k, -.026 * k, .104 * k], [side * .124 * k, -.026 * k, .096 * k], .019 * k, .015 * k, o.blush, 6);
+    if (age > 0) {
+      g.stroke([side * .096 * k, .036 * k, .132 * k], [side * .122 * k, .031 * k, .116 * k], .0028 * k, .0018 * k, skinDark, 4);
+      g.stroke([side * .098 * k, .044 * k, .13 * k], [side * .126 * k, .047 * k, .112 * k], .0024 * k, .0016 * k, skinDark, 4);
+      g.stroke([side * .052 * k, -.036 * k, .139 * k], [side * .074 * k, -.066 * k, .128 * k], .003 * k, .002 * k, skinDark, 4);
+    }
+  }
+  if (age > 0) {
+    for (let i = 0; i < 3; i++) {
+      const y = (.095 + i * .022) * k;
+      g.stroke([-.052 * k, y, .137 * k - i * .006], [.052 * k, y + .002 * k, .137 * k - i * .006], .0022 * k, .0016 * k, skinDark, 4);
+    }
+  }
+  if (o.glasses) g.stroke([-.036 * k, .03 * k, .152 * k], [.036 * k, .03 * k, .152 * k], .004 * k, .004 * k, o.glasses, 4);
+  // 鼻
+  g.loft([[0, -.012 * k, .148 * k, .017 * k, .014 * k], [0, .012 * k, .154 * k, .02 * k, .018 * k], [0, .034 * k, .147 * k, .012 * k, .01 * k]], 6, tint(o.skin, 0.9));
+  // 嘴
+  g.stroke([-.024 * k, -.079 * k, .135 * k], [.024 * k, -.079 * k, .135 * k], .0035 * k, .003 * k, tint(o.skin, 1.12), 5);
+  if (o.smirk) {
+    g.stroke([-.034 * k, -.074 * k, .134 * k], [.01 * k, -.07 * k, .136 * k], .007 * k, .006 * k, mouth, 6);
+    g.stroke([.01 * k, -.07 * k, .136 * k], [.044 * k, -.058 * k, .132 * k], .006 * k, .004 * k, mouth, 6);
+  } else {
+    g.stroke([-.032 * k, -.072 * k, .134 * k], [.032 * k, -.072 * k, .134 * k], .007 * k, .006 * k, mouth, 6);
+    g.stroke([-.02 * k, -.082 * k, .133 * k], [.02 * k, -.082 * k, .133 * k], .004 * k, .004 * k, skinLight, 5);
+  }
 }
 
 // ── 通用姿态库 ───────────────────────────────────────────────

@@ -62,6 +62,42 @@ function waitFor(s: ClientSocket, event: string, timeoutMs = 5000): Promise<Reco
 }
 
 describe('拔典联机系统', () => {
+  it('加入房间只返回本设备的座位凭证，房主保留所有本地座位凭证', async () => {
+    type Seat = { playerId: string; name: string; token: string };
+    type Result = { ok: boolean; code: string; seats: Seat[] };
+    const host = await connect();
+    const guest = await connect();
+    const guest2 = await connect();
+    const resumed = await connect();
+    try {
+      const created = await emit<Result>(host, 'room:create', { name: '房主', localPlayers: ['房主', '本地玩家'] });
+      expect(created.ok).toBe(true);
+      expect(created.seats.map((s) => s.name)).toEqual(['房主', '本地玩家']);
+      expect(created.seats.every((s) => !!s.token)).toBe(true);
+
+      const joined = await emit<Result>(guest, 'room:join', { code: created.code, name: '客人' });
+      expect(joined.ok).toBe(true);
+      expect(joined.seats).toHaveLength(1);
+      expect(joined.seats[0].name).toBe('客人');
+      expect(joined.seats[0].token).toBeTruthy();
+      for (const seat of created.seats) expect(JSON.stringify(joined)).not.toContain(seat.token);
+
+      const joined2 = await emit<Result>(guest2, 'room:join', { code: created.code, name: '客人二' });
+      expect(joined2.ok).toBe(true);
+      expect(joined2.seats).toHaveLength(1);
+      expect(joined2.seats[0].name).toBe('客人二');
+      expect(joined2.seats[0].token).toBeTruthy();
+      for (const seat of [...created.seats, ...joined.seats]) expect(JSON.stringify(joined2)).not.toContain(seat.token);
+
+      const reconnect = await emit<{ ok: boolean }>(resumed, 'room:reconnect', {
+        code: created.code, playerId: joined.seats[0].playerId, token: joined.seats[0].token,
+      });
+      expect(reconnect.ok).toBe(true);
+    } finally {
+      host.disconnect(); guest.disconnect(); guest2.disconnect(); resumed.disconnect();
+    }
+  });
+
   it('创建房间 → 第二名玩家加入 → 广播座位同步', async () => {
     const host = await connect();
     const createRes = await emit<{ ok: boolean; code: string; seats: { playerId: string; token: string }[] }>(
@@ -236,6 +272,37 @@ describe('拔典联机系统', () => {
     const badRes = await emit<{ ok: boolean }>(bad, 'room:reconnect', { code, playerId: me.playerId, token: 'wrong' });
     expect(badRes.ok).toBe(false);
     bad.disconnect();
+    reconnected.disconnect();
+  });
+
+  it('断线重连补发日志时同步补发对应全局播报', async () => {
+    const host = await connect();
+    const createRes = await emit<{ ok: boolean; code: string; seats: { playerId: string; token: string }[] }>(
+      host, 'room:create', { name: '播报补发测试' },
+    );
+    const code = createRes.code;
+    const me = createRes.seats[0];
+    await emit(host, 'room:addAI', { code, playerId: me.playerId, token: me.token, count: 1, charId: 'random' });
+    const startPromise = new Promise<Record<string, unknown>>((resolve) => host.once('room:update', resolve));
+    const startRes = await emit<{ ok: boolean }>(host, 'room:start', { code, playerId: me.playerId, token: me.token, seed: 901 });
+    expect(startRes.ok).toBe(true);
+    await startPromise;
+
+    host.disconnect();
+    await new Promise((r) => setTimeout(r, 100));
+    const reconnected = await connect();
+    const catchUpPromise = new Promise<Record<string, unknown>>((resolve) => reconnected.once('room:update', resolve));
+    const recRes = await emit<{ ok: boolean }>(reconnected, 'room:reconnect', { code, playerId: me.playerId, token: me.token });
+    expect(recRes.ok).toBe(true);
+    const update = await catchUpPromise;
+    const logs = update.newLogs as { seq: number }[];
+    const announces = update.announces as { id: string; seq: number; text: string }[];
+    expect(update.catchUp).toBe(true);
+    expect(logs.length).toBeGreaterThan(0);
+    expect(announces.length).toBeGreaterThan(0);
+    expect(announces.every((a) => a.id === `a-${a.seq}`)).toBe(true);
+    expect(announces.every((a) => logs.some((log) => log.seq === a.seq))).toBe(true);
+    expect(announces.some((a) => a.text.includes('播报补发测试'))).toBe(true);
     reconnected.disconnect();
   });
 

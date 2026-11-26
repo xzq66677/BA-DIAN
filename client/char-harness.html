@@ -18,7 +18,7 @@
 <pre id="label"></pre>
 <script type="module">
 import * as THREE from 'three';
-import { createCharacterAsset, DEDICATED_CHAR_IDS } from '/src/battle3d/characters/index.ts';
+import { createCharacterAsset, dedicatedCharIds } from '/src/battle3d/characters/index.ts';
 
 const params = new URLSearchParams(location.search);
 const stage = document.getElementById('stage');
@@ -121,10 +121,11 @@ function lineup(chars) {
   });
   scene.add(group);
   current = { asset: { dispose() { assets.forEach(a => a.dispose()); }, rig: { root: group } }, group };
-  setCamera('three');
-  camera.position.set(0, 1.05, 4.6);
-  camera.lookAt(0, 0.72, 0);
   const box = new THREE.Box3().setFromObject(group, true);
+  const width = box.max.x - box.min.x;
+  const dist = Math.max(4.6, width * 0.72 + 1.6);
+  camera.position.set(0, 1.15, dist);
+  camera.lookAt(0, 0.72, 0);
   label.textContent = `lineup: ${chars.join(', ')}\nbbox ${box.min.y.toFixed(3)} .. ${box.max.y.toFixed(3)}`;
   renderer.render(scene, camera);
 }
@@ -155,7 +156,7 @@ if (chars) {
   if (!pose) throw new Error(`unknown pose: ${poseName}`);
   mount(char, pose, poseName);
 } else {
-  lineup([...DEDICATED_CHAR_IDS]);
+  lineup([...dedicatedCharIds()]);
 }
 
 addEventListener('resize', () => {

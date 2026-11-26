@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Surface, buildFrame, solidMaterial, makePoses, clamp, ease,
-  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead,
+  standardPieces, bakeLegs, bakeArms, bakeTorso, bakeHead, drawFace,
 } from './kit.js';
 
 /**
@@ -38,15 +38,12 @@ export function createChuixiaoRig(scale: number) {
   bakeArms(frame, solid, { pieces: standardPieces, sleeveTint: robe, handTint: skin, handR: .05 });
 
   // 头：束发 + 常驻竹箫（唇边，随头动）
-  bakeHead(frame, solid, standardPieces.head, skin, 12, (g) => {
-    for (const s of [-1, 1]) {
-      g.stroke([s * .05, .038, .148], [s * .092, .034, .142], .007, .005, hair); // 闭目
-      g.stroke([s * .05, .088, .142], [s * .094, .082, .136], .008, .006, hair); // 淡眉
-    }
-    g.loft([[0, .006, .148, .018, .015], [0, .028, .152, .02, .019], [0, .05, .146, .013, .011]], 6, 0xd0a68c); // 鼻
-    // 束发髻
-    g.stroke([0, .12, -.02], [0, .2, -.03], .04, .026, hair, 8);
-    g.loft([[0, .1, -.01, .152, .14], [0, .13, -.01, .148, .137]], 12, hair); // 发顶
+  bakeHead(frame, solid, standardPieces.head, skin, 14, (g) => {
+    drawFace(g, { skin, hair, closed: true, mouth: 0x9c7a62 });
+    g.stroke([0, .12, -.02], [0, .2, -.03], .04, .026, hair, 8); // 束发髻
+    g.loft([[0, .1, -.01, .152, .14], [0, .13, -.01, .148, .137]], 14, hair); // 发顶
+    g.stroke([-.145, .09, .03], [-.16, -.02, .05], .016, .01, hair, 6); // 鬓发
+    g.stroke([.145, .09, .03], [.16, -.02, .05], .016, .01, hair, 6);
   });
   {
     // 竹箫：贴唇斜置（留在头上，任何姿态都在吹奏）

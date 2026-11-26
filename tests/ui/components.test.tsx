@@ -25,11 +25,10 @@ describe('首页 UI（TCG风格）', () => {
   it('渲染标题、角色卡池、开局按钮、房间列表与测试场入口', () => {
     render(<Home onEnter={() => {}} onArena={() => {}} />);
     expect(screen.getByText(/拔 典/)).toBeTruthy();
-    expect(screen.getByText(/角色卡池/)).toBeTruthy();
+    expect(screen.getByText(/出战角色/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /创建房间/ })).toBeTruthy();
     // 设置 AI 数量后按钮变为单人开局
-    const selects = screen.getAllByRole('combobox');
-    fireEvent.change(selects[2], { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText(/AI 数量/), { target: { value: '2' } });
     expect(screen.getByRole('button', { name: /单人开局/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: '加入房间' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /机制测试场/ })).toBeTruthy();
