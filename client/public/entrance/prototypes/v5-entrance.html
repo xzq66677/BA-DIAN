@@ -68,7 +68,7 @@
 
   <!-- 选角面板 -->
   <div class="selPanel" id="selPanel">
-    <div class="chp" id="selChp">CHAMPION 01 / 11</div>
+    <div class="chp" id="selChp"></div>
     <div class="cname" id="selName">吹箫哥</div>
     <div class="ctitle" id="selTitle">远 音 · 吹 奏 者</div>
     <div class="crole" id="selRole">远程 · 只攻异房间</div>
@@ -83,6 +83,7 @@
     <div class="row" id="selTabRow"></div>
   </div>
   <div class="selStage" id="selStage">MODEL · 3D 展示区 / 技能说明 →</div>
+  <div class="selCard" id="selCard" hidden><img alt=""></div>
   <div class="rotHint" id="rotHint"><b>↔</b> 在角色上左右拖动可旋转查看</div>
   <button class="hbtn go selConfirm" id="confirmBtn">确认出战 →</button>
 
@@ -314,13 +315,18 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;
   if(moved<12){
     if(phase==='menu'&&onChar(e.clientX,e.clientY,hero.rig.root))triggerRespond();
-    else if(phase==='select'&&onChar(e.clientX,e.clientY,selFocus().rig.root))triggerRespond();
+    else if(phase==='select'){
+      const focus=selFocus();
+      if(focus&&onChar(e.clientX,e.clientY,focus.rig.root))triggerRespond();
+    }
   }
 });
 renderer.domElement.addEventListener('pointermove',e=>{
   // 选角：拖动旋转焦点角色
   if(phase==='select'&&dragRot&&down){
-    const dx=e.clientX-dragRot.last;selFocus().rotExtra+=dx*0.012;dragRot.last=e.clientX;
+    const focus=selFocus();
+    if(focus)focus.rotExtra+=(e.clientX-dragRot.last)*0.012;
+    dragRot.last=e.clientX;
   }
   const nx=(e.clientX/innerWidth-0.5),ny=(e.clientY/innerHeight-0.5);
   document.querySelectorAll('.far .layer').forEach((l,i)=>{const d=(i+1)*6;l.style.transform=`translate(${nx*d}px,${ny*d*0.35}px)`;});
@@ -330,7 +336,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(phase==='select'){drag
 addEventListener('pointerup',()=>{dragRot=false;});
 function triggerRespond(){
   const c=(phase==='select')?selFocus():hero;
-  if(c.mode==='respond')return;c.mode='respond';c.modeT=0;c.modeSt=now();
+  if(!c||c.mode==='respond')return;c.mode='respond';c.modeT=0;c.modeSt=now();
   $('hint').style.opacity='0';
 }
 
@@ -357,6 +363,7 @@ function backMenu(){
     setPhase('menu');
     $('lobbyHud').classList.remove('show');$('selPanel').classList.remove('show');
     $('selTabs').classList.remove('show');$('rotHint').classList.remove('show');$('confirmBtn').classList.remove('show');
+    $('selCard').hidden=true;
     showSeatTags(false);hideNameTags();$('rpsHud').classList.remove('show');$('rpsResult').classList.remove('show');
     $('menuUI').style.display='';$('hint').style.display='';$('hint').style.opacity='';
     // 复位角色：只留主角在主台，其余隐藏
@@ -427,12 +434,19 @@ const CHAMPS={
 };
 let selIndex=0;
 const selOrder=CHAR_IDS;
-function selFocus(){return getChar(selOrder[selIndex]);}
+function selFocus(){
+  const id=selOrder[selIndex];
+  return CHAMPS[id].card ? null : getChar(id);
+}
 function buildSelTabs(){
   const row=$('selTabRow');row.innerHTML='';
   selOrder.forEach((id,i)=>{
     const d=CHAMPS[id];const b=document.createElement('button');b.className='tab';
-    b.innerHTML=`<img src="../assets/characters3d/${id==='ivan-girl'?'ivan-girl':id}.png" alt=""><span class="tn">${d.name}</span>`;
+    const img=document.createElement('img');
+    img.src=d.card||`../assets/characters3d/${id}.png`;
+    img.alt='';
+    const name=document.createElement('span');name.className='tn';name.textContent=d.name;
+    b.append(img,name);
     b.onclick=()=>selectChamp(i);row.appendChild(b);
   });
 }
@@ -446,13 +460,33 @@ function selectViewFor(id){
 function selectChamp(i){
   selIndex=i;
   const id=selOrder[i],d=CHAMPS[id];
-  $('selChp').textContent='CHAMPION '+String(i+1).padStart(2,'0')+' / 11';
+  $('selChp').textContent='CHAMPION '+String(i+1).padStart(2,'0')+' / '+selOrder.length;
   $('selName').textContent=d.name;$('selTitle').textContent=d.title;
-  $('selRole').textContent=d.role;
+  $('selRole').textContent=d.role||'';
+  $('selRole').hidden=!d.role;
   $('selStat').innerHTML=d.stat.map(x=>'<b>'+x+'</b>').join('');
-  $('selPassive').textContent=d.passive;
-  $('selSkill').textContent=d.skill;$('selTrait').textContent=d.trait;$('selQuote').textContent=d.quote;
-  document.querySelectorAll('.tab').forEach((t,k)=>t.classList.toggle('on',k===i));
+  for(const [id,value] of [['selPassive',d.passive],['selSkill',d.skill],['selTrait',d.trait]]){
+    const description=$(id);
+    description.textContent=value||'';
+    description.closest('.blk').hidden=!value;
+  }
+  $('selQuote').textContent=d.quote;
+  document.querySelectorAll('.tab').forEach((t,k)=>{
+    t.classList.toggle('on',k===i);
+    t.setAttribute('aria-pressed',String(k===i));
+  });
+  const card=$('selCard');
+  card.hidden=!d.card;
+  $('selStage').textContent=d.card?'原稿卡面 · 实战数值见角色信息':'MODEL · 3D 展示区 / 技能说明 →';
+  $('rotHint').classList.toggle('show',!d.card);
+  if(d.card){
+    const image=card.querySelector('img');
+    image.src=d.card;image.alt=d.name+'角色卡';
+    chars.forEach(hideChar);
+    stageHandle.setSelectShadowsVisible(false);
+    return;
+  }
+  stageHandle.setSelectShadowsVisible(true);
   // 两名原生模型并排：焦点角色到主展示位，对照角色（五条悟）稍后退——保留各自身形
   // 注意：getChar 对已创建角色不重设位置，必须用 moveTo 显式搬位
   const sf=arena.anchor('selectFocus'),so=arena.anchor('selectOther');
@@ -477,8 +511,8 @@ function enterSelect(){
     buildSelTabs();selectChamp(0);
     selectViewFor(selOrder[selIndex]);camTo('select',1.0);
     $('selPanel').classList.add('show');$('selTabs').classList.add('show');
-    $('rotHint').classList.add('show');$('confirmBtn').classList.add('show');$('selStage').classList.add('show');
-    subline('选 角 · 11 名 出 战 角 色','CHOOSE YOUR CHAMPION',2000);
+    $('confirmBtn').classList.add('show');$('selStage').classList.add('show');
+    subline('选 角 · '+selOrder.length+' 名 出 战 角 色','CHOOSE YOUR CHAMPION',2000);
   });
 }
 
@@ -493,6 +527,7 @@ function enterBattle(){
     setPhase('battle');
     $('selPanel').classList.remove('show');$('selTabs').classList.remove('show');
     $('rotHint').classList.remove('show');$('confirmBtn').classList.remove('show');$('selStage').classList.remove('show');
+    $('selCard').hidden=true;
     camTo('battle',1.6);
     hideNameTags();
     // 玩家侧（左）= 确认选中的角色；对手侧（右）= 模拟对手
@@ -528,7 +563,7 @@ function reselect(){
     camTo('select',1.0);
     buildSelTabs();selectChamp(selIndex);
     $('selPanel').classList.add('show');$('selTabs').classList.add('show');
-    $('rotHint').classList.add('show');$('confirmBtn').classList.add('show');$('selStage').classList.add('show');
+    $('confirmBtn').classList.add('show');$('selStage').classList.add('show');
   });
 }
 
@@ -695,7 +730,14 @@ window.__flow={
   ready:()=>$('readyBtn').click(),
   toSelect:()=>$('toSelectBtn').click(),
   select:i=>selectChamp(i),
-  rotate:d=>{selFocus().rotExtra+=d;},
+  rotate:d=>{const focus=selFocus();if(focus)focus.rotExtra+=d;},
+  registerCards:cards=>{
+    for(const {id,...card} of cards){
+      if(CHAMPS[id])continue;
+      CHAMPS[id]={...card,frame:[1,1]};
+      selOrder.push(id);
+    }
+  },
   confirm:()=>$('confirmBtn').click(),
   reselect:()=>reselect(),
   punch:m=>playRps(m),

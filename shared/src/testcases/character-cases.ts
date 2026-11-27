@@ -1409,7 +1409,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C107', name: '飞天水螅：两次行动造塔，塔内外隔绝', category: 'character', charId: 'water-snake', seed: 310,
+    id: 'TC-C107', name: '飞天水蛭：两次行动造塔，塔内外隔绝', category: 'character', charId: 'water-snake', seed: 310,
     desc: '造塔需 2 次行动；建成后自身入塔，塔内玩家不计入原房间成员',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'water-snake' }, 'B'], 310);
@@ -1428,8 +1428,8 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C108', name: '飞天水螅：塔内压制判定平局 → 本次行动无效', category: 'character', charId: 'water-snake', seed: 311,
-    desc: '敌人与飞天水螅同处塔内，行动前判定；平局本次行动不生效（仍消耗行动）',
+    id: 'TC-C108', name: '飞天水蛭：塔内压制判定平局 → 本次行动无效', category: 'character', charId: 'water-snake', seed: 311,
+    desc: '敌人与飞天水蛭同处塔内，行动前判定；平局本次行动不生效（仍消耗行动）',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'water-snake' }, 'B'], 311);
       g.players.A.room = 'R1';
@@ -1449,7 +1449,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C109', name: '飞天水螅：吸/吹只移动一格', category: 'character', charId: 'water-snake', seed: 312,
+    id: 'TC-C109', name: '飞天水蛭：吸/吹只移动一格', category: 'character', charId: 'water-snake', seed: 312,
     desc: '吸：其他房间→自己房间、自己房间→塔内；吹：塔内→自己房间、自己房间→其他房间',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'water-snake' }, 'B'], 312);
@@ -1474,7 +1474,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C110', name: '飞天水螅：高塔可被攻击，耐久归零坍塌', category: 'character', charId: 'water-snake', seed: 313,
+    id: 'TC-C110', name: '飞天水蛭：高塔可被攻击，耐久归零坍塌', category: 'character', charId: 'water-snake', seed: 313,
     desc: '塔外/塔内的同房间玩家都可攻击高塔；耐久归零后坍塌（塔内玩家被弹出，可重新造塔）',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'water-snake' }, 'B'], 313);
@@ -1490,7 +1490,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C111', name: '飞天水螅：吸/吹一次行动可针对多目标', category: 'character', charId: 'water-snake', seed: 314,
+    id: 'TC-C111', name: '飞天水蛭：吸/吹一次行动可针对多目标', category: 'character', charId: 'water-snake', seed: 314,
     desc: '一次吸可同时把多名敌人拉近，一次吹可同时把多名塔内敌人吹出',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'water-snake' }, 'B', 'C'], 314);

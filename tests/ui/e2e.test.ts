@@ -58,6 +58,89 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 describe('真实浏览器端到端', { timeout: 120000 }, () => {
+  it('新版入口网页内输入邀请码，失败后重试并以飞天水蛭入房造塔', async () => {
+    const host = await newPage(browser);
+    const guest = await newPage(browser);
+    const jsErrors: string[] = [];
+    const prompts: string[] = [];
+    for (const page of [host, guest]) {
+      page.on('pageerror', (error) => jsErrors.push(String(error)));
+      page.on('dialog', async (dialog) => {
+        prompts.push(dialog.message());
+        await dialog.dismiss();
+      });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    }
+    await guest.setViewportSize({ width: 390, height: 844 });
+    await guest.addInitScript(() => localStorage.setItem('badian-renderer', '2d'));
+    await host.addInitScript(() => localStorage.setItem('badian-renderer', '2d'));
+
+    try {
+      await host.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      const hostFrame = host.frameLocator('.entrance-frame');
+      await hostFrame.locator('#createBtn').click({ timeout: 30000 });
+      await hostFrame.locator('#toSelectBtn').click();
+      await hostFrame.locator('#confirmBtn').click();
+      const create = host.getByRole('dialog', { name: '创建房间' });
+      await create.getByPlaceholder('输入昵称').fill('新版房主');
+      await create.getByRole('radio', { name: '关闭' }).check();
+      await create.getByRole('button', { name: '创建房间' }).click();
+      await expect(host.locator('.seat-slot')).toHaveCount(1);
+      await expect(host.getByText(/天气与泥潭：关闭/)).toBeVisible();
+      const code = await host.locator('.tcg-panel').first().getByText(/^[A-HJ-NP-Z2-9]{4}$/).innerText();
+
+      await guest.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      const guestFrame = guest.frameLocator('.entrance-frame');
+      await guestFrame.locator('#joinBtn').click({ timeout: 30000 });
+      await guestFrame.locator('#toSelectBtn').click();
+      const leech = guestFrame.getByRole('button', { name: '飞天水蛭', exact: true });
+      await leech.click();
+      await expect(leech).toHaveAttribute('aria-pressed', 'true');
+      const card = guestFrame.getByRole('img', { name: '飞天水蛭角色卡' });
+      await expect(card).toBeVisible();
+      await expect(card).toHaveJSProperty('naturalWidth', 660);
+      await expect(card).toHaveAttribute('src', /\/cards\/water-snake\.webp$/);
+      await expect(guestFrame.locator('#selTitle')).toContainText('塔内判定');
+      await guestFrame.locator('#confirmBtn').click();
+
+      const join = guest.getByRole('dialog', { name: '加入房间' });
+      const invite = join.getByLabel('邀请码');
+      await expect(invite).toBeFocused();
+      await join.getByPlaceholder('输入昵称').fill('联机水蛭');
+      await invite.fill('ABC');
+      await invite.press('Enter');
+      await expect(join.getByRole('alert')).toContainText('请输入 4 位邀请码');
+      await invite.fill(code === 'AAAA' ? 'BBBB' : 'AAAA');
+      await invite.press('Enter');
+      await expect(join.getByRole('alert')).toContainText('房间不存在');
+      await expect(host.locator('.seat-slot')).toHaveCount(1);
+      await join.getByRole('button', { name: '返回选角' }).click();
+      await expect(leech).toHaveAttribute('aria-pressed', 'true');
+      await guestFrame.locator('#confirmBtn').click();
+      await invite.fill(` ${code.toLowerCase()} `);
+      await invite.press('Enter');
+
+      await expect(host.locator('.seat-slot').filter({ hasText: '联机水蛭' })).toContainText('飞天水蛭');
+      const ownSeat = guest.locator('.seat-slot').filter({ hasText: '联机水蛭（我）' });
+      await expect(ownSeat.locator('select')).toHaveValue('water-snake');
+      await host.getByRole('button', { name: /开始对局/ }).click();
+      await expect(guest.locator('.battlefield')).toBeVisible();
+      await host.getByRole('button', { name: /新版房主，开始出拳/ }).click();
+      await host.locator('.throw-card').nth(1).click();
+      await guest.getByRole('button', { name: /联机水蛭，开始出拳/ }).click();
+      await expect(guest.locator('.hand-throw-veil')).toContainText('飞天水蛭');
+      await guest.locator('.throw-card').first().click();
+      await guest.locator('.action-dock').getByText('造玄武岩高塔', { exact: true }).click();
+      await guest.getByRole('button', { name: '确认发动', exact: true }).click();
+      await expect(guest.locator('.log-scroll')).toContainText('开始建造玄武岩高塔（1/2');
+      expect(prompts).toEqual([]);
+      expect(jsErrors).toEqual([]);
+    } finally {
+      await guest.close();
+      await host.close();
+    }
+  });
+
   it('首页渲染：卡池立绘真实加载 + 房间列表容器', async () => {
     const page = await newPage(browser);
     await page.goto(baseUrl + '/?entrance=classic', { waitUntil: 'domcontentloaded' });

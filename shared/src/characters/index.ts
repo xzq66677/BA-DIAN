@@ -944,7 +944,7 @@ function collapseTower(game: GameLike, owner: PlayerId): void {
 }
 
 /**
- * 15. 飞天水螅（Issue #71）
+ * 15. 飞天水蛭（Issue #71）
  *
  * - 血量 3、攻击 1.5；
  * - 消耗一次行动造玄武岩高塔（需 2 次行动造完）：塔内外隔绝、算作新房间（塔 6 点耐久，暂不可被摧毁）；
@@ -955,7 +955,7 @@ function collapseTower(game: GameLike, owner: PlayerId): void {
  */
 const waterSnake: CharDef = {
   id: 'water-snake',
-  name: '飞天水螅',
+  name: '飞天水蛭',
   desc: '血量3、攻击1.5。消耗一次行动在当前房间造玄武岩高塔（需2次行动造完）：塔内外隔绝、算作新房间。自身与敌人同处塔内时，敌人行动前须判定——胜则正常行动、平局本次不行动、输了攻击自己。吸/吹各消耗一次行动，只把敌人移动一格：吸=其他房间→自己房间、自己房间→塔内；吹=塔内→自己房间、自己房间→其他房间。死后化为亡魂：不可被攻击，仍参与猜拳并使用吸/吹。',
   hp: 3,
   attack: 1.5,
@@ -990,7 +990,7 @@ const waterSnake: CharDef = {
     if (action.type === 'inhale' || action.type === 'blow' || action.type === 'skip') return null;
     return '亡魂状态只能使用吸/吹（或跳过）';
   },
-  /** 塔内压制：与飞天水螅同处塔内的敌人行动前须判定（胜=正常、平=无效、负=打自己） */
+  /** 塔内压制：与飞天水蛭同处塔内的敌人行动前须判定（胜=正常、平=无效、负=打自己） */
   onBeforeAction: ({ game, owner, player }) => {
     if (!game.players[owner]?.alive) return;
     const snake = waterSnakeState(game, owner);
