@@ -18,6 +18,8 @@ export interface CardMeta {
   quote: string;
   /** 在电影感入口以卡面呈现（没有内置模型时）。 */
   entranceCard?: boolean;
+  /** 玩法尚未注册时可展示原稿，并使用此名称标记预览。 */
+  previewName?: string;
 }
 
 export const CARD_META: Record<string, CardMeta> = {
@@ -94,16 +96,18 @@ export const CARD_META: Record<string, CardMeta> = {
     quote: '骨头会散，箭不会。',
   },
   ghost: {
-    no: '—',
+    img: './cards/ghost.webp', thumb: './cards/ghost-thumb.webp', no: '36',
     skills: '【附身】·【折磨】·【操控】',
     mech: '血量2、攻击1.5；普通单次伤害最多 0.5（大伊万等高伤也压到 0.5；大屁孩暴走/辱骂/不讲武德等精神秒杀无视上限），无法主动回复。消耗一次行动可无视距离移动到目标房间并附身（不能锁定躲藏/隐身者）：宿主每回合受 1 点伤害（平局也结算，附身与驱赶当回合不结算）；赢下判定后可花一次行动折磨（+1 伤害）或操控宿主攻击。附身期间造成的伤害等量回血给自己，且自身无法被敌人锁定（AOE 仍可命中）。宿主可花一次行动驱逐。',
     quote: '你以为你在走，其实是我在走。',
+    entranceCard: true,
   },
   'wild-hunt': {
-    no: '—',
+    img: './cards/wild-hunt.webp', thumb: './cards/wild-hunt-thumb.webp', no: '69',
     skills: '【受击判定】·【骑乘突进】·【猎杀成长】',
     mech: '血量4、攻击1。受到攻击时与来源**亲自出拳**判定（平局再来一把，直到分出胜负）：赢则抵消伤害并反击——未骑乘反击1伤+上马1回合，已骑乘反击改为6伤、用后下马；输则正常受伤（燃烧/爆炸/精神攻击不触发）。骑乘期间攻击无视距离并带位移、伤害×2，最后一回合攻击变为6伤单体（可叠加击杀加成）；可花一次行动主动上马2回合。每次击杀敌人后攻击×1.5（可叠加）。',
     quote: '追到天涯，也只是我马蹄下的一步。',
+    entranceCard: true,
   },
   'water-snake': {
     img: './cards/water-snake.webp', thumb: './cards/water-snake.webp', no: '73',
@@ -111,6 +115,14 @@ export const CARD_META: Record<string, CardMeta> = {
     mech: '血量3、攻击1.5。消耗一次行动造玄武岩高塔（需2次行动，塔6血）：塔内外隔绝、算作新房间，塔内外的同房间玩家都可攻击高塔，塔血归零坍塌并弹出塔内玩家。与敌人同处塔内时，敌人行动前双方亲自出拳判定——胜则正常行动、平局本次无效、输了攻击自己。吸/吹各消耗一次行动、可指定多个目标，每人只移动一格：吸=其他房间→自己房间 / 自己房间→塔内；吹=塔内→自己房间 / 自己房间→其他房间。死后化为亡魂：不可被攻击，仍参与猜拳并使用吸/吹。',
     quote: '塔里塔外，都是我的水。',
     entranceCard: true,
+  },
+  'slot-hero': {
+    img: './cards/slot-hero.webp', thumb: './cards/slot-hero-thumb.webp', no: '106',
+    skills: '【摇老虎机】·【炸弹】·【钥匙封印】',
+    mech: '原稿展示了摇轮盘、炸弹、钥匙封印和召唤老虎机等技能。',
+    quote: '',
+    entranceCard: true,
+    previewName: '老虎机侠',
   },
 };
 

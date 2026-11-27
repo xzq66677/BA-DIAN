@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import { net, type RoomListEntry } from '../net.js';
 import { MAX_ROOM_SEATS } from '../../../shared/src/room-limits.js';
-import { CHARACTER_LIST } from '../../../shared/src/characters/index.js';
-import { thumbOf, cardMeta } from '../cards.js';
+import { CHARACTERS, CHARACTER_LIST } from '../../../shared/src/characters/index.js';
+import { CARD_META, thumbOf, cardMeta } from '../cards.js';
+
+const showcaseChars = [
+  ...CHARACTER_LIST,
+  ...Object.entries(CARD_META).flatMap(([id, meta]) =>
+    !CHARACTERS[id] && meta.previewName && meta.img ? [{ id, name: `${meta.previewName}（预览）` }] : []),
+];
 
 /** 创建/加入被服务端拒绝时携带的占用房间码（B-029 逃生口） */
 interface RoomOpResult {
@@ -128,7 +134,8 @@ export default function Home({ onEnter, onArena }: {
   }
 
   const detailMeta = detail ? cardMeta(detail) : null;
-  const detailChar = detail ? CHARACTER_LIST.find((c) => c.id === detail) : null;
+  const detailChar = detail ? CHARACTERS[detail] : null;
+  const detailName = detailChar?.name ?? detailMeta?.previewName;
 
   return (
     <div className="tcg-app tcg-lobby">
@@ -139,7 +146,7 @@ export default function Home({ onEnter, onArena }: {
       <div className="tcg-panel">
         <h2>🃏 角色卡池（点击查看卡面）</h2>
         <div className="char-showcase">
-          {CHARACTER_LIST.map((c) => (
+          {showcaseChars.map((c) => (
             thumbOf(c.id) ? (
               <img key={c.id} src={thumbOf(c.id)} alt={c.name} title={c.name}
                 onClick={() => setDetail(c.id)}
@@ -259,15 +266,15 @@ export default function Home({ onEnter, onArena }: {
         </div>
       )}
 
-      {detailMeta && detailChar && (
+      {detailMeta && detailName && (
         <div className="card-detail" onClick={() => setDetail(null)}>
           <div className="card-detail-inner" onClick={(e) => e.stopPropagation()}>
-            {detailMeta.img && <img src={detailMeta.img} alt={detailChar.name} />}
-            <h3>No.{detailMeta.no} · {detailChar.name}（HP {detailChar.hp ?? 3} / 攻 {detailChar.attack ?? 1}）</h3>
+            {detailMeta.img && <img src={detailMeta.img} alt={detailName} />}
+            <h3>No.{detailMeta.no} · {detailName}（{detailChar ? `HP ${detailChar.hp ?? 3} / 攻 ${detailChar.attack ?? 1}` : '卡面预览'}）</h3>
             <div className="cd-skills">{detailMeta.skills}</div>
-            <div className="cd-mech">{detailMeta.mech}</div>
+            <div className="cd-mech">{detailChar && detailMeta.previewName ? detailChar.desc : detailMeta.mech}</div>
             {detailMeta.quote && <div className="cd-quote">「{detailMeta.quote}」</div>}
-            {detailChar.dataMissing?.length ? <div className="cd-mech" style={{ color: '#a2651a' }}>⚠ 待确认：{detailChar.dataMissing.join('；')}</div> : null}
+            {detailChar?.dataMissing?.length ? <div className="cd-mech" style={{ color: '#a2651a' }}>⚠ 待确认：{detailChar.dataMissing.join('；')}</div> : null}
             <button className="tcg-btn" style={{ marginTop: 14, width: '100%' }} onClick={() => setDetail(null)}>关闭</button>
           </div>
         </div>

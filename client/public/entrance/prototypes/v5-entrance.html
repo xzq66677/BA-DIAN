@@ -443,7 +443,7 @@ function buildSelTabs(){
   selOrder.forEach((id,i)=>{
     const d=CHAMPS[id];const b=document.createElement('button');b.className='tab';
     const img=document.createElement('img');
-    img.src=d.card||`../assets/characters3d/${id}.png`;
+    img.src=d.thumb||d.card||`../assets/characters3d/${id}.png`;
     img.alt='';
     const name=document.createElement('span');name.className='tn';name.textContent=d.name;
     b.append(img,name);
@@ -462,22 +462,27 @@ function selectChamp(i){
   const id=selOrder[i],d=CHAMPS[id];
   $('selChp').textContent='CHAMPION '+String(i+1).padStart(2,'0')+' / '+selOrder.length;
   $('selName').textContent=d.name;$('selTitle').textContent=d.title;
-  $('selRole').textContent=d.role||'';
-  $('selRole').hidden=!d.role;
+  const role=d.previewOnly?'卡面预览 · 玩法接入中':d.role;
+  $('selRole').textContent=role||'';
+  $('selRole').hidden=!role;
   $('selStat').innerHTML=d.stat.map(x=>'<b>'+x+'</b>').join('');
+  $('selStat').hidden=d.stat.length===0;
+  $('confirmBtn').disabled=Boolean(d.previewOnly);
+  $('confirmBtn').textContent=d.previewOnly?'玩法接入中':'确认出战 →';
   for(const [id,value] of [['selPassive',d.passive],['selSkill',d.skill],['selTrait',d.trait]]){
     const description=$(id);
     description.textContent=value||'';
     description.closest('.blk').hidden=!value;
   }
   $('selQuote').textContent=d.quote;
+  $('selQuote').hidden=!d.quote;
   document.querySelectorAll('.tab').forEach((t,k)=>{
     t.classList.toggle('on',k===i);
     t.setAttribute('aria-pressed',String(k===i));
   });
   const card=$('selCard');
   card.hidden=!d.card;
-  $('selStage').textContent=d.card?'原稿卡面 · 实战数值见角色信息':'MODEL · 3D 展示区 / 技能说明 →';
+  $('selStage').textContent=d.previewOnly?'原稿卡面':d.card?'原稿卡面 · 实战数值见角色信息':'MODEL · 3D 展示区 / 技能说明 →';
   $('rotHint').classList.toggle('show',!d.card);
   if(d.card){
     const image=card.querySelector('img');

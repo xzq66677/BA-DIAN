@@ -3,8 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { net } from '../net.js';
 import { MAX_ROOM_SEATS } from '../../../shared/src/room-limits.js';
 import { defaultName, buildLocalNames } from '../entrance-identity.js';
-import { CHARACTER_LIST } from '../../../shared/src/characters/index.js';
-import { cardMeta } from '../cards.js';
+import { CHARACTERS } from '../../../shared/src/characters/index.js';
+import { CARD_META } from '../cards.js';
 import '../entrance.css';
 
 interface EnterIdentity { playerId: string; name: string; token: string; }
@@ -23,6 +23,8 @@ interface EntranceCard {
   skill: string;
   quote: string;
   card: string;
+  thumb: string;
+  previewOnly: boolean;
 }
 
 interface EntranceFlow {
@@ -30,17 +32,20 @@ interface EntranceFlow {
   state(): { sel: string };
 }
 
-const entranceCards = CHARACTER_LIST.flatMap((char): EntranceCard[] => {
-  const meta = cardMeta(char.id);
-  if (!meta?.entranceCard || !meta.img) return [];
+const entranceCards = Object.entries(CARD_META).flatMap(([id, meta]): EntranceCard[] => {
+  const char = CHARACTERS[id];
+  const name = char?.name ?? meta.previewName;
+  if (!meta.entranceCard || !meta.img || !name) return [];
   return [{
-    id: char.id,
-    name: char.name,
+    id,
+    name,
     title: meta.skills,
-    stat: [`血 ${char.hp ?? 3}`, `攻 ${char.attack ?? 1}`],
-    skill: meta.mech,
+    stat: char ? [`血 ${char.hp ?? 3}`, `攻 ${char.attack ?? 1}`] : [],
+    skill: char && meta.previewName ? char.desc : meta.mech,
     quote: meta.quote,
     card: new URL(meta.img, window.location.href).href,
+    thumb: new URL(meta.thumb ?? meta.img, window.location.href).href,
+    previewOnly: !char,
   }];
 });
 
@@ -92,12 +97,10 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
     create.addEventListener('click', () => { mode = 'create'; });
     join.addEventListener('click', () => { mode = 'join'; });
     confirm.onclick = () => {
-      if (busyRef.current) return;
+      const charId = flow.state().sel;
+      if (busyRef.current || !Object.hasOwn(CHARACTERS, charId)) return;
       setError('');
-      setPending({
-        mode,
-        charId: flow.state().sel,
-      });
+      setPending({ mode, charId });
     };
   };
 

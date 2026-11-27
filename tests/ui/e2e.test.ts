@@ -80,12 +80,14 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       const hostFrame = host.frameLocator('.entrance-frame');
       await hostFrame.locator('#createBtn').click({ timeout: 30000 });
       await hostFrame.locator('#toSelectBtn').click();
+      await hostFrame.getByRole('button', { name: '狂猎', exact: true }).click();
       await hostFrame.locator('#confirmBtn').click();
       const create = host.getByRole('dialog', { name: '创建房间' });
       await create.getByPlaceholder('输入昵称').fill('新版房主');
       await create.getByRole('radio', { name: '关闭' }).check();
       await create.getByRole('button', { name: '创建房间' }).click();
       await expect(host.locator('.seat-slot')).toHaveCount(1);
+      await expect(host.locator('.seat-slot select')).toHaveValue('wild-hunt');
       await expect(host.getByText(/天气与泥潭：关闭/)).toBeVisible();
       const code = await host.locator('.tcg-panel').first().getByText(/^[A-HJ-NP-Z2-9]{4}$/).innerText();
 
@@ -93,6 +95,16 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       const guestFrame = guest.frameLocator('.entrance-frame');
       await guestFrame.locator('#joinBtn').click({ timeout: 30000 });
       await guestFrame.locator('#toSelectBtn').click();
+      for (const [name, filename] of [['鬼影', 'ghost'], ['狂猎', 'wild-hunt'], ['老虎机侠', 'slot-hero']]) {
+        const pick = guestFrame.getByRole('button', { name, exact: true });
+        await pick.click();
+        await expect(pick.locator('img')).toHaveAttribute('src', new RegExp(`/cards/${filename}-thumb\\.webp$`));
+        const artwork = guestFrame.getByRole('img', { name: `${name}角色卡` });
+        await expect(artwork).toBeVisible();
+        await expect(artwork).toHaveJSProperty('naturalWidth', 660);
+      }
+      await expect(guestFrame.locator('#selRole')).toContainText('卡面预览');
+      await expect(guestFrame.locator('#confirmBtn')).toBeDisabled();
       const leech = guestFrame.getByRole('button', { name: '飞天水蛭', exact: true });
       await leech.click();
       await expect(leech).toHaveAttribute('aria-pressed', 'true');
@@ -146,6 +158,13 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     await page.goto(baseUrl + '/?entrance=classic', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(/拔 典/)).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/角色卡池/)).toBeVisible();
+    const roleOptions = page.getByLabel('选择角色卡').locator('option');
+    await expect(roleOptions.filter({ hasText: '鬼影' })).toHaveAttribute('value', 'ghost');
+    await expect(roleOptions.filter({ hasText: '狂猎' })).toHaveAttribute('value', 'wild-hunt');
+    await expect(roleOptions.filter({ hasText: '老虎机侠' })).toHaveCount(0);
+    await page.getByRole('img', { name: '老虎机侠（预览）', exact: true }).click();
+    await expect(page.locator('.card-detail')).toContainText('No.106 · 老虎机侠（卡面预览）');
+    await page.locator('.card-detail').getByRole('button', { name: '关闭' }).click();
 
     // 卡面 webp 真实加载（至少一张 naturalWidth > 0）
     await page.waitForTimeout(1200);

@@ -95,6 +95,7 @@
 .selPanel .ctitle{color:var(--gold-lt);font-size:12px;letter-spacing:4px;margin-top:8px}
 .selPanel .crole{color:var(--jade);font-size:11px;letter-spacing:2px;margin:8px 0 18px}
 .selPanel .stat{display:flex;gap:8px;margin-bottom:18px}
+.selPanel .stat[hidden]{display:none}
 .selPanel .stat b{font-size:10px;letter-spacing:2px;color:var(--ink-dim);border:1px solid rgba(255,255,255,.14);
   padding:4px 9px;font-weight:400}
 .selPanel .blk{border-top:1px solid rgba(216,176,74,.18);padding:12px 0}
@@ -118,6 +119,7 @@
 .tab.on .tn{color:var(--gold-lt)}
 .selConfirm{position:absolute;z-index:9;right:clamp(20px,3vw,48px);bottom:clamp(20px,4vh,40px);display:none}
 .selConfirm.show{display:block}
+.selConfirm:disabled,.selConfirm:disabled:hover{opacity:.6;color:var(--ink-dim);background:rgba(20,28,38,.8);cursor:default}
 .rotHint{position:absolute;z-index:9;left:clamp(20px,3vw,48px);top:92px;display:none;color:var(--ink-dim);
   font-size:10px;letter-spacing:2px;pointer-events:none}
 .rotHint.show{display:block}
