@@ -62,7 +62,7 @@ function seekTargets(g: Game, pid: PlayerId): PlayerId[] {
 /** 可无视躲藏、AOE/辱骂接管攻击、纯远程或零攻击角色不需要找出来。 */
 function shouldSeekHidden(g: Game, pid: PlayerId): boolean {
   const cd = g.charDef(pid);
-  if (cd.ignoreHide || cd.onAttackAction) return false;
+  if (cd.ignoreHide || cd.attackOverride) return false;
   if (cd.attackType === 'ranged' || cd.attackType === 'none') return false;
   const atk = cd.meleeDamage ?? cd.attack ?? g.rules.defaultAttack;
   if (atk <= 0) return false;
@@ -84,16 +84,13 @@ export function aiDecideActions(g: Game, pid: PlayerId, difficulty: AiDifficulty
     : difficulty === 'hard' ? hardDecide(g, pid)
       : difficulty === 'expert' ? expertDecide(g, pid)
         : normalDecide(g, pid);
-  // 拔棍类角色：未拔棍时攻击会被引擎拒绝——把「拔棍」插到候选链最前，保证 AI 能造成伤害。
-  // 拔棍后的攻击会按「先现身再结算」破除自身躲藏（Issue #16 定案），AI 借此走出躲藏僵局。
-  const needsStickToggle = g.charDef(pid).actions?.some((a) => a.name === 'toggleStick')
-    && (g.charState(pid) as { stickDrawn?: boolean }).stickDrawn !== true;
-  const chain: ActionRequest[] = needsStickToggle
-    ? [{ type: 'toggleStick' }, primary]
-    : [primary];
+  const priority = g.charDef(pid).aiPriorityAction?.({ game: g, pid, st: g.charState(pid) });
+  const chain: ActionRequest[] = [];
   const push = (a: ActionRequest) => {
     if (!chain.some((x) => JSON.stringify(x) === JSON.stringify(a))) chain.push(a);
   };
+  if (priority) push(priority);
+  push(primary);
   // 回退链：保证一定有一个能被接受的行动（最差为跳过）
   const me = g.players[pid];
   const sameRoom = livingRoomMembers(g, me.room).filter((p) => p !== pid && !g.players[p].hidden && !g.players[p].invisible);

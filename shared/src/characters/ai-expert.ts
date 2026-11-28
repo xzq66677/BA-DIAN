@@ -74,7 +74,7 @@ function inMeleeDanger(ctx: CharacterAiContext): boolean {
  */
 function worthSeeking(ctx: CharacterAiContext): boolean {
   const cd = ctx.game.charDef(ctx.pid);
-  if (cd.ignoreHide || cd.onAttackAction) return false;
+  if (cd.ignoreHide || cd.attackOverride) return false;
   if (cd.attackType === 'ranged' || cd.attackType === 'none') return false;
   return attackOf(ctx, ctx.pid) > 0;
 }
@@ -167,10 +167,9 @@ export const characterExpertAi: Record<string, ExpertStrategy> = {
   /** 无业游民：无被动白板——比硬核更强调「孤立决斗 + 补刀」，避免 10 人局被围殴消耗（实验 10p 0 胜） */
   default: vanillaExpert,
 
-  /** 拔棍：未拔棍先拔棍；拔棍后无视躲避直击，补刀优先，被一击线威胁时先回满血（拔棍不消耗） */
+  /** 拔棍：拔棍后无视躲避直击，补刀优先，被一击线威胁时先回满血 */
   bagun(ctx) {
-    const { game, pid, me, st, members } = ctx;
-    if (st.stickDrawn !== true) return { type: 'toggleStick' };
+    const { game, pid, members } = ctx;
     // 拔棍攻击无视躲避（含隐身、躲藏）：同房间所有存活者都是合法目标
     const targets = members.filter((p) => game.players[p].hp > 0);
     if (targets.length > 0) {

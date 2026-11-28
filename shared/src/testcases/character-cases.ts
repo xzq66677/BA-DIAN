@@ -1535,14 +1535,17 @@ export const CHARACTER_CASES: TestCase[] = [
   },
   {
     id: 'TC-C114', name: '小女孩：投掷大伊万破除自身躲藏', category: 'character', charId: 'ivan-girl', seed: 1123,
-    desc: '躲藏的小女孩投掷大伊万：投掷会破除躲藏（作者确认 2026-11-28）',
+    desc: '无效目标房间保留躲藏，合法投掷后现身并登记爆炸',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'ivan-girl', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R2' }], 1123);
       playThrows(g, [{ A: 'rock', B: 'scissors' }]); // A 胜
-      actQueue(g, { A: { type: 'throwIvan', room: 'R2' } });
+      const rejected = g.submitAction('A', { type: 'throwIvan', room: 'invalid' });
+      const keptHidden = !rejected.ok && g.players['A'].hidden;
+      const accepted = g.submitAction('A', { type: 'throwIvan', room: 'R2' });
       const deferred = g.deferred.length === 1;
-      const ok = deferred && !g.players['A'].hidden;
-      return check(ok, '投掷后炸弹注册且 A 已现身', `deferred=${deferred}, A hidden=${g.players['A'].hidden}`, g);
+      const ok = keptHidden && accepted.ok && deferred && !g.players['A'].hidden;
+      return check(ok, '无效投掷保持躲藏，合法投掷后登记炸弹并现身',
+        `keptHidden=${keptHidden}, deferred=${deferred}, A hidden=${g.players['A'].hidden}`, g);
     }),
   },
   {
@@ -1554,6 +1557,27 @@ export const CHARACTER_CASES: TestCase[] = [
       actQueue(g, { S: { type: 'slotSpin3' } });
       const ok = !g.players['S'].hidden && isAlive(g, 'S');
       return check(ok, '抽奖后 S 已现身', `S hidden=${g.players['S'].hidden}`, g);
+    }),
+  },
+  {
+    id: 'TC-C116', name: '伍六七：原地发动三刀也会先现身', category: 'character', charId: 'wuliuqi', seed: 1125,
+    desc: '无效房间保留躲藏，原地蓄力前现身，同房间的躲藏目标不受影响',
+    run: () => run(() => {
+      const g = makeGame([
+        { id: 'A', char: 'wuliuqi', hidden: true, room: 'R1' },
+        { id: 'B', char: 'default', hidden: true, room: 'R1' },
+      ], 1125);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      const rejected = g.submitAction('A', { type: 'attack', room: 'invalid' });
+      const keptHidden = !rejected.ok && g.players['A'].hidden;
+      const accepted = g.submitAction('A', { type: 'attack', room: 'R1' });
+      const revealIndex = g.logs.findIndex((l) => l.text.includes('现身（攻击）'));
+      const chargeIndex = g.logs.findIndex((l) => l.text.includes('蓄力：'));
+      const scheduled = g.deferred.some((e) => e.kind === 'wuliuqi-slash' && e.room === 'R1');
+      const ok = keptHidden && accepted.ok && !g.players['A'].hidden && g.players['B'].hidden
+        && scheduled && revealIndex >= 0 && revealIndex < chargeIndex;
+      return check(ok, 'A 原地现身后蓄力，B 仍躲藏',
+        `keptHidden=${keptHidden}, scheduled=${scheduled}, revealIndex=${revealIndex}, chargeIndex=${chargeIndex}`, g);
     }),
   },
 ];

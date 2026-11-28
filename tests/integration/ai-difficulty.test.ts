@@ -287,6 +287,22 @@ describe('AI 难度：整局回归', { timeout: 180000 }, () => {
   });
 });
 
+describe('AI 角色优先行动', () => {
+  it.each(['easy', 'normal', 'hard', 'expert'] as const)('%s 优先拔棍一次，拔出后保留普通候选链', (difficulty) => {
+    const g = makeAiGame(123, 2, ['bagun', 'default']);
+    g.players.AI2.room = g.players.AI1.room;
+    g.submitThrow('AI1', 'rock');
+    g.submitThrow('AI2', 'scissors');
+
+    const chain = aiDecideActions(g, 'AI1', difficulty);
+    expect(chain[0]).toEqual({ type: 'toggleStick' });
+    expect(chain.filter((action) => action.type === 'toggleStick')).toHaveLength(1);
+    expect(chain).toContainEqual({ type: 'attack', targetId: 'AI2' });
+    expect(g.submitAction('AI1', chain[0]).ok).toBe(true);
+    expect(aiDecideActions(g, 'AI1', difficulty)).not.toContainEqual({ type: 'toggleStick' });
+  });
+});
+
 describe('AI 角色策略：老大爷', () => {
   it('无领域先开领域；有领域后改用完全体攻击（近战/远程）', () => {
     const g = makeAiGame(501, 2, ['laodaye', 'default']);

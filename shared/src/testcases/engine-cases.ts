@@ -573,8 +573,10 @@ export const ENGINE_CASES: TestCase[] = [
       const g = makeGame([{ id: 'A', char: 'default', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 133);
       playThrows(g, [{ A: 'rock', B: 'scissors' }]); // A 胜
       actQueue(g, { A: { type: 'attack', targetId: 'B' } });
+      const revealIndex = g.logs.findIndex((l) => l.text.includes('现身（攻击）'));
+      const damageIndex = g.logs.findIndex((l) => l.type === 'damage');
       const ok = hpOf(g, 'B') === 1 && !g.players['A'].hidden && isAlive(g, 'A')
-        && g.logs.some((l) => l.text.includes('现身（攻击）'));
+        && revealIndex >= 0 && revealIndex < damageIndex;
       return check(ok, 'B 掉血且 A 已现身（先现身再结算）', `B hp=${hpOf(g, 'B')}, A hidden=${g.players['A'].hidden}`, g);
     }),
   },
