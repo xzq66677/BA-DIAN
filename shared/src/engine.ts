@@ -280,7 +280,7 @@ export class Game implements GameLike {
 
   /**
    * 高塔墙隔绝：双方不同侧（任一在塔内且不与对方同侧）时返回 true。
-   * 指向性攻击不可穿越塔墙（吸/吹与移动不受限）；接管攻击（onAttackAction）也必须先过此墙。
+   * 使用高塔隔绝规则的攻击可用此方法校验；吸/吹与移动不受限。
    */
   towerWallBetween(a: PlayerId, b: PlayerId): boolean {
     return !this.isSameRoom(a, b) && (this.isInTower(a) || this.isInTower(b));
@@ -699,16 +699,7 @@ export class Game implements GameLike {
     this.runRoundTriggers();
   }
 
-  /**
-   * 结算本回合标记的暴走/自爆。顺序：
-   *  1. 自爆先结算（自身淘汰、不伤他人）；
-   *  2. 存活的暴走持有者：1 人直接选目标；≥2 人先做二次判定决定暴走权顺序。
-   * 触发结算期间可能排入技能判定（暴走被太极挂起 / 击杀马保国触发不讲武德），
-   * 一律先暂停，等判定结束再继续。
-   */
-  /** 行动/技能破除躲藏：清除 hidden 并记录原因（invisible 属角色专属状态，由角色自行处理）。
-   *  口径（作者确认 2026-11-28，Issue #16）：攻击/位移/部分技能「先现身再结算」；
-   *  被 AOE 波及、被吸/吹位移的躲藏受害者不现身（只有行动者破除自身躲藏）。 */
+  /** 解除基础躲藏并记录原因。角色专属隐身有独立的生命周期。 */
   revealPlayer(pid: PlayerId, reason: string): void {
     const p = this.players[pid];
     if (!p || !p.alive || !p.hidden) return;
@@ -716,6 +707,13 @@ export class Game implements GameLike {
     this.log('state', `${p.name} 现身（${reason}）`);
   }
 
+  /**
+   * 结算本回合标记的暴走/自爆。顺序：
+   *  1. 自爆先结算（自身淘汰、不伤他人）；
+   *  2. 存活的暴走持有者：1 人直接选目标；≥2 人先做二次判定决定暴走权顺序。
+   * 触发结算期间可能排入技能判定（暴走被太极挂起 / 击杀马保国触发不讲武德），
+   * 一律先暂停，等判定结束再继续。
+   */
   private runRoundTriggers(): void {
     if (this.phase === 'over') { this.triggerResume = null; return; }
     const boom = this.aliveIds().filter((pid) => (this.charState(pid) as { pendingTrigger?: string }).pendingTrigger === 'selfdestruct');
@@ -1464,6 +1462,7 @@ export class Game implements GameLike {
     const ctx: CharActionContext = { game: this, actor: pid, params: req, present };
     const error = act.unavailableReason?.(ctx) ?? act.validate?.(ctx);
     if (error) return { ok: false, error };
+    if (act.revealOnUse) this.revealPlayer(pid, act.revealOnUse);
     const out = act.execute(ctx);
     if (out && typeof out === 'object' && out.presentation) return { ok: true, presentation: out.presentation };
     return { ok: true };

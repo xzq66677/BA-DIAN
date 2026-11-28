@@ -205,8 +205,8 @@ function spinAction(count: 3 | 4): CharActionDef {
     desc: `花 ${SPIN_COST[count]} 块钱抽 ${count} 个数值。符号：0 钥匙、1–3 金钱、4–7 炸弹、8–9 攻击；同种符号 2/3/4 个触发奖励。`,
     targetHint: 'none',
     validate: (ctx) => validateSpin(ctx, count),
+    revealOnUse: '抽老虎机',
     execute: (ctx) => {
-      ctx.game.revealPlayer(ctx.actor, '抽老虎机');
       const s = st(ctx.game, ctx.actor);
       s.money -= SPIN_COST[count];
       if (!s.machine.thrown) s.machine.invested += SPIN_COST[count];
@@ -231,8 +231,8 @@ function throwBombAction(kind: SlotBomb['kind']): CharActionDef {
       if (!room || !ctx.game.roomIds.includes(room)) return `非法目标房间：${room}`;
       return null;
     },
+    revealOnUse: '扔炸弹',
     execute: (ctx) => {
-      ctx.game.revealPlayer(ctx.actor, '扔炸弹');
       const s = st(ctx.game, ctx.actor);
       const bomb = s.bombs.find(b => b.kind === kind && b.room === null)!;
       const room = ctx.params.room!;
@@ -312,8 +312,8 @@ const slotHero: CharDef = {
         if (sealedAction(ctx.game, t, action)) return `「${list.find((a) => a.action === action)?.label}」已经被封印`;
         return null;
       },
+      revealOnUse: '钥匙封印',
       execute: (ctx) => {
-        ctx.game.revealPlayer(ctx.actor, '钥匙封印');
         const s = st(ctx.game, ctx.actor);
         const t = ctx.params.targetId!;
         const action = sealedNameOf(ctx.params)!;
@@ -337,8 +337,8 @@ const slotHero: CharDef = {
         if (!room || !ctx.game.roomIds.includes(room)) return `非法目标房间：${room}`;
         return null;
       },
+      revealOnUse: '特殊大伊万',
       execute: (ctx) => {
-        ctx.game.revealPlayer(ctx.actor, '特殊大伊万');
         const room = ctx.params.room!;
         ctx.game.log('trigger', `💥 ${ctx.game.getPlayer(ctx.actor).name} 发动特殊大伊万：指定 ${room}！`, { pid: ctx.actor, room }, true);
         roomBlast(ctx, room, IVAN_DAMAGE, ctx.actor, 'slot-ivan', '💥 特殊大伊万爆炸');
@@ -360,8 +360,8 @@ const slotHero: CharDef = {
         if (!room || !ctx.game.roomIds.includes(room)) return `非法目标房间：${room}`;
         return null;
       },
+      revealOnUse: '扔出老虎机',
       execute: (ctx) => {
-        ctx.game.revealPlayer(ctx.actor, '扔出老虎机');
         const s = st(ctx.game, ctx.actor);
         const room = ctx.params.room!;
         const at = ctx.game.roundNo + FUSE_ROUNDS;
@@ -391,8 +391,8 @@ const slotHero: CharDef = {
         if (ctx.game.getPlayer(ctx.actor).room !== s.machine.room) return `需要和老虎机同房间（它在 ${s.machine.room}）`;
         return null;
       },
+      revealOnUse: '踹老虎机',
       execute: (ctx) => {
-        ctx.game.revealPlayer(ctx.actor, '踹老虎机');
         const s = st(ctx.game, ctx.actor);
         s.money += 1;
         ctx.game.log('action', `🦵 ${ctx.game.getPlayer(ctx.actor).name} 踹了老虎机一脚，掉出 1 块钱（当前 ${fmtNum(s.money)} 块）`, { pid: ctx.actor, money: s.money }, true);

@@ -7,9 +7,8 @@ const firstInRoom: Strategy = ({ members }) =>
   members.length > 0 ? { type: 'attack', targetId: members[0] } : undefined;
 
 export const characterAi = {
-  bagun(ctx) {
-    if (!ctx.st.stickDrawn) return { type: 'toggleStick' };
-    return firstInRoom(ctx);
+  drawStick({ st }: Pick<CharacterAiContext, 'st'>) {
+    return st.stickDrawn !== true ? { type: 'toggleStick' } : undefined;
   },
   chuixiao({ game, pid, alive, difficulty }) {
     if (difficulty === 'hard') return;

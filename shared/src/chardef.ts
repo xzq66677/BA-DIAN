@@ -112,6 +112,8 @@ export interface CharActionDef {
   /** Public prerequisite that can be checked before choosing any targets. */
   unavailableReason?(ctx: Pick<CharActionContext, 'game' | 'actor'>): string | null;
   validate?(ctx: CharActionContext): string | null;
+  /** 校验成功后、执行前让行动者现身，并使用此原因记日志。 */
+  revealOnUse?: string;
   /** 执行行动；返回 `{ presentation }` 时引擎把它写进 action 日志（公开演出数据） */
   execute(ctx: CharActionContext): void | { presentation?: Record<string, unknown> };
 }
@@ -209,6 +211,8 @@ export type BeforeActionHookResult =
 export interface CharDef {
   /** 可选的角色优先行动。返回 undefined 时由服务器使用通用策略。 */
   aiStrategy?(ctx: CharacterAiContext): ActionRequest | undefined;
+  /** 四档难度均优先尝试的角色专属候选，失败时继续尝试原候选链。 */
+  aiPriorityAction?(ctx: Pick<CharacterAiContext, 'game' | 'pid' | 'st'>): ActionRequest | undefined;
   id: string;
   name: string;
   desc: string;
@@ -294,8 +298,12 @@ export interface CharDef {
   onJudgeAppend?(ctx: JudgeAppendCtx): void;
   /** 攻击合法性附加校验（返回错误信息或 null） */
   validateAttack?(ctx: AttackValidateCtx): string | null;
-  /** 完全接管攻击行动（伍六七AOE、大贱客辱骂）。返回结果；ok=false 时不消耗行动 */
-  onAttackAction?(ctx: CharActionContext, targetId: PlayerId, ranged: boolean): import('./types.js').ActionResult;
+  /** 接管指向性攻击。引擎在校验成功后、执行前统一处理行动者现身。 */
+  attackOverride?: {
+    validate?(ctx: AttackValidateCtx): string | null;
+    revealReason?(ctx: AttackValidateCtx): string;
+    execute(ctx: AttackValidateCtx): void;
+  };
   /** 附加行动（技能） */
   actions?: CharActionDef[];
   /** 领域标记：展开后「平局回合」获得行动资格（五条悟等）。只给行动权，不改变平局结果 */

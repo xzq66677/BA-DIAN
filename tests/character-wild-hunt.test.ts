@@ -185,13 +185,15 @@ describe('狂猎：骑乘突进与爆发', () => {
     expect(g.hasStatus('A', 'mounted')).toBe(false); // 两回合结束自动下马
   });
 
-  it('未骑乘时不能攻击异房间目标', () => {
+  it('未骑乘时攻击异房间目标被拒绝，保留躲藏', () => {
     const g = makeGame([{ id: 'A', char: 'wild-hunt' }, { id: 'B' }]);
     g.players.A.room = 'R1';
     g.players.B.room = 'R2';
+    g.players.A.hidden = true;
     throws(g, { A: 'rock', B: 'scissors' });
     const r = g.submitAction('A', { type: 'attack', targetId: 'B' });
     expect(r.ok).toBe(false);
+    expect(g.players.A.hidden).toBe(true);
     expect(String(r.error)).toContain('同房间');
   });
 });
