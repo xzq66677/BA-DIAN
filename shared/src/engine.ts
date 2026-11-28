@@ -706,11 +706,22 @@ export class Game implements GameLike {
    * 触发结算期间可能排入技能判定（暴走被太极挂起 / 击杀马保国触发不讲武德），
    * 一律先暂停，等判定结束再继续。
    */
+  /** 行动/技能破除躲藏：清除 hidden 并记录原因（invisible 属角色专属状态，由角色自行处理）。
+   *  口径（作者确认 2026-11-28，Issue #16）：攻击/位移/部分技能「先现身再结算」；
+   *  被 AOE 波及、被吸/吹位移的躲藏受害者不现身（只有行动者破除自身躲藏）。 */
+  revealPlayer(pid: PlayerId, reason: string): void {
+    const p = this.players[pid];
+    if (!p || !p.alive || !p.hidden) return;
+    p.hidden = false;
+    this.log('state', `${p.name} 现身（${reason}）`);
+  }
+
   private runRoundTriggers(): void {
     if (this.phase === 'over') { this.triggerResume = null; return; }
     const boom = this.aliveIds().filter((pid) => (this.charState(pid) as { pendingTrigger?: string }).pendingTrigger === 'selfdestruct');
     for (const pid of boom) {
       (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
+      this.revealPlayer(pid, '自爆'); // 被动触发也破隐藏（先现身再结算）
       this.log('trigger', `💥 ${this.players[pid].name} 自爆！`, { pid, trigger: 'selfdestruct' }, true);
       this.roundSummary.push(`${this.players[pid].name} 自爆`);
       this.eliminate(pid, 'selfdestruct');
@@ -763,6 +774,7 @@ export class Game implements GameLike {
     if (!tp || !tp.alive) return { ok: false, error: '目标不存在或已淘汰' };
     if (targetId === pid) return { ok: false, error: '不能对自己释放暴走' };
     (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
+    this.revealPlayer(pid, '暴走'); // 被动触发也破隐藏（先现身再结算）
     this.log('trigger', `🌀 ${this.players[pid].name} 暴走：对 ${tp.name} 发动精神攻击（秒杀·无视躲藏/命数）`, { pid, target: targetId, trigger: 'berserk' }, true);
     this.roundSummary.push(`${this.players[pid].name} 暴走 ${tp.name}`);
     this.triggerActor = null;

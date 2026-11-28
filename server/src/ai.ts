@@ -74,7 +74,13 @@ export function aiDecideActions(g: Game, pid: PlayerId, difficulty: AiDifficulty
   const primary = difficulty === 'easy' ? easyDecide(g, pid)
     : difficulty === 'hard' ? hardDecide(g, pid)
       : normalDecide(g, pid);
-  const chain: ActionRequest[] = [primary];
+  // 拔棍类角色：未拔棍时攻击会被引擎拒绝——把「拔棍」插到候选链最前，保证 AI 能造成伤害。
+  // 拔棍后的攻击会按「先现身再结算」破除自身躲藏（Issue #16 定案），AI 借此走出躲藏僵局。
+  const needsStickToggle = g.charDef(pid).actions?.some((a) => a.name === 'toggleStick')
+    && (g.charState(pid) as { stickDrawn?: boolean }).stickDrawn !== true;
+  const chain: ActionRequest[] = needsStickToggle
+    ? [{ type: 'toggleStick' }, primary]
+    : [primary];
   const push = (a: ActionRequest) => {
     if (!chain.some((x) => JSON.stringify(x) === JSON.stringify(a))) chain.push(a);
   };

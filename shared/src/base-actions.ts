@@ -26,6 +26,11 @@ export const BASE_ACTIONS = new Map<string, {
   }],
   ['heal', { label: () => '回复', execute: actHeal }],
   ['hide', { label: () => '躲藏', execute: actHide, unavailableReason: hideUnavailable }],
+  ['reveal', {
+    label: () => '现身',
+    execute: actReveal,
+    unavailableReason: (game, pid) => (game.players[pid].hidden ? null : '未在躲藏状态'),
+  }],
   ['seek', {
     label: (game, req) => `找出来（${req.targetId ? game.players[req.targetId].name : '?'}）`,
     execute: actSeek,
@@ -136,6 +141,9 @@ function actAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: Battl
     return { ok: false, error: '目标正在躲藏/隐身，无法锁定（AOE 或无视躲避的攻击除外）' };
   }
 
+  // 攻击破除自身躲藏：先现身再结算（作者确认 2026-11-28，Issue #16）
+  game.revealPlayer(pid, '攻击');
+
   const amount = cd.dynamicDamage?.({ game, actor: pid, ranged })
     ?? (ranged
       ? (cd.rangedDamage ?? cd.attack ?? game.rules.defaultAttack)
@@ -175,6 +183,13 @@ function actHide(game: GameLike, pid: PlayerId): ActionResult {
   const p = game.players[pid];
   p.hidden = true;
   game.log('state', `${p.name} 进入躲藏（指向性攻击无法锁定，AOE 与无视躲避攻击仍可命中）`);
+  return { ok: true };
+}
+
+function actReveal(game: GameLike, pid: PlayerId): ActionResult {
+  const p = game.players[pid];
+  if (!p.hidden) return { ok: false, error: '未在躲藏状态' };
+  game.revealPlayer(pid, '主动现身');
   return { ok: true };
 }
 

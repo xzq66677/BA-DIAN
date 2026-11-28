@@ -566,4 +566,31 @@ export const ENGINE_CASES: TestCase[] = [
         `boomR1=${boomR1}, kept=${kept}, boomR2=${boomR2}, B alive=${isAlive(g, 'B')}`, g);
     }),
   },
+  {
+    id: 'TC-E041', name: '攻击破除自身躲藏：先现身再结算', category: 'engine', seed: 133,
+    desc: '躲藏的 A 攻击 B：先现身再结算——B 掉血且 A 攻击后不再处于躲藏状态',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'default', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 133);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]); // A 胜
+      actQueue(g, { A: { type: 'attack', targetId: 'B' } });
+      const ok = hpOf(g, 'B') === 1 && !g.players['A'].hidden && isAlive(g, 'A')
+        && g.logs.some((l) => l.text.includes('现身（攻击）'));
+      return check(ok, 'B 掉血且 A 已现身（先现身再结算）', `B hp=${hpOf(g, 'B')}, A hidden=${g.players['A'].hidden}`, g);
+    }),
+  },
+  {
+    id: 'TC-E042', name: '「现身」行动：主动原地离开躲藏', category: 'engine', seed: 134,
+    desc: '躲藏中可用「现身」原地脱离（不换房间）；未躲藏时被拒绝',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'default', hidden: true, room: 'R1' }, 'B'], 134);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]); // A 胜
+      actQueue(g, { A: { type: 'reveal' } });
+      const ok1 = !g.players['A'].hidden && roomOf(g, 'A') === 'R1' && isAlive(g, 'A');
+      const g2 = makeGame([{ id: 'A', char: 'default', room: 'R1' }, 'B'], 134);
+      playThrows(g2, [{ A: 'rock', B: 'scissors' }]);
+      const r2 = g2.submitAction('A', { type: 'reveal' }); // 未躲藏 → 拒绝
+      const ok = ok1 && !r2.ok;
+      return check(ok, '躲藏中现身成功（原地）；未躲藏时拒绝', `A hidden=${g.players['A'].hidden}, room=${roomOf(g, 'A')}, 未躲藏拒绝=${!r2.ok}`, g);
+    }),
+  },
 ];

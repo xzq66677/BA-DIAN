@@ -206,6 +206,7 @@ function spinAction(count: 3 | 4): CharActionDef {
     targetHint: 'none',
     validate: (ctx) => validateSpin(ctx, count),
     execute: (ctx) => {
+      ctx.game.revealPlayer(ctx.actor, '抽老虎机');
       const s = st(ctx.game, ctx.actor);
       s.money -= SPIN_COST[count];
       if (!s.machine.thrown) s.machine.invested += SPIN_COST[count];
@@ -231,6 +232,7 @@ function throwBombAction(kind: SlotBomb['kind']): CharActionDef {
       return null;
     },
     execute: (ctx) => {
+      ctx.game.revealPlayer(ctx.actor, '扔炸弹');
       const s = st(ctx.game, ctx.actor);
       const bomb = s.bombs.find(b => b.kind === kind && b.room === null)!;
       const room = ctx.params.room!;
@@ -311,6 +313,7 @@ const slotHero: CharDef = {
         return null;
       },
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '钥匙封印');
         const s = st(ctx.game, ctx.actor);
         const t = ctx.params.targetId!;
         const action = sealedNameOf(ctx.params)!;
@@ -335,6 +338,7 @@ const slotHero: CharDef = {
         return null;
       },
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '特殊大伊万');
         const room = ctx.params.room!;
         ctx.game.log('trigger', `💥 ${ctx.game.getPlayer(ctx.actor).name} 发动特殊大伊万：指定 ${room}！`, { pid: ctx.actor, room }, true);
         roomBlast(ctx, room, IVAN_DAMAGE, ctx.actor, 'slot-ivan', '💥 特殊大伊万爆炸');
@@ -357,6 +361,7 @@ const slotHero: CharDef = {
         return null;
       },
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '扔出老虎机');
         const s = st(ctx.game, ctx.actor);
         const room = ctx.params.room!;
         const at = ctx.game.roundNo + FUSE_ROUNDS;
@@ -387,6 +392,7 @@ const slotHero: CharDef = {
         return null;
       },
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '踹老虎机');
         const s = st(ctx.game, ctx.actor);
         s.money += 1;
         ctx.game.log('action', `🦵 ${ctx.game.getPlayer(ctx.actor).name} 踹了老虎机一脚，掉出 1 块钱（当前 ${fmtNum(s.money)} 块）`, { pid: ctx.actor, money: s.money }, true);

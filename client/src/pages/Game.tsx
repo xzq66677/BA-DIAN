@@ -324,6 +324,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       { key: 'heal', label: '回复', desc: '回复至满血', typeLabel: '基础' },
       { key: 'milk', label: '喝牛奶', desc: '嘲讽，无实际作用', typeLabel: '基础' },
       { key: 'hide', label: '躲藏', desc: '指向性攻击无法锁定；AOE与无视躲避攻击仍可命中', typeLabel: '基础' },
+      { key: 'reveal', label: '现身', desc: '主动离开躲藏（原地现身，不换房间）', typeLabel: '基础' },
     ];
     if (actor.charId === 'chuixiao') list[0].desc = '仅能远程攻击异房间目标（伤害1），无需瞄准；无法近战';
     if (game.ruins) {

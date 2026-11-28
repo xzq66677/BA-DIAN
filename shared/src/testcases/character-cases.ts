@@ -1505,6 +1505,57 @@ export const CHARACTER_CASES: TestCase[] = [
         `pulled=${pulled}, blown=${blown}`, g);
     }),
   },
+  {
+    id: 'TC-C112', name: '大贱客：辱骂破除自身躲藏（先现身再结算）', category: 'character', charId: 'dajianke', seed: 1121,
+    desc: '躲藏的大贱客辱骂目标：先现身再结算——目标被锁定计数，辱骂者不再躲藏',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'D', char: 'dajianke', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1121);
+      playThrows(g, [{ D: 'rock', B: 'scissors' }]); // D 胜
+      actQueue(g, { D: { type: 'attack', targetId: 'B' } });
+      const n = ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+      const ok = n === 1 && !g.players['D'].hidden && isAlive(g, 'B');
+      return check(ok, '辱骂命中计数 1/3，且 D 已现身', `insults=${n}, D hidden=${g.players['D'].hidden}`, g);
+    }),
+  },
+  {
+    id: 'TC-C113', name: '大屁孩：暴走结算破除自身躲藏', category: 'character', charId: 'dapihuai', seed: 1122,
+    desc: '躲藏的大屁孩触发暴走：回合前结算指定目标精神秒杀，结算时先现身',
+    run: () => run(() => {
+      const g = makeGame([
+        { id: 'P', char: 'dapihuai', hidden: true, room: 'R1' },
+        { id: 'A', char: 'default', room: 'R1' },
+        { id: 'B', char: 'default', room: 'R2' },
+      ], 1122);
+      g.judgeHistory('P').push('win', 'lose');
+      playThrows(g, [{ P: 'rock', A: 'rock', B: 'rock' }]); // 全同拳 → P 记 tie → [win,lose,tie] 三不同 → 暴走
+      const r = g.submitBerserk('P', 'A'); // 指定 A：精神秒杀（无视躲藏/命数）
+      const ok = r.ok && !g.players['P'].hidden && !isAlive(g, 'A') && isAlive(g, 'P');
+      return check(ok, '暴走结算先现身：P 不再躲藏，A 被精神秒杀', `P hidden=${g.players['P'].hidden}, A alive=${isAlive(g, 'A')}`, g);
+    }),
+  },
+  {
+    id: 'TC-C114', name: '小女孩：投掷大伊万破除自身躲藏', category: 'character', charId: 'ivan-girl', seed: 1123,
+    desc: '躲藏的小女孩投掷大伊万：投掷会破除躲藏（作者确认 2026-11-28）',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'ivan-girl', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R2' }], 1123);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]); // A 胜
+      actQueue(g, { A: { type: 'throwIvan', room: 'R2' } });
+      const deferred = g.deferred.length === 1;
+      const ok = deferred && !g.players['A'].hidden;
+      return check(ok, '投掷后炸弹注册且 A 已现身', `deferred=${deferred}, A hidden=${g.players['A'].hidden}`, g);
+    }),
+  },
+  {
+    id: 'TC-C115', name: '老虎机侠：抽奖破除自身躲藏', category: 'character', charId: 'slot-hero', seed: 1124,
+    desc: '躲藏的老虎机侠抽老虎机：抽奖会破除躲藏（作者确认 2026-11-28）',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'S', char: 'slot-hero', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R2' }], 1124);
+      playThrows(g, [{ S: 'rock', B: 'scissors' }]); // S 胜
+      actQueue(g, { S: { type: 'slotSpin3' } });
+      const ok = !g.players['S'].hidden && isAlive(g, 'S');
+      return check(ok, '抽奖后 S 已现身', `S hidden=${g.players['S'].hidden}`, g);
+    }),
+  },
 ];
 
 function insults2(g: ReturnType<typeof makeGame>): number {

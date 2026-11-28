@@ -39,6 +39,8 @@ export interface GameLike {
    */
   absorbRoomDamage(room: RoomId, req: Omit<RoomDamageHookCtx, 'game' | 'owner' | 'room'>): boolean;
   isOver(): boolean;
+  /** 行动/技能破除躲藏：清除 hidden 并记录原因（不影响角色专属的 invisible 状态） */
+  revealPlayer(pid: PlayerId, reason: string): void;
   applyDamage(req: DamageRequest): import('./types.js').AppliedDamage;
   eliminate(pid: PlayerId, cause: string, killer?: PlayerId, opts?: { ignoreLives?: boolean }): void;
   heal(pid: PlayerId, amount: number): void;

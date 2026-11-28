@@ -90,6 +90,7 @@ const gojo: CharDef = {
       targetHint: 'none',
       validate: (ctx) => ctx.game.charState(ctx.actor).domain ? '领域已展开' : null,
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '领域展开');
         ctx.game.openDomain(ctx.actor);
         ctx.game.log('trigger', `✨ ${ctx.game.getPlayer(ctx.actor).name} 展开领域！远程免瞄准，平局回合可行动（领域持续保留，直至被覆盖）`, { pid: ctx.actor, domain: true }, true);
       },
@@ -125,6 +126,7 @@ const laodaye: CharDef = {
       targetHint: 'none',
       validate: (ctx) => ctx.game.charState(ctx.actor).domain ? '领域已展开' : null,
       execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '领域展开');
         ctx.game.openDomain(ctx.actor);
         ctx.game.log('trigger', `✨ ${ctx.game.getPlayer(ctx.actor).name} 展开领域！近战5伤远程3伤，平局回合可行动`, { pid: ctx.actor, domain: true }, true);
       },
@@ -246,6 +248,7 @@ const mabaoguo: CharDef = {
         const actor = ctx.actor;
         const t = ctx.params.targetId!;
         const tp = game.players[t];
+        game.revealPlayer(actor, '闪电五连鞭'); // 先现身再结算
         game.log('trigger', `⚡ ${game.players[actor].name} 对 ${tp.name} 发动闪电五连鞭！`, undefined, true);
 
         const settle = (wins: number) => {
@@ -320,6 +323,7 @@ const xiaonuhai: CharDef = {
       execute: (ctx) => {
         const game = ctx.game;
         const room = ctx.params.room!;
+        game.revealPlayer(ctx.actor, '投掷大伊万'); // 投掷会破除躲藏（作者确认 2026-11-28）
         // 最早可能引爆回合：投掷当回合引信未开，投掷后第一个分出胜负的回合末引爆；
         // 中间的平局回合会在结算处顺延（endRound 只在 roundResolved 时引燃伊万），无法提前算准具体回合。
         const explodeRound = game.roundNo + 1;
@@ -443,6 +447,7 @@ const dajianke: CharDef = {
     const actor = ctx.actor;
     const tp = game.players[targetId];
     // 辱骂无视距离（任意房间目标均可）与躲藏/隐身（作者确认 2026-11-21，A-06 定案）
+    game.revealPlayer(actor, '辱骂'); // 攻击破除自身躲藏：先现身再结算
     const st = game.charState(actor) as { insults: Record<string, number> };
     st.insults[targetId] = (st.insults[targetId] || 0) + 1;
     const n = st.insults[targetId];
@@ -608,6 +613,7 @@ const hunchbackArcher: CharDef = {
           const st = ctx.game.charState(ctx.actor);
           const cur = st.pendingArrow as { from: PlayerId; progress: number } | null | undefined;
           const curProgress = cur && cur.from === owner ? cur.progress : 0;
+          ctx.game.revealPlayer(ctx.actor, '取出燃烧箭');
           const next = Math.min(2, curProgress + 1);
           st.pendingArrow = { from: owner, progress: next };
           ctx.game.log('action', `🏹 ${ctx.game.players[ctx.actor].name} 从 ${archer.name} 的箭袋取箭（${next}/2）`,
@@ -639,6 +645,7 @@ const hunchbackArcher: CharDef = {
         },
         execute: (ctx) => {
           const targetId = ctx.params.targetId!;
+          ctx.game.revealPlayer(ctx.actor, '燃烧箭近战');
           ctx.game.charState(ctx.actor).pendingArrow = null;
           ctx.game.log('damage', `🏹 ${ctx.game.players[ctx.actor].name} 用燃烧箭近战刺向 ${ctx.game.players[targetId].name}`,
             { pid: ctx.actor, target: targetId, arrow: true }, true);
@@ -864,6 +871,7 @@ const wildHunt: CharDef = {
       return { ok: false, error: '高塔内外隔绝，无法直接攻击' };
     }
     if (target.hidden || target.invisible) return { ok: false, error: '目标正在躲藏/隐身，无法锁定' };
+    game.revealPlayer(actor, mounted ? '骑乘冲锋' : '攻击'); // 攻击/位移破除自身躲藏：先现身再结算
 
     const fromRoom = p.room;
     // 位移落到目标所在位置：塔状态取目标侧（冲锋只发生在墙的同侧，见上方校验）
@@ -913,7 +921,10 @@ const wildHunt: CharDef = {
       desc: '消耗本次行动主动上马 2 回合：骑乘期间攻击无视距离并带位移、伤害×2；骑乘最后一回合攻击变为 6 伤单体。',
       targetHint: 'none',
       validate: (ctx) => (ctx.game.hasStatus(ctx.actor, 'mounted') ? '已经处于骑乘中' : null),
-      execute: (ctx) => { mountWildHunt(ctx.game, ctx.actor, 2); },
+      execute: (ctx) => {
+        ctx.game.revealPlayer(ctx.actor, '上马');
+        mountWildHunt(ctx.game, ctx.actor, 2);
+      },
     },
   ],
 };
@@ -1132,6 +1143,7 @@ const waterSnake: CharDef = {
       execute: (ctx) => {
         const st = waterSnakeState(ctx.game, ctx.actor);
         const p = ctx.game.getPlayer(ctx.actor);
+        ctx.game.revealPlayer(ctx.actor, '建造高塔');
         st.buildProgress += 1;
         if (st.buildProgress < 2) {
           ctx.game.log('action', `🗼 ${p.name} 开始建造玄武岩高塔（1/2，需再消耗一次行动）`, { pid: ctx.actor, progress: 1 }, true);
@@ -1172,6 +1184,7 @@ const waterSnake: CharDef = {
         const ids = actionTargetIds(ctx.params);
         const p = ctx.game.getPlayer(ctx.actor);
         const moves: { pid: string; fromRoom: string; toRoom: string; tower?: 'enter' | 'exit' }[] = [];
+        ctx.game.revealPlayer(ctx.actor, '吸'); // 施法者破除自身躲藏；被吸的受害者不现身
         for (const targetId of ids) {
           const target = ctx.game.players[targetId];
           if (!target) continue;
@@ -1217,6 +1230,7 @@ const waterSnake: CharDef = {
         const p = ctx.game.getPlayer(ctx.actor);
         const destination = ctx.params.room as string;
         const moves: { pid: string; fromRoom: string; toRoom: string; tower?: 'enter' | 'exit' }[] = [];
+        ctx.game.revealPlayer(ctx.actor, '吹'); // 施法者破除自身躲藏；被吹的受害者不现身
         for (const targetId of ids) {
           const target = ctx.game.players[targetId];
           if (!target) continue;
