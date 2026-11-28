@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+// GLB 资产已用 meshopt 压缩几何（gltf-transform optimize，Issue #108）——解码器必须在这里接入。
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { SnapPlayer } from '../../../../shared/src/protocol.js';
 import type { CharacterRig } from './index.js';
 import { slotMachineState } from '../../battle/slot-machine-state.js';
@@ -11,6 +13,13 @@ const snakeUrl = new URL('../../../../artifacts/collab/flying-leech/model/flying
 const towerUrl = new URL('../../../../artifacts/collab/flying-leech/model/basalt-tower.glb', import.meta.url).href;
 const windUrl = new URL('../../../../artifacts/collab/flying-leech/model/wind-vortex.glb', import.meta.url).href;
 const slotHeroUrl = new URL('../../../../artifacts/collab/slot-hero/model/slot-hero.glb', import.meta.url).href;
+const chuixiaoUrl = new URL('../../../../artifacts/collab/chuixiao/model/chuixiao.glb', import.meta.url).href;
+const wuliuqiUrl = new URL('../../../../artifacts/collab/wuliuqi/model/wuliuqi.glb', import.meta.url).href;
+const bagunUrl = new URL('../../../../artifacts/collab/bagun/model/bagun.glb', import.meta.url).href;
+const ivanGirlUrl = new URL('../../../../artifacts/collab/ivan-girl/model/ivan-girl.glb', import.meta.url).href;
+const dajiankeUrl = new URL('../../../../artifacts/collab/dajianke/model/dajianke.glb', import.meta.url).href;
+const laodayeUrl = new URL('../../../../artifacts/collab/laodaye/model/laodaye.glb', import.meta.url).href;
+const nobodyUrl = new URL('../../../../artifacts/collab/nobody/model/nobody.glb', import.meta.url).href;
 
 type VisualState = Pick<SnapPlayer, 'alive' | 'char' | 'effects'>;
 export interface RoomDecoration {
@@ -50,6 +59,15 @@ const characters: Readonly<Record<string, Options>> = {
       const machine = slotMachineState({ charId: 'slot-hero', char: state.char });
       if (machine?.landed) return { room: machine.room, asset: 'slot-machine', progress: 1 };
     } },
+  // 吹箫哥/伍六七 GLB 协作资产（Issue #117）：程序化 rig（chuixiao-v1/wuliuqi-v1）保留为加载失败兜底。
+  chuixiao: { url: chuixiaoUrl, id: 'chuixiao-glb-v1', height: 2.168, clips: { attackSwing: 'attack' } },
+  wuliuqi: { url: wuliuqiUrl, id: 'wuliuqi-glb-v1', height: 2.078, clips: { attackSwing: 'attack' } },
+  // 第二批 GLB 协作资产（Issue #117）：各包 HANDOFF 记录 clip 语义与压缩后自检偏差。
+  bagun: { url: bagunUrl, id: 'bagun-glb-v1', height: 2.257, clips: { attackSwing: 'swing', cheer: 'victory' } },
+  'ivan-girl': { url: ivanGirlUrl, id: 'ivan-girl-glb-v2', height: 1.583, clips: { attackSwing: 'throw', cheer: 'victory' } },
+  dajianke: { url: dajiankeUrl, id: 'dajianke-glb-v1', height: 2.21, clips: { attackSwing: 'swing', cheer: 'victory' } },
+  laodaye: { url: laodayeUrl, id: 'laodaye-glb-v1', height: 2.048, clips: { attackSwing: 'swing', cheer: 'victory' } },
+  default: { url: nobodyUrl, id: 'nobody-glb-v1', height: 1.935, clips: { attackSwing: 'swing', cheer: 'victory' } },
 };
 const urls: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),
@@ -61,7 +79,9 @@ async function preload(id: string): Promise<void> {
   if (!urls[id] || cache.has(id)) return;
   let pending = requests.get(id);
   if (!pending) {
-    pending = new GLTFLoader().loadAsync(urls[id]).then(gltf => { cache.set(id, gltf); }).catch(() => {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    pending = loader.loadAsync(urls[id]).then(gltf => { cache.set(id, gltf); }).catch(() => {
       // One unavailable asset should leave the existing rig usable. A later load can retry.
     }).finally(() => requests.delete(id));
     requests.set(id, pending);
