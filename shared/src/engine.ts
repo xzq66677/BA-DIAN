@@ -280,7 +280,7 @@ export class Game implements GameLike {
 
   /**
    * 高塔墙隔绝：双方不同侧（任一在塔内且不与对方同侧）时返回 true。
-   * 指向性攻击不可穿越塔墙（吸/吹与移动不受限）；接管攻击（onAttackAction）也必须先过此墙。
+   * 使用高塔隔绝规则的攻击可用此方法校验；吸/吹与移动不受限。
    */
   towerWallBetween(a: PlayerId, b: PlayerId): boolean {
     return !this.isSameRoom(a, b) && (this.isInTower(a) || this.isInTower(b));
@@ -699,6 +699,14 @@ export class Game implements GameLike {
     this.runRoundTriggers();
   }
 
+  /** 解除基础躲藏并记录原因。角色专属隐身有独立的生命周期。 */
+  revealPlayer(pid: PlayerId, reason: string): void {
+    const p = this.players[pid];
+    if (!p || !p.alive || !p.hidden) return;
+    p.hidden = false;
+    this.log('state', `${p.name} 现身（${reason}）`);
+  }
+
   /**
    * 结算本回合标记的暴走/自爆。顺序：
    *  1. 自爆先结算（自身淘汰、不伤他人）；
@@ -711,6 +719,7 @@ export class Game implements GameLike {
     const boom = this.aliveIds().filter((pid) => (this.charState(pid) as { pendingTrigger?: string }).pendingTrigger === 'selfdestruct');
     for (const pid of boom) {
       (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
+      this.revealPlayer(pid, '自爆'); // 被动触发也破隐藏（先现身再结算）
       this.log('trigger', `💥 ${this.players[pid].name} 自爆！`, { pid, trigger: 'selfdestruct' }, true);
       this.roundSummary.push(`${this.players[pid].name} 自爆`);
       this.eliminate(pid, 'selfdestruct');
@@ -763,6 +772,7 @@ export class Game implements GameLike {
     if (!tp || !tp.alive) return { ok: false, error: '目标不存在或已淘汰' };
     if (targetId === pid) return { ok: false, error: '不能对自己释放暴走' };
     (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
+    this.revealPlayer(pid, '暴走'); // 被动触发也破隐藏（先现身再结算）
     this.log('trigger', `🌀 ${this.players[pid].name} 暴走：对 ${tp.name} 发动精神攻击（秒杀·无视躲藏/命数）`, { pid, target: targetId, trigger: 'berserk' }, true);
     this.roundSummary.push(`${this.players[pid].name} 暴走 ${tp.name}`);
     this.triggerActor = null;
@@ -1452,6 +1462,7 @@ export class Game implements GameLike {
     const ctx: CharActionContext = { game: this, actor: pid, params: req, present };
     const error = act.unavailableReason?.(ctx) ?? act.validate?.(ctx);
     if (error) return { ok: false, error };
+    if (act.revealOnUse) this.revealPlayer(pid, act.revealOnUse);
     const out = act.execute(ctx);
     if (out && typeof out === 'object' && out.presentation) return { ok: true, presentation: out.presentation };
     return { ok: true };

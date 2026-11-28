@@ -26,6 +26,11 @@ export const BASE_ACTIONS = new Map<string, {
   }],
   ['heal', { label: () => '回复', execute: actHeal }],
   ['hide', { label: () => '躲藏', execute: actHide, unavailableReason: hideUnavailable }],
+  ['reveal', {
+    label: () => '现身',
+    execute: actReveal,
+    unavailableReason: (game, pid) => (game.players[pid].hidden ? null : '未在躲藏状态'),
+  }],
   ['seek', {
     label: (game, req) => `找出来（${req.targetId ? game.players[req.targetId].name : '?'}）`,
     execute: actSeek,
@@ -56,86 +61,106 @@ function actMove(game: GameLike, pid: PlayerId, req: ActionRequest, map: BattleM
   if (wasInTower) {
     game.log('state', `${p.name} 离开高塔内部`);
   }
-  if (p.hidden) {
-    p.hidden = false;
-    game.log('state', `${p.name} 移动后现身（离开躲藏）`);
-  }
+  game.revealPlayer(pid, '移动');
   const moveData: MoveEventData = { pid, from, to: room, ...(moves.length ? { presentation: { moves } } : {}) };
   game.log('move', `${p.name} 从 ${from} 移动到 ${room}`, { ...moveData }, true);
   return { ok: true };
 }
 
-function actAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: BattleMap): ActionResult {
-  const cd = game.charDef(pid);
+type PreparedAttack = { execute(): void; revealReason?: string } | string;
 
+function actAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: BattleMap): ActionResult {
+  const attack = prepareAttack(game, pid, req, map);
+  if (typeof attack === 'string') return { ok: false, error: attack };
+  game.revealPlayer(pid, attack.revealReason ?? '攻击');
+  attack.execute();
+  return { ok: true };
+}
+
+function prepareRoomAttack(game: GameLike, pid: PlayerId, room: string | undefined, map: BattleMap): PreparedAttack {
   // 指定房间的攻击（伍六七）：立刻移动到目标房间，并在下一回合末于该房间砍出三刀。
   // 刀落结算在回合末（见 engine.endRound），先于大伊万爆炸；蓄力回合本人不能行动。
-  if (cd.attackRoomHint) {
-    const room = req.room;
-    if (!room || !game.roomIds.includes(room)) return { ok: false, error: `非法目标房间：${room}` };
-    const p = game.getPlayer(pid);
-    if (p.room !== room) {
-      const movementError = map.movementError?.(p.room, room);
-      if (movementError) return { ok: false, error: movementError };
-      const from = p.room;
-      const moves = game.relocatePlayer(pid, room);
-      if (p.hidden) {
-        p.hidden = false;
-        game.log('state', `${p.name} 移动后现身（离开躲藏）`);
-      }
-      game.log('move', `${p.name} 从 ${from} 移动到 ${room}（准备三刀）`, { pid, from, to: room, presentation: { moves } }, true);
-    }
-    game.addDeferred({
-      kind: 'wuliuqi-slash', room, source: pid,
-      explodeRound: game.roundNo + 1, createdAtRound: game.roundNo,
-    });
-    game.log('action', `🗡️ ${p.name} 在 ${room} 蓄力：下一回合末将在此房间砍出三刀`, { pid, room }, true);
-    return { ok: true };
+  if (!room || !game.roomIds.includes(room)) return `非法目标房间：${room}`;
+  const p = game.getPlayer(pid);
+  const from = p.room;
+  if (from !== room) {
+    const movementError = map.movementError?.(from, room);
+    if (movementError) return movementError;
   }
+  return {
+    execute() {
+      if (from !== room) {
+        const moves = game.relocatePlayer(pid, room);
+        game.log('move', `${p.name} 从 ${from} 移动到 ${room}（准备三刀）`, { pid, from, to: room, presentation: { moves } }, true);
+      }
+      game.addDeferred({
+        kind: 'wuliuqi-slash', room, source: pid,
+        explodeRound: game.roundNo + 1, createdAtRound: game.roundNo,
+      });
+      game.log('action', `🗡️ ${p.name} 在 ${room} 蓄力：下一回合末将在此房间砍出三刀`, { pid, room }, true);
+    },
+  };
+}
+
+function prepareAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: BattleMap): PreparedAttack {
+  const cd = game.charDef(pid);
+  if (cd.attackRoomHint) return prepareRoomAttack(game, pid, req.room, map);
 
   const targetId = req.targetId;
-  if (!targetId || !game.players[targetId]) return { ok: false, error: '目标不存在' };
+  if (!targetId || !game.players[targetId]) return '目标不存在';
   const tp = game.players[targetId];
-  if (!tp.alive) return { ok: false, error: '目标已淘汰' };
-  if (targetId === pid && !cd.allowSelfAttack) return { ok: false, error: '默认不允许攻击自己' };
+  if (!tp.alive) return '目标已淘汰';
+  if (targetId === pid && !cd.allowSelfAttack) return '默认不允许攻击自己';
 
-  // 角色完全接管攻击（如伍六七AOE、大贱客辱骂）
-  if (cd.onAttackAction) {
-    return cd.onAttackAction({ game, actor: pid, params: req }, targetId, !!req.ranged);
+  const override = cd.attackOverride;
+  if (override) {
+    const ctx = { game, actor: pid, target: targetId, ranged: !!req.ranged };
+    const error = override.validate?.(ctx);
+    if (error) return error;
+    return {
+      revealReason: override.revealReason?.(ctx),
+      execute: () => override.execute(ctx),
+    };
   }
 
   const sameRoom = game.isSameRoom(pid, targetId);
   const ranged = req.ranged ?? !sameRoom;
   // 高塔内外隔绝：塔内与塔外不能直接互相攻击（只能靠吸/吹改变位置）
   if (game.towerWallBetween(pid, targetId)) {
-    return { ok: false, error: '高塔内外隔绝，无法直接攻击' };
+    return '高塔内外隔绝，无法直接攻击';
   }
   const at = cd.attackType || 'both';
   // 远程能力：默认角色仅近战；远程需要角色具备 rangedCapable（吹箫哥/五条悟/老大爷等）
-  if (ranged && !cd.rangedCapable) return { ok: false, error: '该角色无法远程攻击' };
-  if (!ranged && (at === 'ranged' || at === 'none')) return { ok: false, error: '该角色无法近战攻击' };
+  if (ranged && !cd.rangedCapable) return '该角色无法远程攻击';
+  if (!ranged && (at === 'ranged' || at === 'none')) return '该角色无法近战攻击';
   // 房间约束（用户确认规则：远程=异房间、近战=同房间）。不校验时，客户端直接提交 ranged:true
   // 就能对同房间目标造成远程伤害——吹箫哥可绕过「无法近战」，五条悟可把 1 伤的近战换成 2 伤的远程。
   // 例外：rangedSameRoom（如佝偻弓箭手）允许远程打同房间目标。
-  if (ranged && sameRoom && !cd.rangedSameRoom) return { ok: false, error: '远程攻击只能针对异房间目标（同房间请用近战）' };
+  if (ranged && sameRoom && !cd.rangedSameRoom) return '远程攻击只能针对异房间目标（同房间请用近战）';
 
   // 瞄准要求
   if (ranged && cd.rangedNeedsAim && !(cd.aimExemptWhenDomain && game.charState(pid).domain === true)) {
     const aim = game.charState(pid).aim;
-    if (aim !== targetId) return { ok: false, error: '需要先瞄准该目标（使用「瞄准」行动）' };
+    if (aim !== targetId) return '需要先瞄准该目标（使用「瞄准」行动）';
     game.charState(pid).aim = undefined;
   }
 
   if (cd.validateAttack) {
     const err = cd.validateAttack({ game, actor: pid, target: targetId, ranged });
-    if (err) return { ok: false, error: err };
+    if (err) return err;
   }
 
   // 躲藏目标校验（指向性攻击无法锁定躲藏者）
   if ((tp.hidden || tp.invisible) && !cd.ignoreHide) {
-    return { ok: false, error: '目标正在躲藏/隐身，无法锁定（AOE 或无视躲避的攻击除外）' };
+    return '目标正在躲藏/隐身，无法锁定（AOE 或无视躲避的攻击除外）';
   }
 
+  return { execute: () => resolveNormalAttack(game, pid, targetId, ranged) };
+}
+
+function resolveNormalAttack(game: GameLike, pid: PlayerId, targetId: PlayerId, ranged: boolean): void {
+  const cd = game.charDef(pid);
+  const tp = game.getPlayer(targetId);
   const amount = cd.dynamicDamage?.({ game, actor: pid, ranged })
     ?? (ranged
       ? (cd.rangedDamage ?? cd.attack ?? game.rules.defaultAttack)
@@ -155,7 +180,6 @@ function actAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: Battl
   if (!applied.missed && !applied.deferred && applied.finalTarget !== pid) {
     cd.onAttackLanded?.({ game, actor: pid, target: applied.finalTarget });
   }
-  return { ok: true };
 }
 
 function actHeal(game: GameLike, pid: PlayerId): ActionResult {
@@ -178,14 +202,20 @@ function actHide(game: GameLike, pid: PlayerId): ActionResult {
   return { ok: true };
 }
 
+function actReveal(game: GameLike, pid: PlayerId): ActionResult {
+  const p = game.players[pid];
+  if (!p.hidden) return { ok: false, error: '未在躲藏状态' };
+  game.revealPlayer(pid, '主动现身');
+  return { ok: true };
+}
+
 function actSeek(game: GameLike, pid: PlayerId, req: ActionRequest): ActionResult {
   const targetId = req.targetId;
   if (!targetId || !game.players[targetId] || !game.players[targetId].alive) return { ok: false, error: '目标不存在或已淘汰' };
   if (!game.isSameRoom(pid, targetId)) return { ok: false, error: '只能找出同房间内躲藏的玩家' };
   const tp = game.players[targetId];
   if (!tp.hidden) return { ok: false, error: '目标未躲藏' };
-  tp.hidden = false;
-  game.log('state', `${game.players[pid].name} 将 ${tp.name} 找了出来（现身）`);
+  game.revealPlayer(targetId, `被 ${game.players[pid].name} 找出`);
   return { ok: true };
 }
 

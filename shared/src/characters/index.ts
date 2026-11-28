@@ -26,7 +26,8 @@ const defaultChar: CharDef = {
 /** 1. 拔棍：需先拔棍才能造成伤害；无视躲避（含隐身、躲藏）直伤 */
 const bagun: CharDef = {
   id: 'bagun',
-  aiStrategy: characterAi.bagun,
+  aiStrategy: characterAi.firstInRoom,
+  aiPriorityAction: characterAi.drawStick,
   name: '拔棍',
   desc: '血量3攻击1。需先「拔棍」才能造成伤害；拔棍状态下攻击无视躲避（含隐身、躲藏）。',
   hp: 3,
@@ -89,6 +90,7 @@ const gojo: CharDef = {
       desc: '展开领域·无量空处（持续生效，全场唯一）：远程攻击免瞄准；判定平局（含三种不同出拳的三拳循环）时五条悟获得该平局回合的行动资格，但平局仍然是平局（不改变胜负）。他人的领域会覆盖本领域；被覆盖后可再次展开夺回（后展开者生效）。',
       targetHint: 'none',
       validate: (ctx) => ctx.game.charState(ctx.actor).domain ? '领域已展开' : null,
+      revealOnUse: '领域展开',
       execute: (ctx) => {
         ctx.game.openDomain(ctx.actor);
         ctx.game.log('trigger', `✨ ${ctx.game.getPlayer(ctx.actor).name} 展开领域！远程免瞄准，平局回合可行动（领域持续保留，直至被覆盖）`, { pid: ctx.actor, domain: true }, true);
@@ -124,6 +126,7 @@ const laodaye: CharDef = {
       desc: '展开领域（全场唯一）：平局回合可行动（平局结果不变）；领域内近战5伤远程3伤。后展开的领域会覆盖先展开的领域。',
       targetHint: 'none',
       validate: (ctx) => ctx.game.charState(ctx.actor).domain ? '领域已展开' : null,
+      revealOnUse: '领域展开',
       execute: (ctx) => {
         ctx.game.openDomain(ctx.actor);
         ctx.game.log('trigger', `✨ ${ctx.game.getPlayer(ctx.actor).name} 展开领域！近战5伤远程3伤，平局回合可行动`, { pid: ctx.actor, domain: true }, true);
@@ -241,6 +244,7 @@ const mabaoguo: CharDef = {
         if (t === ctx.actor) return '不能对自己使用';
         return null;
       },
+      revealOnUse: '闪电五连鞭',
       execute: (ctx) => {
         const game = ctx.game;
         const actor = ctx.actor;
@@ -317,6 +321,7 @@ const xiaonuhai: CharDef = {
         if (!room || !ctx.game.roomIds.includes(room)) return `非法目标房间：${room}`;
         return null;
       },
+      revealOnUse: '投掷大伊万',
       execute: (ctx) => {
         const game = ctx.game;
         const room = ctx.params.room!;
@@ -438,24 +443,24 @@ const dajianke: CharDef = {
     req.ignoreHide = true; // 转移后视为直击大贱客——无视其自身躲藏/隐身（作者确认 2026-11-21）
     req.effects = undefined; // 仅转移伤害，不转移效果
   },
-  onAttackAction: (ctx, targetId) => {
-    const game = ctx.game;
-    const actor = ctx.actor;
-    const tp = game.players[targetId];
+  attackOverride: {
     // 辱骂无视距离（任意房间目标均可）与躲藏/隐身（作者确认 2026-11-21，A-06 定案）
-    const st = game.charState(actor) as { insults: Record<string, number> };
-    st.insults[targetId] = (st.insults[targetId] || 0) + 1;
-    const n = st.insults[targetId];
-    game.log('damage', `${game.players[actor].name} 辱骂 ${tp.name}（精神攻击，累计 ${n}/3）`, undefined, true);
-    if (n >= 3) {
-      st.insults[targetId] = 0; // 状态重置
-      // 精神攻击（独立词条）：无视躲藏/隐身与命数，可被太极判定反弹
-      mentalKill(game, {
-        target: targetId, source: actor, tag: 'insult',
-        note: `💀 ${game.players[actor].name} 辱骂累计 3 次，${tp.name} 被精神攻击击杀（无视躲藏/命数）`,
-      });
-    }
-    return { ok: true };
+    revealReason: () => '辱骂',
+    execute: ({ game, actor, target: targetId }) => {
+      const tp = game.players[targetId];
+      const st = game.charState(actor) as { insults: Record<string, number> };
+      st.insults[targetId] = (st.insults[targetId] || 0) + 1;
+      const n = st.insults[targetId];
+      game.log('damage', `${game.players[actor].name} 辱骂 ${tp.name}（精神攻击，累计 ${n}/3）`, undefined, true);
+      if (n >= 3) {
+        st.insults[targetId] = 0; // 状态重置
+        // 精神攻击（独立词条）：无视躲藏/隐身与命数，可被太极判定反弹
+        mentalKill(game, {
+          target: targetId, source: actor, tag: 'insult',
+          note: `💀 ${game.players[actor].name} 辱骂累计 3 次，${tp.name} 被精神攻击击杀（无视躲藏/命数）`,
+        });
+      }
+    },
   },
 };
 
@@ -604,6 +609,7 @@ const hunchbackArcher: CharDef = {
           if (curProgress >= 2) return '已取出燃烧箭，先用它攻击';
           return null;
         },
+        revealOnUse: '取出燃烧箭',
         execute: (ctx) => {
           const st = ctx.game.charState(ctx.actor);
           const cur = st.pendingArrow as { from: PlayerId; progress: number } | null | undefined;
@@ -637,6 +643,7 @@ const hunchbackArcher: CharDef = {
           if (!cur || cur.from !== owner || cur.progress < 2) return '还没有取出燃烧箭';
           return null;
         },
+        revealOnUse: '燃烧箭近战',
         execute: (ctx) => {
           const targetId = ctx.params.targetId!;
           ctx.game.charState(ctx.actor).pendingArrow = null;
@@ -849,47 +856,48 @@ const wildHunt: CharDef = {
       },
     };
   },
-  onAttackAction: ({ game, actor }, targetId) => {
-    const p = game.getPlayer(actor);
-    const target = game.players[targetId];
-    if (!target?.alive) return { ok: false, error: '目标已淘汰' };
-    if (targetId === actor) return { ok: false, error: '不能攻击自己' };
-    const st = game.charState(actor);
-    const mounted = st.mounted === true;
-    if (!mounted && !game.isSameRoom(actor, targetId)) {
-      return { ok: false, error: '未骑乘时只能近战同房间目标' };
-    }
-    // 高塔墙隔绝与基础攻击同规则：骑乘冲锋同样不可穿墙进/出高塔（Issue #97）
-    if (game.towerWallBetween(actor, targetId)) {
-      return { ok: false, error: '高塔内外隔绝，无法直接攻击' };
-    }
-    if (target.hidden || target.invisible) return { ok: false, error: '目标正在躲藏/隐身，无法锁定' };
-
-    const fromRoom = p.room;
-    // 位移落到目标所在位置：塔状态取目标侧（冲锋只发生在墙的同侧，见上方校验）
-    const moves = mounted ? game.relocatePlayer(actor, target.room, game.isInTower(targetId)) : [];
-    const expires = typeof st.mountExpiresRound === 'number' ? st.mountExpiresRound : 0;
-    const finalRound = mounted && game.roundNo >= expires;
-    const kills = typeof st.kills === 'number' ? st.kills : 0;
-    const cd = game.charDef(actor);
-    // 击杀加成 1.5^kills；骑乘 ×2；骑乘最后一回合 6 伤单体（同样吃击杀加成）
-    const amount = finalRound
-      ? Math.round(6 * Math.pow(1.5, kills) * 10000) / 10000
-      : Math.round((cd.attack ?? 1) * (mounted ? 2 : 1) * Math.pow(1.5, kills) * 10000) / 10000;
-    game.log('damage', `🌪 ${p.name} ${mounted ? (finalRound ? '在骑乘最后一回合发动致命冲锋' : '骑乘突进') : '攻击'} ${target.name}（伤害 ${fmtNum(amount)}${mounted ? '，位移至目标房间' : ''}）`,
-      { pid: actor, declared: true, source: actor, target: targetId, amount, mounted, finalRound, room: target.room,
-        presentation: { mounted, fromRoom, toRoom: target.room, ...(moves.length ? { moves } : {}) } }, true);
-    const applied = game.applyDamage({
-      target: targetId,
-      amount,
-      source: actor,
-      dtype: cd.attackDtype || 'physical',
-      isAttack: true,
-    });
-    if (!applied.missed && !applied.deferred && applied.finalTarget !== actor) {
-      cd.onAttackLanded?.({ game, actor, target: applied.finalTarget });
-    }
-    return { ok: true };
+  attackOverride: {
+    validate: ({ game, actor, target: targetId }) => {
+      const target = game.players[targetId];
+      if (game.charState(actor).mounted !== true && !game.isSameRoom(actor, targetId)) {
+        return '未骑乘时只能近战同房间目标';
+      }
+      // 骑乘冲锋同样受高塔内外隔绝限制（Issue #97）。
+      if (game.towerWallBetween(actor, targetId)) return '高塔内外隔绝，无法直接攻击';
+      if (target.hidden || target.invisible) return '目标正在躲藏/隐身，无法锁定';
+      return null;
+    },
+    revealReason: ({ game, actor }) => (game.charState(actor).mounted === true ? '骑乘冲锋' : '攻击'),
+    execute: ({ game, actor, target: targetId }) => {
+      const p = game.getPlayer(actor);
+      const target = game.getPlayer(targetId);
+      const st = game.charState(actor);
+      const mounted = st.mounted === true;
+      const fromRoom = p.room;
+      // 位移落到目标所在位置：塔状态取目标侧（冲锋只发生在墙的同侧，见上方校验）
+      const moves = mounted ? game.relocatePlayer(actor, target.room, game.isInTower(targetId)) : [];
+      const expires = typeof st.mountExpiresRound === 'number' ? st.mountExpiresRound : 0;
+      const finalRound = mounted && game.roundNo >= expires;
+      const kills = typeof st.kills === 'number' ? st.kills : 0;
+      const cd = game.charDef(actor);
+      // 击杀加成 1.5^kills；骑乘 ×2；骑乘最后一回合 6 伤单体（同样吃击杀加成）
+      const amount = finalRound
+        ? Math.round(6 * Math.pow(1.5, kills) * 10000) / 10000
+        : Math.round((cd.attack ?? 1) * (mounted ? 2 : 1) * Math.pow(1.5, kills) * 10000) / 10000;
+      game.log('damage', `🌪 ${p.name} ${mounted ? (finalRound ? '在骑乘最后一回合发动致命冲锋' : '骑乘突进') : '攻击'} ${target.name}（伤害 ${fmtNum(amount)}${mounted ? '，位移至目标房间' : ''}）`,
+        { pid: actor, declared: true, source: actor, target: targetId, amount, mounted, finalRound, room: target.room,
+          presentation: { mounted, fromRoom, toRoom: target.room, ...(moves.length ? { moves } : {}) } }, true);
+      const applied = game.applyDamage({
+        target: targetId,
+        amount,
+        source: actor,
+        dtype: cd.attackDtype || 'physical',
+        isAttack: true,
+      });
+      if (!applied.missed && !applied.deferred && applied.finalTarget !== actor) {
+        cd.onAttackLanded?.({ game, actor, target: applied.finalTarget });
+      }
+    },
   },
   aiStrategy: ({ game, pid, alive, st }) => {
     if (st.mounted !== true) return { type: 'mount' };
@@ -913,7 +921,10 @@ const wildHunt: CharDef = {
       desc: '消耗本次行动主动上马 2 回合：骑乘期间攻击无视距离并带位移、伤害×2；骑乘最后一回合攻击变为 6 伤单体。',
       targetHint: 'none',
       validate: (ctx) => (ctx.game.hasStatus(ctx.actor, 'mounted') ? '已经处于骑乘中' : null),
-      execute: (ctx) => { mountWildHunt(ctx.game, ctx.actor, 2); },
+      revealOnUse: '上马',
+      execute: (ctx) => {
+        mountWildHunt(ctx.game, ctx.actor, 2);
+      },
     },
   ],
 };
@@ -1129,6 +1140,7 @@ const waterSnake: CharDef = {
         if (st.posthumous === true) return '亡魂状态无法造塔';
         return null;
       },
+      revealOnUse: '建造高塔',
       execute: (ctx) => {
         const st = waterSnakeState(ctx.game, ctx.actor);
         const p = ctx.game.getPlayer(ctx.actor);
@@ -1168,6 +1180,7 @@ const waterSnake: CharDef = {
         }
         return null;
       },
+      revealOnUse: '吸',
       execute: (ctx) => {
         const ids = actionTargetIds(ctx.params);
         const p = ctx.game.getPlayer(ctx.actor);
@@ -1212,6 +1225,7 @@ const waterSnake: CharDef = {
         }
         return null;
       },
+      revealOnUse: '吹',
       execute: (ctx) => {
         const ids = actionTargetIds(ctx.params);
         const p = ctx.game.getPlayer(ctx.actor);

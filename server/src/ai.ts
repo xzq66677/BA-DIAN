@@ -62,7 +62,7 @@ function seekTargets(g: Game, pid: PlayerId): PlayerId[] {
 /** 可无视躲藏、AOE/辱骂接管攻击、纯远程或零攻击角色不需要找出来。 */
 function shouldSeekHidden(g: Game, pid: PlayerId): boolean {
   const cd = g.charDef(pid);
-  if (cd.ignoreHide || cd.onAttackAction) return false;
+  if (cd.ignoreHide || cd.attackOverride) return false;
   if (cd.attackType === 'ranged' || cd.attackType === 'none') return false;
   const atk = cd.meleeDamage ?? cd.attack ?? g.rules.defaultAttack;
   if (atk <= 0) return false;
@@ -84,10 +84,13 @@ export function aiDecideActions(g: Game, pid: PlayerId, difficulty: AiDifficulty
     : difficulty === 'hard' ? hardDecide(g, pid)
       : difficulty === 'expert' ? expertDecide(g, pid)
         : normalDecide(g, pid);
-  const chain: ActionRequest[] = [primary];
+  const priority = g.charDef(pid).aiPriorityAction?.({ game: g, pid, st: g.charState(pid) });
+  const chain: ActionRequest[] = [];
   const push = (a: ActionRequest) => {
     if (!chain.some((x) => JSON.stringify(x) === JSON.stringify(a))) chain.push(a);
   };
+  if (priority) push(priority);
+  push(primary);
   // 回退链：保证一定有一个能被接受的行动（最差为跳过）
   const me = g.players[pid];
   const sameRoom = livingRoomMembers(g, me.room).filter((p) => p !== pid && !g.players[p].hidden && !g.players[p].invisible);
