@@ -3,7 +3,7 @@
  *
  * 覆盖：
  *  - 血 4 / 攻 1；受到攻击时猜拳判定（平局重掷）：
- *    赢 → 抵消伤害并反击（未骑乘反击 1 伤 + 上马 1 回合；已骑乘反击 6 伤、用后下马）；
+ *    赢 → 抵消伤害并反击（未骑乘反击 1 伤 + 上马 3 回合；已骑乘反击 6 伤、用后下马）；
  *    输 → 正常受伤；
  *  - 骑乘期间攻击无视距离 + 位移 + 伤害×2；骑乘最后一回合攻击 6 伤单体；
  *  - 主动上马 2 回合；击杀后攻击 ×1.5（可叠加）；
@@ -56,16 +56,45 @@ function setBAboutToAttackA(g: Game): void {
 }
 
 describe('狂猎：受击猜拳判定', () => {
-  it('猜拳胜利 → 抵消伤害并反击 1 伤、上马 1 回合', () => {
+  it('猜拳胜利 → 抵消伤害并反击 1 伤、上马 3 回合', () => {
     const g = makeGame([{ id: 'A', char: 'wild-hunt' }, { id: 'B' }]);
     setBAboutToAttackA(g);
     forceThrows(g, [0, 1]); // 狂猎石头 vs B 剪刀 → 狂猎胜
+    const roundNo = g.roundNo;
     const r = g.submitAction('B', { type: 'attack', targetId: 'A' });
     expect(r.ok).toBe(true);
     expect(g.players.A.hp).toBe(4); // 伤害被抵消
     expect(g.players.B.hp).toBe(1); // 反击 1 伤
     expect(g.hasStatus('A', 'mounted')).toBe(true);
     expect(g.charState('A').mounted).toBe(true);
+    expect(g.charState('A').mountExpiresRound).toBe(roundNo + 3); // 反击上马持续 3 回合
+    expect(g.logs.map((l) => l.text).join('\n')).toContain('上马 3 回合');
+  });
+
+  it('判定胜利上马持续 3 回合：第 3 回合为爆发回合，其后自动下马', () => {
+    const g = makeGame([{ id: 'A', char: 'wild-hunt' }, { id: 'B' }]);
+    setBAboutToAttackA(g);
+    forceThrows(g, [0, 1]); // 狂猎胜 → 上马 3 回合
+    const roundAtMount = g.roundNo;
+    g.submitAction('B', { type: 'attack', targetId: 'A' });
+    expect(g.charState('A').mounted).toBe(true);
+    expect(g.charState('A').mountExpiresRound).toBe(roundAtMount + 3);
+
+    // 后续回合 B 继续攻击，狂猎判输正常受伤（不影响骑乘状态）
+    const advanceRound = () => {
+      throws(g, { B: 'rock', A: 'scissors' });
+      forceThrows(g, [1, 0]); // 狂猎剪刀 vs B 石头 → 狂猎败
+      return g.submitAction('B', { type: 'attack', targetId: 'A' });
+    };
+    // 骑乘一直持续到第 3 回合（爆发回合）结束，第 4 个回合开始前自动下马
+    let rounds = 0;
+    while (g.charState('A').mounted && rounds < 10) {
+      expect(advanceRound().ok).toBe(true);
+      rounds++;
+    }
+    expect(rounds).toBe(3); // 恰好骑乘 3 个完整回合后解除
+    // 上马回合 N 的后续 N+1/N+2/N+3 三个骑乘回合（N+3 为爆发回合），N+4 开始时已下马
+    expect(g.roundNo).toBe(roundAtMount + 4);
   });
 
   it('猜拳失败 → 正常受伤，不上马', () => {
