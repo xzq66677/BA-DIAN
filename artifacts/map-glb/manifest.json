@@ -1,0 +1,804 @@
+{
+  "schemaVersion": 1,
+  "asset": "floating-ruins-static-kit",
+  "generator": {
+    "script": "scripts/build-map-glb.mjs",
+    "threeRevision": "187",
+    "exporter": "GLTFExporter",
+    "geometryMerge": "BufferGeometryUtils.mergeGeometries",
+    "geometryEncoding": "KHR_mesh_quantization: Int16 positions at 1/1000 unit, Int16 normals, Uint8 vertex colors",
+    "deterministic": true,
+    "seedStrategy": "fixed per-module unsigned seeds; no Date, UUID, network, or texture input"
+  },
+  "contract": {
+    "roomRadius": 2.7,
+    "roomFloorTop": 1.22,
+    "openRadius": 2.03,
+    "bridgeWidth": 1.23,
+    "bridgeDeckTop": 0.635,
+    "bridgeCanonicalLength": 3.2,
+    "coreWrapperY": 0.46,
+    "coreDeckTop": 0.335,
+    "coreWorldDeckTop": 0.795,
+    "coreRadius": 2.65,
+    "backgroundIslandCount": 8
+  },
+  "stats": {
+    "file": "client/public/assets/maps/floating-ruins.glb",
+    "bytes": 1397024,
+    "sha256": "77ffe4f8a4e8fe2d4c86d577fdc7a6291c9445664e3c527694c2a26ccca594d1",
+    "glb": {
+      "magic": "glTF",
+      "version": "2.0",
+      "generator": "THREE.GLTFExporter r187",
+      "chunks": [
+        {
+          "type": "JSON",
+          "bytes": 52040
+        },
+        {
+          "type": "BIN",
+          "bytes": 1344956
+        }
+      ],
+      "binaryChunkBytes": 1344956
+    },
+    "counts": {
+      "scenes": 1,
+      "nodes": 63,
+      "moduleRoots": 9,
+      "meshDefinitions": 54,
+      "meshNodes": 54,
+      "uniqueGeometryTriangles": 36295,
+      "instantiatedTriangles": 36295,
+      "materials": 7,
+      "buffers": 1,
+      "bufferViews": 177,
+      "accessors": 177,
+      "images": 0,
+      "textures": 0,
+      "samplers": 0,
+      "animations": 0,
+      "skins": 0,
+      "cameras": 0
+    },
+    "materialRoles": [
+      "Bronze",
+      "Cloth",
+      "Crystal",
+      "DarkStone",
+      "Ground",
+      "Inlay",
+      "Stone"
+    ],
+    "materials": [
+      {
+        "name": "Stone",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "metallicFactor": 0.015,
+          "roughnessFactor": 0.94
+        }
+      },
+      {
+        "name": "DarkStone",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.0343398068028541,
+            0.04817182422013895,
+            0.05126945836711539,
+            1
+          ],
+          "metallicFactor": 0.04,
+          "roughnessFactor": 0.94
+        }
+      },
+      {
+        "name": "Bronze",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.3813260114221238,
+            0.14412847084818123,
+            0.04970656597728775,
+            1
+          ],
+          "metallicFactor": 0.76,
+          "roughnessFactor": 0.36
+        }
+      },
+      {
+        "name": "Inlay",
+        "kind": "Basic",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.1878207722902346,
+            0.7230551289161951,
+            0.6307571363387763,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.9
+        }
+      },
+      {
+        "name": "Cloth",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.13013647668074665,
+            0.06662593863608139,
+            0.08865558627723595,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 1
+        }
+      },
+      {
+        "name": "Crystal",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.12477181755144427,
+            0.5840784178830671,
+            0.5394794890033748,
+            1
+          ],
+          "metallicFactor": 0.12,
+          "roughnessFactor": 0.24
+        }
+      },
+      {
+        "name": "Ground",
+        "kind": "Standard",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.018500220124016652,
+            0.02732089163382382,
+            0.030713443727452196,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.98
+        }
+      }
+    ],
+    "modules": {
+      "room-0": {
+        "rootNodeIndex": 0,
+        "rootOrigin": true,
+        "nodes": 7,
+        "meshNodes": 6,
+        "uniqueMeshDefinitions": 6,
+        "meshIndices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "baseMeshIndices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "landmarkMeshIndices": [
+          4,
+          5
+        ],
+        "roles": [
+          "Bronze",
+          "DarkStone",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3998,
+        "vertices": 7271,
+        "bounds": {
+          "min": [
+            -2.828,
+            -2.15,
+            -2.881
+          ],
+          "max": [
+            2.795,
+            2.592,
+            3.562
+          ]
+        }
+      },
+      "room-1": {
+        "rootNodeIndex": 7,
+        "rootOrigin": true,
+        "nodes": 7,
+        "meshNodes": 6,
+        "uniqueMeshDefinitions": 6,
+        "meshIndices": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "baseMeshIndices": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "landmarkMeshIndices": [
+          10,
+          11
+        ],
+        "roles": [
+          "Bronze",
+          "Cloth",
+          "DarkStone",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3932,
+        "vertices": 6759,
+        "bounds": {
+          "min": [
+            -3.136,
+            -2.43,
+            -2.975
+          ],
+          "max": [
+            3.295,
+            2.521,
+            3.562
+          ]
+        }
+      },
+      "room-2": {
+        "rootNodeIndex": 14,
+        "rootOrigin": true,
+        "nodes": 7,
+        "meshNodes": 6,
+        "uniqueMeshDefinitions": 6,
+        "meshIndices": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "baseMeshIndices": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "landmarkMeshIndices": [
+          16,
+          17
+        ],
+        "roles": [
+          "Bronze",
+          "DarkStone",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3164,
+        "vertices": 5101,
+        "bounds": {
+          "min": [
+            -2.825,
+            -2.709,
+            -3.25
+          ],
+          "max": [
+            2.707,
+            2.687,
+            3.562
+          ]
+        }
+      },
+      "room-3": {
+        "rootNodeIndex": 21,
+        "rootOrigin": true,
+        "nodes": 8,
+        "meshNodes": 7,
+        "uniqueMeshDefinitions": 7,
+        "meshIndices": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "baseMeshIndices": [
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        "landmarkMeshIndices": [
+          23,
+          24
+        ],
+        "roles": [
+          "Bronze",
+          "Cloth",
+          "DarkStone",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3228,
+        "vertices": 5379,
+        "bounds": {
+          "min": [
+            -3.092,
+            -2.98,
+            -3.43
+          ],
+          "max": [
+            3.125,
+            2.908,
+            3.562
+          ]
+        }
+      },
+      "room-4": {
+        "rootNodeIndex": 29,
+        "rootOrigin": true,
+        "nodes": 6,
+        "meshNodes": 5,
+        "uniqueMeshDefinitions": 5,
+        "meshIndices": [
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "baseMeshIndices": [
+          25,
+          26,
+          27
+        ],
+        "landmarkMeshIndices": [
+          28,
+          29
+        ],
+        "roles": [
+          "Bronze",
+          "DarkStone",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3096,
+        "vertices": 5035,
+        "bounds": {
+          "min": [
+            -3.054,
+            -2.138,
+            -3.21
+          ],
+          "max": [
+            2.85,
+            3.21,
+            3.562
+          ]
+        }
+      },
+      "room-5": {
+        "rootNodeIndex": 35,
+        "rootOrigin": true,
+        "nodes": 8,
+        "meshNodes": 7,
+        "uniqueMeshDefinitions": 7,
+        "meshIndices": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36
+        ],
+        "baseMeshIndices": [
+          30,
+          31,
+          32,
+          33
+        ],
+        "landmarkMeshIndices": [
+          34,
+          35,
+          36
+        ],
+        "roles": [
+          "Bronze",
+          "Crystal",
+          "DarkStone",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "base",
+          "landmark"
+        ],
+        "triangles": 3398,
+        "vertices": 6108,
+        "bounds": {
+          "min": [
+            -2.59,
+            -2.421,
+            -3.27
+          ],
+          "max": [
+            3.254,
+            2.464,
+            3.562
+          ]
+        }
+      },
+      "bridge": {
+        "rootNodeIndex": 43,
+        "rootOrigin": true,
+        "nodes": 5,
+        "meshNodes": 4,
+        "uniqueMeshDefinitions": 4,
+        "meshIndices": [
+          37,
+          38,
+          39,
+          40
+        ],
+        "baseMeshIndices": [],
+        "landmarkMeshIndices": [],
+        "roles": [
+          "Bronze",
+          "DarkStone",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "module"
+        ],
+        "triangles": 1928,
+        "vertices": 3069,
+        "bounds": {
+          "min": [
+            -0.685,
+            0.163,
+            -1.552
+          ],
+          "max": [
+            0.686,
+            1.07,
+            1.552
+          ]
+        }
+      },
+      "core-static": {
+        "rootNodeIndex": 48,
+        "rootOrigin": true,
+        "nodes": 7,
+        "meshNodes": 6,
+        "uniqueMeshDefinitions": 6,
+        "meshIndices": [
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "baseMeshIndices": [],
+        "landmarkMeshIndices": [],
+        "roles": [
+          "Bronze",
+          "Crystal",
+          "DarkStone",
+          "Ground",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "module"
+        ],
+        "triangles": 4031,
+        "vertices": 6850,
+        "bounds": {
+          "min": [
+            -2.84,
+            -2.935,
+            -2.689
+          ],
+          "max": [
+            2.865,
+            2.857,
+            2.666
+          ]
+        }
+      },
+      "background": {
+        "rootNodeIndex": 55,
+        "rootOrigin": true,
+        "nodes": 8,
+        "meshNodes": 7,
+        "uniqueMeshDefinitions": 7,
+        "meshIndices": [
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "baseMeshIndices": [],
+        "landmarkMeshIndices": [],
+        "roles": [
+          "Bronze",
+          "Cloth",
+          "Crystal",
+          "DarkStone",
+          "Ground",
+          "Inlay",
+          "Stone"
+        ],
+        "parts": [
+          "module"
+        ],
+        "triangles": 9520,
+        "vertices": 17100,
+        "bounds": {
+          "min": [
+            -24.406,
+            -5.956,
+            -20.734
+          ],
+          "max": [
+            21.392,
+            -0.413,
+            17.559
+          ]
+        }
+      }
+    },
+    "topLevelNodeNames": [
+      "room-0",
+      "room-1",
+      "room-2",
+      "room-3",
+      "room-4",
+      "room-5",
+      "bridge",
+      "core-static",
+      "background"
+    ]
+  },
+  "sharedResources": {
+    "materialRoles": [
+      "Stone",
+      "DarkStone",
+      "Bronze",
+      "Crystal",
+      "Cloth",
+      "Inlay",
+      "Ground"
+    ],
+    "roomBaseMeshIndices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "roomVariants": [
+      {
+        "name": "room-0",
+        "baseMeshIndices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "landmarkMeshIndices": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "room-1",
+        "baseMeshIndices": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "landmarkMeshIndices": [
+          10,
+          11
+        ]
+      },
+      {
+        "name": "room-2",
+        "baseMeshIndices": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "landmarkMeshIndices": [
+          16,
+          17
+        ]
+      },
+      {
+        "name": "room-3",
+        "baseMeshIndices": [
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        "landmarkMeshIndices": [
+          23,
+          24
+        ]
+      },
+      {
+        "name": "room-4",
+        "baseMeshIndices": [
+          25,
+          26,
+          27
+        ],
+        "landmarkMeshIndices": [
+          28,
+          29
+        ]
+      },
+      {
+        "name": "room-5",
+        "baseMeshIndices": [
+          30,
+          31,
+          32,
+          33
+        ],
+        "landmarkMeshIndices": [
+          34,
+          35,
+          36
+        ]
+      }
+    ]
+  },
+  "authoredValidation": {
+    "roomFloorTilesMaxY": 1.2200000286102295,
+    "bridgeDeckMaxY": 0.6349999904632568,
+    "coreDeckMaxY": 0.33500000834465027,
+    "roomObstacleClearance": {
+      "room-0": 2.1175,
+      "room-1": 2.1,
+      "room-2": 2.16036,
+      "room-3": 2.0996,
+      "room-4": 2.12788,
+      "room-5": 2.14252
+    },
+    "backgroundIslands": [
+      {
+        "center": [
+          2.90028,
+          -1.8,
+          15.93827
+        ],
+        "centerRadius": 16.2,
+        "topY": -1.8,
+        "scale": 0.9,
+        "depth": 2.8
+      },
+      {
+        "center": [
+          14.50932,
+          -2.6,
+          10.8208
+        ],
+        "centerRadius": 18.1,
+        "topY": -2.6,
+        "scale": 1.25,
+        "depth": 2.9
+      },
+      {
+        "center": [
+          20.20267,
+          -1.4,
+          -2.83059
+        ],
+        "centerRadius": 20.4,
+        "topY": -1.4,
+        "scale": 0.7,
+        "depth": 2.25
+      },
+      {
+        "center": [
+          13.70055,
+          -3,
+          -17.59503
+        ],
+        "centerRadius": 22.3,
+        "topY": -3,
+        "scale": 1.4,
+        "depth": 2.05
+      },
+      {
+        "center": [
+          -1.36289,
+          -2.2,
+          -17.34654
+        ],
+        "centerRadius": 17.4,
+        "topY": -2.2,
+        "scale": 0.85,
+        "depth": 3.1
+      },
+      {
+        "center": [
+          -15.76388,
+          -3.4,
+          -14.17534
+        ],
+        "centerRadius": 21.2,
+        "topY": -3.4,
+        "scale": 1.1,
+        "depth": 2.25
+      },
+      {
+        "center": [
+          -23.39108,
+          -1.6,
+          0.64602
+        ],
+        "centerRadius": 23.4,
+        "topY": -1.6,
+        "scale": 0.65,
+        "depth": 3.7
+      },
+      {
+        "center": [
+          -13.81578,
+          -2.8,
+          13.33283
+        ],
+        "centerRadius": 19.2,
+        "topY": -2.8,
+        "scale": 1,
+        "depth": 3
+      }
+    ]
+  }
+}
