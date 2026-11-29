@@ -1,6 +1,7 @@
 /** Three.js arena, DOM overlays and character presentation. Rules live in the engine. */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TABLE, defaultPose, stableMembers, type MapDefinition, type RoomAnchor } from './layout.js';
 import { CameraDirector, type Shot } from './camera-director.js';
 import type { GameSnapshot, SnapPlayer } from '../../../shared/src/protocol.js';
@@ -9,7 +10,7 @@ import type { RuinsConditions } from '../../../shared/src/floating-ruins.js';
 import { GOLD, STATE_COLORS } from './palette.js';
 import { releaseRoomObject, type RoomView } from './room-view.js';
 import type { BattleMapProvider, MapScenery, MapSceneState } from './map-provider.js';
-import { ruinsMapProvider } from './ruins-map-provider.js';
+import { createRuinsMapProvider } from './ruins-map-provider.js';
 import { positionOverlay, type FloatingLabel } from './scene-overlay.js';
 import { cardMeta } from '../cards.js';
 import { slotMachineRoomLabel, slotMachineState } from '../battle/slot-machine-state.js';
@@ -141,6 +142,7 @@ export class BattleScene3D {
   private lowEffects = false;
   private pixelRatio = 1;
   private readonly scenery: MapScenery;
+  private envTex?: THREE.Texture;
   private map: MapDefinition = { id: '', radius: TABLE.coreRadius, rooms: new Map() };
   private topologyKey = '';
   private contextTimer: number | undefined;
@@ -197,7 +199,7 @@ export class BattleScene3D {
   private dragging = false;
   private raycaster = new THREE.Raycaster();
 
-  constructor(container: HTMLElement, hooks: SceneHooks, private readonly provider: BattleMapProvider = ruinsMapProvider) {
+  constructor(container: HTMLElement, hooks: SceneHooks, private readonly provider: BattleMapProvider = createRuinsMapProvider()) {
     this.container = container;
     this.hooks = hooks;
     // The renderer's own context provides capability and adapter information.
@@ -212,8 +214,17 @@ export class BattleScene3D {
     this.pixelRatio = software ? 1 : Math.min(window.devicePixelRatio || 1, 1.55);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.1;
     this.renderer.setClearColor(provider.sky);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (typeof this.renderer.getClearColor === 'function') {
+      const roomEnvironment = new RoomEnvironment();
+      this.envTex = pmrem.fromScene(roomEnvironment, 0.04).texture;
+      roomEnvironment.dispose();
+      this.scene.environment = this.envTex;
+      this.scene.environmentIntensity = 0.42;
+    }
+    pmrem.dispose();
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.className = 'b3-canvas';
     gllog.push('scene-init', {
@@ -237,6 +248,8 @@ export class BattleScene3D {
 
     this.scenery = provider.createScenery();
     this.scene.add(this.scenery.root);
+    const mapState = provider.diagnostics?.().state;
+    if (mapState) this.container.dataset.mapAsset = mapState;
     this.bindEvents();
     this.resize();
     this.frameAt = performance.now();
@@ -1244,13 +1257,28 @@ export class BattleScene3D {
     );
     this.raycaster.setFromCamera(this.pickedPoint, this.camera);
     const candidates = this.roomPickMode
-      ? Array.from(this.rooms.values(), r => r.group)
+      ? [...Array.from(this.rooms.values(), r => r.group), ...(this.scenery.pickRoots ?? [])]
       : Array.from(this.entities.values()).filter(e => e.alive && e.rig.root.visible).map(e => e.rig.root);
-    const hit = this.raycaster.intersectObjects(candidates, true)[0];
-    let object: THREE.Object3D | undefined = hit?.object;
-    const field = this.roomPickMode ? 'room' : 'pid';
-    while (object && !object.userData[field]) object = object.parent ?? undefined;
-    const id = object?.userData[field] as string | undefined;
+    const hits = this.raycaster.intersectObjects(candidates, true);
+    let id: string | undefined;
+    if (this.roomPickMode) {
+      for (const hit of hits) {
+        if (hit.object instanceof THREE.BatchedMesh) {
+          const batchId = (hit as THREE.Intersection & { batchId?: number }).batchId;
+          if (batchId !== undefined) id = hit.object.userData.instanceRooms?.[batchId];
+        }
+        if (!id) {
+          let object: THREE.Object3D | undefined = hit.object;
+          while (object && !object.userData.room) object = object.parent ?? undefined;
+          id = object?.userData.room;
+        }
+        break;
+      }
+    } else {
+      let object: THREE.Object3D | undefined = hits[0]?.object;
+      while (object && !object.userData.pid) object = object.parent ?? undefined;
+      id = object?.userData.pid;
+    }
     if (!id) return;
     if (this.roomPickMode) {
       if (this.canPickRoom(id)) this.hooks.onPickRoom(id);
@@ -1378,6 +1406,9 @@ export class BattleScene3D {
       entities: this.entities.size,
       rooms: this.rooms.size,
       bodiesHidden,
+      mapAsset: this.provider.diagnostics?.(),
+      mapBatchGroups: this.scenery.diagnostics?.().groups ?? 0,
+      mapBatchInstances: this.scenery.diagnostics?.().instances ?? 0,
       calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
       geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
     };
@@ -1661,12 +1692,15 @@ export class BattleScene3D {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.resetPresentation(true);
     releaseRoomObject(this.scenery.root);
+    this.scenery.dispose?.();
     for (const room of this.rooms.values()) {
       releaseRoomObject(room.group);
       if (room.bridge) releaseRoomObject(room.bridge);
     }
     this.scene.clear();
     this.rooms.clear();
+    this.scene.environment = null;
+    this.envTex?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.renderer.domElement.remove();

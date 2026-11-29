@@ -1,0 +1,268 @@
+[
+  {
+    "name": "desktop-1-room",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=1&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 16,
+      "triangles": 22101,
+      "geometries": 16,
+      "textures": 16,
+      "materials": 14,
+      "frameMs": 4.939558742232276,
+      "rooms": 1,
+      "bridges": 1,
+      "batchedGroups": 7,
+      "batchedInstances": 23,
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.2000000000000455,
+    "errors": []
+  },
+  {
+    "name": "desktop-overview",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=6&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 26,
+      "triangles": 52199,
+      "geometries": 26,
+      "textures": 16,
+      "materials": 24,
+      "frameMs": 5.027437000718194,
+      "rooms": 6,
+      "bridges": 6,
+      "batchedGroups": 7,
+      "batchedInstances": 74,
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.199999999999818,
+    "errors": []
+  },
+  {
+    "name": "desktop-room",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=6&view=room",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 21,
+      "triangles": 50527,
+      "geometries": 21,
+      "textures": 16,
+      "materials": 24,
+      "frameMs": 5.625162174170242,
+      "rooms": 6,
+      "bridges": 6,
+      "batchedGroups": 7,
+      "batchedInstances": 74,
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.199999999999818,
+    "errors": []
+  },
+  {
+    "name": "desktop-core",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=6&view=core",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 26,
+      "triangles": 52199,
+      "geometries": 26,
+      "textures": 16,
+      "materials": 24,
+      "frameMs": 5.1441268457763005,
+      "rooms": 6,
+      "bridges": 6,
+      "batchedGroups": 7,
+      "batchedInstances": 74,
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.199999999999818,
+    "errors": []
+  },
+  {
+    "name": "mobile-overview",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "query": "rooms=6&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 26,
+      "triangles": 52199,
+      "geometries": 26,
+      "textures": 16,
+      "materials": 24,
+      "frameMs": 5.503135780042042,
+      "rooms": 6,
+      "bridges": 6,
+      "batchedGroups": 7,
+      "batchedInstances": 74,
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.199999999999818,
+    "errors": []
+  },
+  {
+    "name": "desktop-10-rooms",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=10&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 34,
+      "triangles": 77549,
+      "geometries": 34,
+      "textures": 16,
+      "materials": 32,
+      "frameMs": 7.884848941549754,
+      "rooms": 10,
+      "bridges": 10,
+      "batchedGroups": 7,
+      "batchedInstances": 116,
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.2000000000000455,
+    "errors": []
+  },
+  {
+    "name": "mobile-10-rooms",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "query": "rooms=10&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "ready",
+        "meshes": 54,
+        "triangles": 36295,
+        "geometries": 54,
+        "materials": 7,
+        "textures": 0
+      },
+      "calls": 34,
+      "triangles": 77549,
+      "geometries": 34,
+      "textures": 16,
+      "materials": 32,
+      "frameMs": 5.388687695823453,
+      "rooms": 10,
+      "bridges": 10,
+      "batchedGroups": 7,
+      "batchedInstances": 116,
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 1
+      },
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "softwareRendered": false
+    },
+    "medianFrameMs": 4.199999999999818,
+    "errors": []
+  }
+]

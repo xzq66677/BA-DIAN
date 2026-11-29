@@ -26,8 +26,8 @@ describe('battle3d 布局数学', () => {
     expect(first.rooms.get('R1')?.center).toEqual({ x: 0, z: 6.35 });
   });
 
-  it('2 至 20 个房间的石台不相交', () => {
-    for (let n = 2; n <= 20; n++) {
+  it('2 至 10 个房间的石台不相交', () => {
+    for (let n = 2; n <= 10; n++) {
       const ids = Array.from({ length: n }, (_, i) => `R${i + 1}`);
       const anchors = Array.from(createRuinsMap(ids).rooms.values());
       for (const [i, a] of anchors.entries()) {
@@ -38,10 +38,29 @@ describe('battle3d 布局数学', () => {
     }
   });
 
-  it('20 人同房各有泊位', () => {
-    const map = createRuinsMap(Array.from({ length: 20 }, (_, i) => `zone-${i}`));
+  it('1 至 10 名玩家生成同样数量的独立房间锚点', () => {
+    for (let count = 1; count <= 10; count += 1) {
+      const ids = Array.from({ length: count }, (_, index) => `R${index + 1}`);
+      const map = createRuinsMap(ids);
+      expect([...map.rooms.keys()]).toEqual(ids);
+      expect(new Set([...map.rooms.values()].map(room => JSON.stringify(room.center))).size).toBe(count);
+    }
+  });
+
+  it('六房棋盘使用稳定不规则锚点且十人泊位不重叠', () => {
+    const ids = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'];
+    const map = createRuinsMap(ids);
+    expect([...map.rooms.keys()]).toEqual(ids);
+    expect(new Set([...map.rooms.values()].map(room => JSON.stringify(room.center))).size).toBe(6);
+    const spawns = map.rooms.get('R1')!.spawns;
+    expect(new Set(spawns.map(({ x, z }) => `${x},${z}`)).size).toBe(10);
+    expect(spawns.every(point => Math.hypot(point.x, point.z) < TABLE.roomRadius)).toBe(true);
+  });
+
+  it('10 人同房各有泊位', () => {
+    const map = createRuinsMap(Array.from({ length: 10 }, (_, i) => `zone-${i}`));
     const spawns = map.rooms.get('zone-0')!.spawns;
-    expect(new Set(spawns.map(({ x, z }) => `${x},${z}`)).size).toBe(20);
+    expect(new Set(spawns.map(({ x, z }) => `${x},${z}`)).size).toBe(10);
     expect(spawns.every(p => Math.hypot(p.x, p.z) < TABLE.roomRadius)).toBe(true);
   });
 

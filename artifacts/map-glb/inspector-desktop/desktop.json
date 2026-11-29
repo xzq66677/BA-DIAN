@@ -1,0 +1,51 @@
+{
+  "url": "http://127.0.0.1:5173/map-harness.html?rooms=10&view=overview",
+  "mode": "desktop",
+  "state": null,
+  "requestedState": null,
+  "appliedState": null,
+  "runId": null,
+  "seed": null,
+  "screenshotPath": "artifacts\\map-glb\\inspector-desktop\\desktop.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 244,
+    "colorBuckets": 112,
+    "metrics": {
+      "colorBuckets": 152,
+      "colorEntropyBits": 4.75,
+      "edgeDensity": 0.149,
+      "luminance": {
+        "mean": 86.3,
+        "p5": 40.5,
+        "p95": 172.1,
+        "contrast": 131.5
+      },
+      "dominantColorShare": 0.11,
+      "nonBackgroundShare": 0.89
+    },
+    "renderBudget": null,
+    "diagnostics": null
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

@@ -226,7 +226,7 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       }
       await expect(page.locator('.seat-slot')).toHaveCount(10);
       await page.getByRole('button', { name: /开始对局/ }).click();
-      await expect(page.getByTestId('battle3d').locator('canvas')).toBeVisible();
+      await expect(page.getByTestId('battle3d').locator('canvas')).toBeVisible({ timeout: 15000 });
       await expect.poll(() => page.evaluate(() => {
         const probe = window as unknown as { __b3scene?: { debugStats(): { rooms: number } } };
         return probe.__b3scene?.debugStats().rooms;

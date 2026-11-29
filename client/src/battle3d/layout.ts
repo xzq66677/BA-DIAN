@@ -28,20 +28,29 @@ export interface MapDefinition {
 const SPACING = 6.7;
 const TAU = Math.PI * 2;
 const ringRadius = (size: number) => size < 3 ? 6.35 : Math.max(6.35, SPACING / (2 * Math.sin(Math.PI / size)));
+const RUINS_ANCHORS: Readonly<Record<string, Vec2>> = {
+  R1: { x: -5.7, z: 3.7 },
+  R2: { x: -0.3, z: 6.5 },
+  R3: { x: 5.6, z: 3.4 },
+  R4: { x: 6.1, z: -2.7 },
+  R5: { x: -0.1, z: -6.3 },
+  R6: { x: -6.2, z: -2.9 },
+};
 
 export function createRuinsMap(roomIds: readonly string[]): MapDefinition {
   const ids = [...new Set(roomIds)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }) || a.localeCompare(b, 'en'));
+  const fixedBoard = ids.length === 6 && ids.every((id, index) => id === `R${index + 1}`);
   const inner = ids.length > 10 ? Math.min(8, Math.floor(ids.length * 0.4)) : ids.length;
   const outer = ids.length - inner;
   const innerRadius = ringRadius(inner);
   const outerRadius = outer ? Math.max(innerRadius + SPACING, ringRadius(outer)) : 0;
-  const spawns = Array.from({ length: Math.max(1, ids.length) }, (_, index) => roomSlot(index, ids.length));
+  const spawns = Array.from({ length: Math.max(10, ids.length) }, (_, index) => roomSlot(index, Math.max(10, ids.length)));
   const rooms = new Map<string, RoomAnchor>();
   ids.forEach((id, index) => {
     const outside = index >= inner;
     const radius = outside ? outerRadius : innerRadius;
     const angle = outside ? ((index - inner + 0.5) / outer) * TAU : (index / inner) * TAU;
-    const center = { x: Math.sin(angle) * radius * 1.08, z: Math.cos(angle) * radius };
+    const center = fixedBoard ? RUINS_ANCHORS[id] : { x: Math.sin(angle) * radius * 1.08, z: Math.cos(angle) * radius };
     const distance = Math.hypot(center.x, center.z);
     const offset = (n: number): Vec2 => ({ x: center.x * (1 - n / distance), z: center.z * (1 - n / distance) });
     rooms.set(id, {
@@ -52,7 +61,8 @@ export function createRuinsMap(roomIds: readonly string[]): MapDefinition {
       focus: center, spawns,
     });
   });
-  return { id: 'floating-ruins', radius: (outerRadius || innerRadius) * 1.08 + TABLE.roomRadius, rooms };
+  const extent = Math.max(...[...rooms.values()].map(room => Math.hypot(room.center.x, room.center.z)), 1);
+  return { id: 'floating-ruins', radius: extent + TABLE.roomRadius, rooms };
 }
 
 export function createTidalMap(roomIds: readonly string[]): MapDefinition {
@@ -94,6 +104,30 @@ export function roomSlot(index: number, capacity: number): Vec2 {
   return { x: Math.sin(angle) * radius, z: Math.cos(angle) * radius };
 }
 
+const ROOM_SHAPES = [
+  { sx: 1, sz: 1.01, lobes: 3, phase: 0.2, wear: 0.025 },
+  { sx: 1.12, sz: 0.88, lobes: 2, phase: 1.1, wear: 0.045 },
+  { sx: 0.92, sz: 1.08, lobes: 4, phase: 2.4, wear: 0.035 },
+  { sx: 1.08, sz: 0.96, lobes: 3, phase: 3.1, wear: 0.055 },
+  { sx: 1.02, sz: 1.02, lobes: 5, phase: 4.2, wear: 0.055 },
+  { sx: 0.92, sz: 1.08, lobes: 2, phase: 5.3, wear: 0.05 },
+];
+
+export function roomOutline(roomId: string, segments = 48): Vec2[] {
+  const index = /^R([1-6])$/.test(roomId) ? Number(roomId[1]) - 1 : Math.abs([...roomId].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) | 0, 0)) % 6;
+  const shape = ROOM_SHAPES[index];
+  return Array.from({ length: segments }, (_, point) => {
+    const angle = (point / segments) * TAU;
+    const wear = 1 + Math.sin(angle * 7 + shape.phase) * shape.wear
+      + Math.cos(angle * 11 - shape.phase) * shape.wear * 0.35;
+    const lobe = 1 + Math.sin(angle * shape.lobes + shape.phase) * shape.wear * 0.7;
+    return {
+      x: Math.cos(angle) * TABLE.roomRadius * shape.sx * wear * lobe,
+      z: Math.sin(angle) * TABLE.roomRadius * shape.sz * wear * lobe,
+    };
+  });
+}
+
 export function stableMembers<T extends { id: string }>(members: T[]): T[] {
   return members.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
@@ -103,7 +137,7 @@ export interface CamPose { radius: number; height: number; look: Vec2; fov: numb
 /** Fit the map inside the area between the reveal panel and action dock. */
 export function defaultPose(aspect: number, roomCount: number): CamPose {
   const inner = roomCount > 10 ? Math.min(8, Math.floor(roomCount * 0.4)) : roomCount;
-  const extent = roomCount > 10
+  const extent = roomCount === 6 ? 6.52 : roomCount > 10
     ? Math.max(ringRadius(inner) + SPACING, ringRadius(roomCount - inner))
     : ringRadius(inner);
   const scale = (extent + TABLE.roomRadius) / 9.05;

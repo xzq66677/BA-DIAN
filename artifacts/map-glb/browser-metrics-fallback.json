@@ -1,0 +1,114 @@
+[
+  {
+    "name": "desktop-overview",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=4&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "fallback",
+        "meshes": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0
+      },
+      "calls": 128,
+      "triangles": 11352,
+      "geometries": 128,
+      "textures": 2,
+      "materials": 92,
+      "frameMs": 23.17795244743495,
+      "rooms": 4,
+      "bridges": 4
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-room",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=4&view=room",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "fallback",
+        "meshes": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0
+      },
+      "calls": 114,
+      "triangles": 10904,
+      "geometries": 114,
+      "textures": 2,
+      "materials": 92,
+      "frameMs": 115.81740000000002,
+      "rooms": 4,
+      "bridges": 4
+    },
+    "errors": []
+  },
+  {
+    "name": "desktop-core",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "query": "rooms=4&view=core",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "fallback",
+        "meshes": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0
+      },
+      "calls": 119,
+      "triangles": 11196,
+      "geometries": 119,
+      "textures": 2,
+      "materials": 92,
+      "frameMs": 346.54339610155154,
+      "rooms": 4,
+      "bridges": 4
+    },
+    "errors": []
+  },
+  {
+    "name": "mobile-overview",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "query": "rooms=4&view=overview",
+    "metrics": {
+      "ready": true,
+      "asset": {
+        "state": "fallback",
+        "meshes": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "materials": 0,
+        "textures": 0
+      },
+      "calls": 128,
+      "triangles": 11352,
+      "geometries": 128,
+      "textures": 2,
+      "materials": 92,
+      "frameMs": -81.96151999972844,
+      "rooms": 4,
+      "bridges": 4
+    },
+    "errors": []
+  }
+]
