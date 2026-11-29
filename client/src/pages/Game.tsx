@@ -806,7 +806,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
         </div>
       )}
 
-      <MapConditions mapState={game.mapState} mapTopology={game.mapTopology} players={game.players} phase={game.phase} />
+      <MapConditions mapState={game.mapState} mapTopology={game.mapTopology} players={game.players} phase={game.phase} myId={meId} />
       <div className={`tcg-main ${logOpen ? '' : 'no-log'}`}>
         {/* ── 战场主体：3D 战场（WebGL 可用时默认）或沉浸牌桌 2D 回退 ── */}
         <section className={`battlefield ${use3d ? 'bt3d-stage' : 'bt-table'} anim-in ${game.phase === 'over' ? 'is-over' : ''}`} data-pace={queueState.pace}>
