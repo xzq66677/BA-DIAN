@@ -12,7 +12,7 @@ import type { CharActionDef, CharDef, GameLike } from '../chardef.js';
 import { mentalKill } from '../mental.js';
 import { clearActionLocks } from '../effects.js';
 import { clearStatuses } from '../player-statuses.js';
-import { acceptsStatusEffect, POSSESSED_KIND } from '../statuses.js';
+import { acceptsStatusEffect, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
 import { fmtNum, type PlayerId } from '../types.js';
 
 /** 默认角色：无业游民（无被动，未选上角色者默认此角色）。血量2——速查表原稿+用户卡面确认 */
@@ -406,21 +406,22 @@ const jinriyongzhe: CharDef = {
   ],
 };
 
-/** 8. 大贱客：在场自动吸引全场伤害（仅伤害，不转移效果；精神伤害不转移）；辱骂三次致死 */
+/** 8. 大贱客：在场自动吸引全场伤害（仅伤害，不转移效果；精神伤害不转移）；
+ *  辱骂为跟随目标的聚合状态（Issue #134）：不同辱骂者叠加，同一目标累计 3 次精神淘汰 */
 const dajianke: CharDef = {
   id: 'dajianke',
   aiStrategy: characterAi.firstInRoom,
   name: '大贱客',
-  desc: '血量3。被动：在场时自动吸引全场非精神伤害（含AOE与延迟伤害）——伤害转移至大贱客，仅转移伤害数值，不转移附加效果。精神伤害不转移。攻击为辱骂（精神）：无视距离与躲藏，同一目标累计3次致死。',
+  desc: '血量3。被动：在场时自动吸引全场非精神伤害（含AOE与延迟伤害）——伤害转移至大贱客，仅转移伤害数值，不转移附加效果。精神伤害不转移。攻击为辱骂（精神）：无视距离与躲藏，不同大贱客对同一目标的辱骂会叠加，目标累计3次即被精神攻击淘汰。',
   hp: 3,
   attack: 1,
   attackType: 'both',
   attackDtype: 'mental',
   ignoreHide: true, // 辱骂无视躲藏/隐身（作者确认 2026-11-21，A-06 定案）
   attackAllRooms: true, // 辱骂无视距离：任意房间的目标均可选（作者确认 2026-11-21）
-  attackDesc: '辱骂（精神攻击）：无视距离与躲藏，同一目标累计3次直接精神致死',
+  attackDesc: '辱骂（精神攻击）：无视距离与躲藏，不同辱骂者对同一目标叠加计数，累计3次直接精神致死',
   damageHookStage: 'transfer',
-  init: () => ({ insults: {} as Record<string, number> }),
+  init: () => ({}),
   onBeforeDamage: (ctx) => {
     const { game, req } = ctx;
     const me = game.playerIds.find((pid) => game.charDef(pid).id === 'dajianke');
@@ -448,12 +449,13 @@ const dajianke: CharDef = {
     revealReason: () => '辱骂',
     execute: ({ game, actor, target: targetId }) => {
       const tp = game.players[targetId];
-      const st = game.charState(actor) as { insults: Record<string, number> };
-      st.insults[targetId] = (st.insults[targetId] || 0) + 1;
-      const n = st.insults[targetId];
-      game.log('damage', `${game.players[actor].name} 辱骂 ${tp.name}（精神攻击，累计 ${n}/3）`, undefined, true);
+      // 聚合计数跟随目标（Issue #134）：任何辱骂者都追加同一份 stacks，不同大贱客之间叠加
+      const existing = game.getStatus(targetId, INSULTED_KIND);
+      const n = (typeof existing?.stacks === 'number' ? existing.stacks : 0) + 1;
+      game.addStatus(targetId, { kind: INSULTED_KIND, severity: 0, remainingRounds: null, stacks: n, source: actor });
+      game.log('damage', `${game.players[actor].name} 辱骂 ${tp.name}（精神攻击，累计 ${n}/3）`, { pid: actor, source: actor, target: targetId, insultCount: n }, true);
       if (n >= 3) {
-        st.insults[targetId] = 0; // 状态重置
+        game.removeStatus(targetId, INSULTED_KIND); // 状态重置
         // 精神攻击（独立词条）：无视躲藏/隐身与命数，可被太极判定反弹
         mentalKill(game, {
           target: targetId, source: actor, tag: 'insult',
@@ -998,7 +1000,7 @@ function collapseTower(game: GameLike, owner: PlayerId, source?: PlayerId): void
  * 15. 飞天水螅（Issue #71）
  *
  * - 血量 3、攻击 1.5；
- * - 消耗一次行动造玄武岩高塔（需 2 次行动造完）：塔 6 点耐久，吸收所在房间的房间级伤害；
+ * - 消耗一次行动造玄武岩高塔（需 2 次行动造完）：塔 6 点耐久，塔内有人时吸收所在房间的房间级伤害（塔内无人时塔不承伤，塔外玩家正常结算）；
  *   塔内外隔绝、算作新房间，建成后自身进入塔内；
  * - 自身与敌人同处塔内时，敌人行动前须判定：胜→正常行动、平→本次行动无效、负→攻击自己；
  * - 吸/吹各消耗一次行动：
@@ -1008,7 +1010,7 @@ function collapseTower(game: GameLike, owner: PlayerId, source?: PlayerId): void
 const waterSnake: CharDef = {
   id: 'water-snake',
   name: '飞天水螅',
-  desc: '血量3、攻击1.5，无法主动回复。花两次行动在当前房间建造玄武岩高塔：塔有6点耐久，吸收房间级伤害；塔内外隔绝，建成后自身进入塔内。与敌人同处塔内时，敌人行动前须判定，胜则正常行动，平局本次无效，输则攻击自己。吸/吹各消耗一次行动：吸把敌人拉到自己房间或吸进塔内；吹把塔内或同房间的敌人送到指定的其他房间。死后化为亡魂，仍可猜拳和使用吸/吹，且不可被攻击。',
+  desc: '血量3、攻击1.5，无法主动回复。花两次行动在当前房间建造玄武岩高塔：塔有6点耐久，塔内有人时由塔吸收房间级伤害（塔内无人时塔不承伤，塔外玩家不受塔保护）；塔内外隔绝，建成后自身进入塔内。与敌人同处塔内时，敌人行动前须判定，胜则正常行动，平局本次无效，输则攻击自己。吸/吹各消耗一次行动：吸把敌人拉到自己房间或吸进塔内；吹把塔内或同房间的敌人送到指定的其他房间。死后化为亡魂，仍可猜拳和使用吸/吹，且不可被攻击。',
   hp: 3,
   attack: 1.5,
   attackType: 'melee',
@@ -1023,10 +1025,16 @@ const waterSnake: CharDef = {
     const st = waterSnakeState(game, owner);
     if (st.posthumous === true) return 'skip';
   },
-  /** 高塔吸收所在房间的房间级伤害，塔内玩家由塔壁保护。 */
+  /**
+   * 高塔吸收所在房间的房间级伤害，塔内玩家由塔壁保护。
+   * 只有塔内存在（存活的）玩家时塔才为这波伤害承伤（Issue #128）：
+   * 塔内无人时塔外玩家的房间级伤害不由塔吸收，塔外玩家正常结算。
+   */
   absorbRoomDamage: ({ game, owner, room, amount, source, tag }) => {
     const st = waterSnakeState(game, owner);
     if (st.towerBaseRoom !== room || !(st.towerHp > 0)) return false;
+    const hasOccupants = game.aliveIds().some((pid) => game.isInTower(pid) && game.players[pid].room === room);
+    if (!hasOccupants) return false;
     damageTower(game, owner, amount, { source, tag });
     return true;
   },
@@ -1132,7 +1140,7 @@ const waterSnake: CharDef = {
     {
       name: 'buildTower',
       label: '造玄武岩高塔',
-      desc: '消耗本次行动建造高塔（需 2 次行动造完）：塔 6 点耐久并吸收房间级伤害，塔内外隔绝、算作新房间；建成后自身进入塔内。',
+      desc: '消耗本次行动建造高塔（需 2 次行动造完）：塔 6 点耐久，塔内有人时由塔吸收房间级伤害，塔内外隔绝、算作新房间；建成后自身进入塔内。',
       targetHint: 'none',
       validate: (ctx) => {
         const st = waterSnakeState(ctx.game, ctx.actor);

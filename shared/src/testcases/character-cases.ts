@@ -900,11 +900,6 @@ export const CHARACTER_CASES: TestCase[] = [
     id: 'TC-C074', name: '大贱客：辱骂累计三次致死', category: 'character', charId: 'dajianke', seed: 274,
     desc: '第1、2次辱骂无伤害，第3次目标精神致死；计数重置',
     run: () => run(() => {
-      const g = makeGame([{ id: 'D', char: 'dajianke' }, 'B'], 274);
-      g.players['B'].room = 'R1';
-      const insults = (): number => (g.charState('D').insults as Record<string, number>)['B'] || 0;
-      // D 三回合辱骂（每回合 D 都需要资格）
-      playThrows(g, [{ D: 'rock', B: 'paper' }]); // D 胜? paper>rock → B 胜！改
       const g2 = makeGame([{ id: 'D', char: 'dajianke' }, 'B'], 274);
       g2.players['B'].room = 'R1';
       playThrows(g2, [{ D: 'rock', B: 'scissors' }]); // D 胜
@@ -928,7 +923,7 @@ export const CHARACTER_CASES: TestCase[] = [
       g.players['B'].hidden = true;
       playThrows(g, [{ D: 'rock', B: 'scissors' }]);
       actQueue(g, { D: { type: 'attack', targetId: 'B' } });
-      const n = ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+      const n = g.getStatus('B', 'insulted')?.stacks ?? 0;
       const ok = n === 1 && isAlive(g, 'B');
       return check(ok, '辱骂成功锁定躲藏目标（计数1）', `insults=${n}`, g);
     }),
@@ -952,7 +947,7 @@ export const CHARACTER_CASES: TestCase[] = [
       const g = makeGame([{ id: 'D', char: 'dajianke' }, { id: 'B', char: 'default', room: 'R2' }], 290);
       playThrows(g, [{ D: 'rock', B: 'scissors' }]); // D 胜
       const r = g.submitAction('D', { type: 'attack', targetId: 'B' }); // B 在 R2：跨房间辱骂
-      const n = ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+      const n = g.getStatus('B', 'insulted')?.stacks ?? 0;
       const ok = r.ok && n === 1 && isAlive(g, 'B');
       return check(ok, '跨房间辱骂成功（计数1，B 存活）', `ok=${r.ok}, insults=${n}`, g);
     }),
@@ -1514,9 +1509,35 @@ export const CHARACTER_CASES: TestCase[] = [
       const g = makeGame([{ id: 'D', char: 'dajianke', hidden: true, room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1121);
       playThrows(g, [{ D: 'rock', B: 'scissors' }]); // D 胜
       actQueue(g, { D: { type: 'attack', targetId: 'B' } });
-      const n = ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+      const n = g.getStatus('B', 'insulted')?.stacks ?? 0;
       const ok = n === 1 && !g.players['D'].hidden && isAlive(g, 'B');
       return check(ok, '辱骂命中计数 1/3，且 D 已现身', `insults=${n}, D hidden=${g.players['D'].hidden}`, g);
+    }),
+  },
+  {
+    id: 'TC-C117', name: '大贱客：不同辱骂者对同一目标叠加计数（Issue #134）', category: 'character', charId: 'dajianke', seed: 1122,
+    desc: '两个大贱客交替辱骂同一目标：聚合计数跟随目标叠加（1+1+1），累计 3 次精神淘汰',
+    run: () => run(() => {
+      const g = makeGame([
+        { id: 'D1', char: 'dajianke', room: 'R1' },
+        { id: 'D2', char: 'dajianke', room: 'R1' },
+        { id: 'B', char: 'default', room: 'R2' },
+      ], 1122);
+      const stacksOf = (pid: string) => g.getStatus(pid, 'insulted')?.stacks ?? 0;
+      // 第 1 回合：D1 胜（rock 克双 scissors），辱骂 B
+      playThrows(g, [{ D1: 'rock', D2: 'scissors', B: 'scissors' }]);
+      actQueue(g, { D1: { type: 'attack', targetId: 'B' } });
+      const n1 = stacksOf('B');
+      // 第 2 回合：D2 胜（D1 scissors），辱骂 B —— 不同辱骂者叠加
+      playThrows(g, [{ D1: 'scissors', D2: 'rock', B: 'scissors' }]);
+      actQueue(g, { D2: { type: 'attack', targetId: 'B' } });
+      const n2 = stacksOf('B');
+      // 第 3 回合：D1 补最后一骂 → B 精神淘汰，计数重置
+      playThrows(g, [{ D1: 'rock', D2: 'scissors', B: 'scissors' }]);
+      actQueue(g, { D1: { type: 'attack', targetId: 'B' } });
+      const ok = n1 === 1 && n2 === 2 && !isAlive(g, 'B') && stacksOf('B') === 0;
+      return check(ok, `不同辱骂者叠加 ${n1}→${n2}→3，B 精神淘汰且计数重置`,
+        `n1=${n1}, n2=${n2}, B alive=${isAlive(g, 'B')}, stacks=${stacksOf('B')}`, g);
     }),
   },
   {
@@ -1585,7 +1606,7 @@ export const CHARACTER_CASES: TestCase[] = [
 ];
 
 function insults2(g: ReturnType<typeof makeGame>): number {
-  return ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+  return (g.getStatus('B', 'insulted')?.stacks as number | undefined) ?? 0;
 }
 
 function fmtLogsOf(g: ReturnType<typeof makeGame>): string {

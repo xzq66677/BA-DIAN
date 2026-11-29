@@ -124,6 +124,19 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
       });
       continue;
     }
+    if (effect.kind === 'insulted') {
+      // 被辱骂（大贱客精神攻击计数，Issue #134）：跟随目标的聚合状态，不同辱骂者叠加
+      const stacks = typeof effect.stacks === 'number' ? effect.stacks : 0;
+      items.push({
+        key: 'status-insulted',
+        icon: '🗯',
+        label: '被辱骂',
+        value: `${Math.min(stacks, 3)}/3 次`,
+        detail: `不同大贱客的辱骂会叠加：同一目标累计 3 次将被精神攻击淘汰${source ? `；最近辱骂：${source.name}` : ''}。`,
+        tone: 'bad',
+      });
+      continue;
+    }
     if (effect.kind === 'possessing') {
       const host = context.players.find(player => player.id === p.char.possessing);
       items.push({
@@ -149,20 +162,6 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
       continue;
     }
     // 未知状态安全忽略
-  }
-  return items;
-};
-
-const readInsults: PlayerStatusReader = (p, context) => {
-  if (!p.char.insults || typeof p.char.insults !== 'object') return [];
-  const items: PlayerStatusItem[] = [];
-  for (const [targetId, count] of Object.entries(p.char.insults as Record<string, unknown>)) {
-    if (typeof count !== 'number' || count <= 0) continue;
-    const target = context.players.find((other) => other.id === targetId);
-    items.push({
-      key: `insult-${targetId}`, icon: '🗯', label: `辱骂 · ${target?.name ?? '目标'}`,
-      value: `${count}/3 次`, detail: '同一目标累计三次辱骂会被精神攻击淘汰。', tone: 'warn',
-    });
   }
   return items;
 };
@@ -246,7 +245,6 @@ export const PLAYER_STATUS_READERS = [
   readStatusEffects,
   readDomain,
   readCharacter,
-  readInsults,
   readSlotHero,
   readGenericStatuses,
 ] as const satisfies readonly PlayerStatusReader[];

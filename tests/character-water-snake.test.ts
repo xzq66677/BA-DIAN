@@ -184,6 +184,75 @@ describe('飞天水螅：高塔耐久与禁疗', () => {
       tower: 'R1', source: 'B',
     });
   });
+
+  it('塔内无人时大伊万不由高塔吸收：塔外玩家正常淘汰、塔安然无恙（Issue #128）', () => {
+    const g = makeGame([{ id: 'A', char: 'water-snake' }, { id: 'B' }]);
+    g.players.A.room = 'R1';
+    g.players.B.room = 'R1';
+    buildTowerDirectly(g, 'R1');
+    // 水螅走出塔：塔仍在 R1，但塔内已无人
+    g.relocatePlayer('A', 'R1', false);
+    expect(g.players.A.char.inTower).toBe(false);
+    g.addDeferred({ kind: 'ivan', room: 'R1', source: 'B', explodeRound: g.roundNo, createdAtRound: g.roundNo });
+
+    throws(g, { A: 'rock', B: 'scissors' });
+    expect(g.submitAction('A', { type: 'skip' }).ok).toBe(true);
+
+    // 塔未被击中：耐久不变、未坍塌
+    expect(g.charState('A').towerBaseRoom).toBe('R1');
+    expect(g.charState('A').towerHp).toBe(6);
+    expect(g.logs.some((log) => log.data?.towerHit === true)).toBe(false);
+    expect(g.logs.some((log) => log.data?.towerCollapse === true)).toBe(false);
+    // 塔外玩家正常承伤：B 淘汰；A 血量 3 吃满伊万 → 化为亡魂
+    expect(g.players.B.alive).toBe(false);
+    expect(g.charState('A').posthumous).toBe(true);
+    expect(g.players.A.hp).toBe(0);
+  });
+
+  it('塔内无人时伍六七三刀不由高塔吸收：塔外玩家正常受伤、塔耐久不变（Issue #128）', () => {
+    const g = makeGame([{ id: 'A', char: 'water-snake' }, { id: 'B' }]);
+    g.players.A.room = 'R1';
+    g.players.B.room = 'R1';
+    g.players.B.maxHp = 30;
+    g.players.B.hp = 30;
+    buildTowerDirectly(g, 'R1');
+    g.relocatePlayer('A', 'R1', false); // 水螅出塔，塔内无人
+    g.addDeferred({ kind: 'wuliuqi-slash', room: 'R1', explodeRound: g.roundNo, createdAtRound: g.roundNo });
+
+    throws(g, { A: 'rock', B: 'scissors' });
+    expect(g.submitAction('A', { type: 'skip' }).ok).toBe(true);
+
+    expect(g.charState('A').towerBaseRoom).toBe('R1');
+    expect(g.charState('A').towerHp).toBe(6);
+    expect(g.logs.some((log) => log.data?.towerHit === true)).toBe(false);
+    // 塔外玩家正常吃满三刀（3×1 伤）
+    expect(g.players.B.hp).toBe(27);
+    expect(g.players.B.alive).toBe(true);
+  });
+
+  it('只有敌方在塔内时塔仍承伤：塔保护所有塔内玩家，塔外玩家正常结算', () => {
+    const g = makeGame([{ id: 'A', char: 'water-snake' }, { id: 'B' }]);
+    g.players.A.room = 'R1';
+    g.players.B.room = 'R1';
+    buildTowerDirectly(g, 'R1');
+    g.relocatePlayer('A', 'R1', false); // 水螅出塔
+    g.relocatePlayer('B', 'R1', true); // 敌人被吸进塔内
+    expect(g.players.B.char.inTower).toBe(true);
+    g.addDeferred({ kind: 'ivan', room: 'R1', source: 'A', explodeRound: g.roundNo, createdAtRound: g.roundNo });
+
+    throws(g, { A: 'rock', B: 'scissors' });
+    expect(g.submitAction('A', { type: 'skip' }).ok).toBe(true);
+
+    // 塔为塔内敌人承伤：999999 耐久溢出 → 吸收 6 点并坍塌
+    expect(g.logs.find((log) => log.data?.towerHit === true)?.data).toMatchObject({
+      tower: 'R1', amount: 6, hpBefore: 6, hpAfter: 0, tag: 'ivan',
+    });
+    expect(g.logs.some((log) => log.data?.towerCollapse === true)).toBe(true);
+    // 塔内敌人受塔壁保护（坍塌弹出但不吃同一波伊万）；塔外水螅正常承伤 → 亡魂
+    expect(g.players.B.alive).toBe(true);
+    expect(g.players.B.char.inTower).toBe(false);
+    expect(g.charState('A').posthumous).toBe(true);
+  });
 });
 
 describe('飞天水螅：塔内压制判定', () => {

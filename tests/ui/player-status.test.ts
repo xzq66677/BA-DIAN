@@ -78,6 +78,23 @@ describe('角色公开状态', () => {
     expect(JSON.stringify(items)).not.toContain('unknown-future-status');
   });
 
+  it('被辱骂状态（聚合计数，Issue #134）：展示层数与最近辱骂者', () => {
+    const p = player({ effects: [{ kind: 'insulted', severity: 0, remainingRounds: null, stacks: 2, source: 'D2' }] });
+    const items = playerStatusItems(p, [player({ id: 'D2', name: '大贱客 D2' })]);
+    const insulted = items.find((item) => item.key === 'status-insulted');
+    expect(insulted).toBeTruthy();
+    expect(insulted!.label).toBe('被辱骂');
+    expect(insulted!.value).toBe('2/3 次');
+    expect(insulted!.detail).toContain('叠加');
+    expect(insulted!.detail).toContain('大贱客 D2');
+    expect(insulted!.tone).toBe('bad');
+    // 层数超过 3 的异常数据安全钳制到 3
+    const clamped = playerStatusItems(player({ effects: [{ kind: 'insulted', stacks: 7 }] }));
+    expect(clamped.find((item) => item.key === 'status-insulted')?.value).toBe('3/3 次');
+    // 旧攻击者侧私有记账（char.insults）不再被读取
+    expect(JSON.stringify(items)).not.toContain('insults');
+  });
+
   it('淘汰后不展示燃烧等持续状态（死亡清理后的快照）', () => {
     const p = player({ alive: false, hp: 0, effects: [{ kind: 'burning', severity: 0.5 }] });
     const items = playerStatusItems(p);

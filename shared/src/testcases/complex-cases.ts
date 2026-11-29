@@ -95,7 +95,7 @@ export const COMPLEX_CASES: TestCase[] = [
       g.players['B'].room = 'R1'; g.players['B'].hidden = true;
       playThrows(g, [{ D: 'rock', B: 'scissors' }]);
       actQueue(g, { D: { type: 'attack', targetId: 'B' } });
-      const n = ((g.charState('D').insults as Record<string, number>)['B']) || 0;
+      const n = g.getStatus('B', 'insulted')?.stacks ?? 0;
       const ok = n === 1 && isAlive(g, 'B');
       return check(ok, '躲藏目标被辱骂锁定（计数1）', `insults=${n}`, g);
     }),
