@@ -79,7 +79,7 @@
 
 .map-conditions {
   flex: 0 0 auto;
-  max-height: 32vh;
+  max-height: 42vh;
   overflow: auto;
   padding: 8px 16px;
   border-bottom: 1px solid rgba(216, 176, 74, 0.32);
@@ -93,6 +93,86 @@
 .map-conditions summary { cursor: pointer; }
 .map-conditions ul { columns: 2 200px; margin: 4px 0; padding-inline-start: 22px; }
 .map-forecast { margin-top: 3px; }
+
+/* ── 潮汐钟楼：小地图与规则结构化 ───────────────────── */
+.map-top { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: flex-start; }
+.map-top-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.map-top-text > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.map-mine strong { color: var(--green-glow); }
+.map-mine span { color: #cfe3d2; }
+
+.tm-map { flex: 0 0 auto; width: 218px; height: 218px; max-width: 100%; }
+.tm-bridge { stroke: #cdbb8f; stroke-width: 2.6; stroke-linecap: round; }
+.tm-bridge.tm-diagonal { stroke: #9fb4b8; stroke-width: 2.2; stroke-dasharray: 5 3; }
+.tm-bridge.is-closed { stroke: #e06c5c; stroke-dasharray: 4 4; opacity: 0.85; }
+.tm-bridge.is-surge { stroke: #4fd2c6; stroke-width: 3.2; filter: drop-shadow(0 0 3px rgba(79, 210, 198, 0.8)); }
+.tm-bridge.is-repaired { stroke: #71e2cf; }
+
+.tm-fx-close line { stroke: #ff8d76; stroke-width: 2.2; stroke-dasharray: 6 4; opacity: 0.9; }
+.tm-fx-x line { stroke: #ff8d76; stroke-width: 1.6; }
+.tm-fx-guard line { stroke: #71e2cf; stroke-width: 2.2; stroke-dasharray: 6 4; }
+.tm-fx-open line { stroke: #8fd694; stroke-width: 2.2; stroke-dasharray: 6 4; }
+.tm-fx-surge line { stroke: #7ce8ee; stroke-width: 2.2; stroke-dasharray: 2 4; }
+.tm-fx-arrow { stroke: #f0d68a; stroke-width: 1.6; stroke-dasharray: 3 3; }
+.tm-fx-room { fill: none; stroke-width: 1.6; stroke-dasharray: 4 3; }
+.tm-fx-steam { stroke: #9fd3d8; }
+.tm-fx-danger { stroke: #ff8d76; }
+.tm-fx-supply { stroke: #ffd58a; }
+.tm-fx-core { fill: none; stroke: #ffcf7a; stroke-width: 1.6; stroke-dasharray: 3 2; }
+
+.tm-node { fill: #22303a; stroke: #cdbb8f; stroke-width: 1.4; }
+.tm-zone.is-danger .tm-node { stroke: #ff8d76; stroke-width: 2.2; }
+.tm-zone.is-danger .tm-danger-ring { fill: rgba(215, 79, 79, 0.16); stroke: #e06c5c; stroke-width: 1.4; }
+.tm-zone.is-steam .tm-steam-ring { fill: rgba(135, 197, 203, 0.14); stroke: #9fd3d8; stroke-width: 1.4; }
+.tm-zone.is-vented .tm-node { stroke: #8b9aa2; stroke-dasharray: 2 2; }
+.tm-node-label { fill: var(--text); font-size: 9.5px; pointer-events: none; }
+.tm-lighthouse .tm-node { fill: #2c3a46; stroke: var(--gold-2); stroke-width: 2; }
+.tm-lighthouse .tm-node-label { fill: var(--gold-2); font-size: 11px; }
+.tm-core-mark { fill: rgba(255, 207, 122, 0.92); stroke: #8a5a18; stroke-width: 1; }
+.tm-core-mark[data-core='free'] { fill: rgba(255, 207, 122, 0.45); }
+
+.tm-supply .tm-supply-ring { fill: rgba(255, 213, 138, 0.16); stroke: #ffd58a; stroke-width: 1.4; }
+.tm-supply .tm-supply-mark { fill: #ffd58a; font-size: 8px; font-weight: 700; pointer-events: none; }
+.tm-supply.is-repair .tm-supply-mark { fill: #9fd3d8; }
+.tm-supply.is-repair .tm-supply-ring { stroke: #9fd3d8; fill: rgba(159, 211, 216, 0.14); }
+.tm-supply.is-shield .tm-supply-mark { fill: #8fd694; }
+.tm-supply.is-shield .tm-supply-ring { stroke: #8fd694; fill: rgba(143, 214, 148, 0.14); }
+
+.tm-dot .tm-dot-ring { fill: #f3ead3; stroke: #2b2418; stroke-width: 1; }
+.tm-dot .tm-dot-me { fill: none; stroke: var(--green-glow); stroke-width: 1.8; }
+
+.tm-legend {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px;
+  margin: 6px 0 2px; padding: 0; color: var(--text-dim); font-size: 11px;
+}
+.tm-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.tm-swatch { width: 14px; height: 0; border-top: 3px solid #cdbb8f; display: inline-block; }
+.tm-swatch.closed { border-top: 3px dashed #e06c5c; }
+.tm-swatch.surge { border-top: 3px solid #4fd2c6; }
+.tm-swatch.repaired { border-top: 3px solid #71e2cf; }
+.tm-swatch.steam {
+  width: 11px; height: 11px; border: 1.5px dashed #9fd3d8; border-radius: 50%; border-top-style: solid;
+}
+.tm-swatch.danger {
+  width: 11px; height: 11px; border: 1.5px solid #e06c5c; border-radius: 50%;
+  background: rgba(215, 79, 79, 0.16);
+}
+.tm-swatch.supply {
+  width: 10px; height: 10px; border: 1.5px solid #ffd58a; border-radius: 2px;
+  background: rgba(255, 213, 138, 0.16); transform: rotate(45deg);
+}
+.tm-swatch.core {
+  width: 10px; height: 10px; border: 1px solid #8a5a18; border-radius: 2px;
+  background: rgba(255, 207, 122, 0.92); transform: rotate(45deg);
+}
+.tm-swatch.forecast { border-top: 3px dashed #f0d68a; }
+
+.map-rules-list { list-style: none; margin: 4px 0; padding: 0; columns: 2 280px; }
+.map-rules-list li { break-inside: avoid; margin: 0 0 5px; }
+.map-rules-list strong {
+  color: var(--gold-2); margin-right: 6px; padding: 0 5px;
+  border: 1px solid rgba(216, 176, 74, 0.4); border-radius: 4px;
+}
 
 /* ── 战场：卡桌垫 ───────────────────────────────── */
 .battlefield {

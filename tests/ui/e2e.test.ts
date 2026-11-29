@@ -94,8 +94,10 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       await page.getByRole('button', { name: /开始对局/ }).click();
       const conditions = page.getByRole('complementary', { name: '地图状态' });
       await expect(conditions).toContainText('第 2 回合预告');
+      await expect(conditions.locator('.tm-map')).toBeVisible();
+      await expect(conditions.locator('.tm-legend')).toBeVisible();
       await conditions.getByText('玩法说明', { exact: true }).click();
-      await expect(conditions.getByText(/核心持有者攻击与受伤均 \+0\.5/)).toBeVisible();
+      await expect(conditions.getByText(/攻击伤害与受到伤害均 \+0\.5/)).toBeVisible();
       await conditions.getByText('玩法说明', { exact: true }).click();
       await expect(page.getByTestId('battle3d')).toHaveAttribute('data-failed', '0');
       await expect(page.getByTestId('battle3d').locator('canvas')).toBeVisible();
