@@ -82,7 +82,7 @@ export const CARD_META: Record<string, CardMeta> = {
   dajianke: {
     img: './cards/dajianke.webp', thumb: './cards/dajianke-thumb.webp', no: '08',
     skills: '【转嫁】·【嘴臭】',
-    mech: '被动只转移伤害（含范围与延迟伤害，不转状态与控制；精神伤害不转）。辱骂是精神攻击：无视距离、躲藏与命数，同一目标累计三次直接击杀。',
+    mech: '被动只转移伤害（含范围与延迟伤害，不转状态与控制；精神伤害不转）。辱骂是精神攻击：无视距离、躲藏与命数，计数跟随目标——不同大贱客的辱骂叠加，同一目标累计三次直接击杀。',
     quote: '伤害你替我挨，附加状态你自己留着。',
   },
   'slot-hero': {
