@@ -4,6 +4,7 @@
  */
 
 import type { MatchTranscript } from './simulation-types.js';
+import type { MapSnapshotFields } from './map-state.js';
 
 export type Throw = 'rock' | 'scissors' | 'paper';
 
@@ -474,7 +475,7 @@ export interface ReplayPlayer {
 }
 
 /** 回放帧：每次状态变化记录一帧（含该帧新增日志） */
-export interface ReplayFrame {
+export interface ReplayFrame extends MapSnapshotFields {
   i: number;
   roundNo: number;
   phase: GamePhase;

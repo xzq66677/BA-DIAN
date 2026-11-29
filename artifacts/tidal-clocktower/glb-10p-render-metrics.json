@@ -1,0 +1,46 @@
+{
+  "desktop": {
+    "stats": {
+      "fx": 0,
+      "slotDrops": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 10,
+      "rooms": 10,
+      "bodiesHidden": 0,
+      "calls": 228,
+      "triangles": 509905,
+      "geometries": 223,
+      "textures": 232
+    },
+    "calls": 228,
+    "triangles": 509905,
+    "memory": {
+      "geometries": 223,
+      "textures": 232
+    },
+    "glbLoaded": true
+  },
+  "mobile": {
+    "stats": {
+      "fx": 0,
+      "slotDrops": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 10,
+      "rooms": 10,
+      "bodiesHidden": 0,
+      "calls": 228,
+      "triangles": 509905,
+      "geometries": 223,
+      "textures": 232
+    },
+    "calls": 228,
+    "triangles": 509905,
+    "memory": {
+      "geometries": 223,
+      "textures": 232
+    },
+    "glbLoaded": true
+  }
+}

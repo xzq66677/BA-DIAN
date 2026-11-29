@@ -1,6 +1,6 @@
 import type { AnnounceItem } from './announce.js';
-import type { RuinsConditions } from './floating-ruins.js';
 import type { MapConfig } from './map-config.js';
+import type { MapSnapshotFields } from './map-state.js';
 import type {
   AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
   LogEntry, PlayerState, PlayerStats, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
@@ -78,7 +78,7 @@ export interface RoomListEntry {
   updatedAt: number;
 }
 
-export interface GameSnapshot {
+export interface GameSnapshot extends MapSnapshotFields {
   v?: number;
   seed: number;
   roundNo: number;
@@ -86,7 +86,6 @@ export interface GameSnapshot {
   phase: GamePhase;
   players: SnapPlayer[];
   roomIds: string[];
-  ruins?: RuinsConditions;
   submittedIds: string[];
   pendingCount: number;
   qualified: string[];

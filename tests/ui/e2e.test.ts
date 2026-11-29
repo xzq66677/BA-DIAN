@@ -9,7 +9,7 @@
 import { describe, it, beforeAll, afterAll } from 'vitest';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import { expect } from '@playwright/test';
 import { attachBrowserTransport } from '../support/browser-transport.js';
@@ -79,6 +79,181 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
     expect(loaded.total).toBeGreaterThanOrEqual(9);
     expect(loaded.ok).toBeGreaterThanOrEqual(9);
     await page.close();
+  });
+
+  it('选择雾港开局，按人数生成 3D 房间并显示潮汐预告、地图行动和开放通路', async () => {
+    const page = await newPage(browser);
+    try {
+      await page.goto(baseUrl + '/?entrance=classic&r=3d&pace=fast');
+      await page.getByPlaceholder('输入昵称').fill('雾港测试');
+      await page.getByLabel('地图', { exact: true }).selectOption('tidal-clocktower');
+      await page.getByLabel('单设备多人（本机玩家数）').selectOption('3');
+      await page.getByRole('button', { name: '仅创建（邀请好友）' }).click();
+      await expect(page.getByText('地图：雾港潮汐钟楼', { exact: true })).toBeVisible();
+      const code = (await page.locator('.tcg-panel').first().innerText()).match(/\b[A-Z2-9]{4}\b/)![0];
+      await page.getByRole('button', { name: /开始对局/ }).click();
+      const conditions = page.getByRole('complementary', { name: '地图状态' });
+      await expect(conditions).toContainText('第 2 回合预告');
+      await conditions.getByText('玩法说明', { exact: true }).click();
+      await expect(conditions.getByText(/核心持有者攻击与受伤均 \+0\.5/)).toBeVisible();
+      await conditions.getByText('玩法说明', { exact: true }).click();
+      await expect(page.getByTestId('battle3d')).toHaveAttribute('data-failed', '0');
+      await expect(page.getByTestId('battle3d').locator('canvas')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => {
+        const probe = window as unknown as { __b3scene?: { debugStats(): { rooms: number } } };
+        return probe.__b3scene?.debugStats().rooms;
+      })).toBe(3);
+      expect(await page.evaluate(() => {
+        const probe = window as unknown as { __b3scene?: { scene: { getObjectByName(name: string): unknown } } };
+        return !!probe.__b3scene?.scene.getObjectByName('tidal-dock-model');
+      }), 'MAP2 must use the loaded GLB dock, not the procedural fallback').toBe(true);
+      const evidence = path.resolve(import.meta.dirname, '../../artifacts/tidal-clocktower');
+      mkdirSync(evidence, { recursive: true });
+      await page.screenshot({ path: path.join(evidence, 'glb-3p-desktop.png') });
+      await page.evaluate(() => {
+        const scene = (window as unknown as { __b3scene?: any }).__b3scene;
+        const center = scene.rooms.get('dock-n').anchor.center;
+        scene.__detailDirectorFrame = scene.director.frame;
+        scene.director.frame = () => ({
+          shot: 'detail', look: center,
+          position: { x: center.x + 3.8, y: 3.8, z: center.z + 4.8 },
+        });
+      });
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: path.join(evidence, 'glb-dock-detail.png') });
+      await page.evaluate(() => {
+        const scene = (window as unknown as { __b3scene?: any }).__b3scene;
+        scene.director.frame = () => ({
+          shot: 'detail', look: { x: 0, z: 0 },
+          position: { x: 4.2, y: 4.1, z: 5.6 },
+        });
+      });
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: path.join(evidence, 'glb-lighthouse-detail.png') });
+      await page.evaluate(() => {
+        const scene = (window as unknown as { __b3scene?: any }).__b3scene;
+        scene.director.frame = scene.__detailDirectorFrame;
+        delete scene.__detailDirectorFrame;
+        scene.resetView();
+      });
+      const renderMetrics = await page.evaluate(() => {
+        const scene = (window as unknown as { __b3scene?: any }).__b3scene;
+        return {
+          stats: scene.debugStats(), calls: scene.renderer.info.render.calls,
+          triangles: scene.renderer.info.render.triangles, memory: { ...scene.renderer.info.memory },
+          glbLoaded: !!scene.scene.getObjectByName('tidal-dock-model'),
+        };
+      });
+      writeFileSync(path.join(evidence, 'glb-render-metrics.json'), JSON.stringify(renderMetrics, null, 2));
+      const { rooms } = await import('../../server/src/index.js');
+      const room = rooms.get(code)!;
+      const game = room.game!;
+      const [a, b, c] = game.playerIds;
+      expect(room.submitThrow(a, 'rock').ok).toBe(true);
+      expect(room.submitThrow(b, 'rock').ok).toBe(true);
+      expect(room.submitThrow(c, 'rock').ok).toBe(true);
+      game.relocatePlayer(a, game.mapSnapshot().mapState!.steam!.room);
+      expect(room.submitThrow(a, 'rock').ok).toBe(true);
+      expect(room.submitThrow(b, 'scissors').ok).toBe(true);
+      expect(room.submitThrow(c, 'paper').ok).toBe(true);
+      expect(room.submitThrow(a, 'rock').ok).toBe(true);
+      expect(room.submitThrow(b, 'rock').ok).toBe(true);
+      expect(room.submitThrow(c, 'scissors').ok).toBe(true);
+      expect(room.submitThrow(a, 'rock').ok).toBe(true);
+      expect(room.submitThrow(b, 'paper').ok).toBe(true);
+      await expect(conditions).toContainText(`第 ${game.roundNo + 1} 回合预告`);
+      const move = page.locator('.scard').filter({ has: page.getByText('移动', { exact: true }) });
+      await move.click();
+      const legal = game.mapSnapshot().legalMoves!;
+      expect(legal.length).toBeGreaterThan(0);
+      await expect(page.locator('.b3-roomlabel')).toHaveCount(game.roomIds.length);
+      for (const id of game.roomIds) {
+        await expect(page.locator(`.b3-roomlabel[data-room="${id}"]`))
+          .toHaveAttribute('aria-disabled', String(!legal.includes(id)));
+      }
+      const legalRoom = page.locator(`.b3-roomlabel[data-room="${legal[0]}"]`);
+      await legalRoom.focus();
+      await legalRoom.press('Enter');
+      await page.getByRole('button', { name: '确认发动' }).click();
+      await expect.poll(() => game.players[a].room).toBe(legal[0]);
+      await page.evaluate(() => {
+        const probe = window as unknown as { __b3scene?: {
+          lastSnapshot: { mapState: Record<string, any> };
+          map: unknown;
+          scenery: { sync(state: unknown, map: unknown): void; animate(dt: number, time: number, enabled: boolean): void };
+          resetView(): void;
+        } };
+        const scene = probe.__b3scene!;
+        const snapshot = structuredClone(scene.lastSnapshot);
+        const state = snapshot.mapState;
+        const rooms = (scene as unknown as { map: { rooms: Map<string, unknown> } }).map.rooms;
+        const ids = [...rooms.keys()];
+        const docks = ids.filter(id => id !== 'lighthouse');
+        state.bridges = state.bridges.map((bridge: { id: string; open: boolean }) =>
+          bridge.id === state.bridges[0].id ? { ...bridge, open: !bridge.open } : bridge);
+        state.dangerRooms = [docks[0]];
+        state.steam = { room: docks[1] ?? docks[0], vented: false, braced: [] };
+        state.supply = { ...state.supply, room: docks[docks.length - 1], available: true };
+        state.core = { room: 'lighthouse', holder: 'A' };
+        scene.scenery.sync(snapshot, scene.map);
+        scene.scenery.animate(0.22, 1, true);
+        scene.scenery.animate = () => {};
+        scene.resetView();
+      });
+      await expect.poll(() => page.evaluate(() => {
+        const probe = window as unknown as { __b3scene?: { scene: { getObjectByName(name: string): { children: unknown[] } | undefined } } };
+        return probe.__b3scene?.scene.getObjectByName('tidal-events')?.children.length ?? 0;
+      })).toBeGreaterThan(0);
+      await page.waitForTimeout(220);
+      await page.screenshot({ path: path.join(evidence, 'glb-special-events.png') });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('雾港 10 人 GLB 场景按人数生成房间并记录桌面与手机渲染指标', async () => {
+    const page = await newPage(browser);
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(baseUrl + '/?entrance=classic&r=3d&pace=fast');
+      await page.getByPlaceholder('输入昵称').fill('雾港十人测试');
+      await page.getByLabel('地图', { exact: true }).selectOption('tidal-clocktower');
+      await page.getByLabel('单设备多人（本机玩家数）').selectOption('5');
+      await page.getByRole('button', { name: '仅创建（邀请好友）' }).click();
+      await expect(page.getByText('地图：雾港潮汐钟楼', { exact: true })).toBeVisible();
+      for (let index = 0; index < 5; index++) {
+        await page.getByRole('button', { name: '+ 添加 AI' }).click();
+      }
+      await expect(page.locator('.seat-slot')).toHaveCount(10);
+      await page.getByRole('button', { name: /开始对局/ }).click();
+      await expect(page.getByTestId('battle3d').locator('canvas')).toBeVisible({ timeout: 15000 });
+      await expect.poll(() => page.evaluate(() => {
+        const probe = window as unknown as { __b3scene?: { debugStats(): { rooms: number } } };
+        return probe.__b3scene?.debugStats().rooms;
+      })).toBe(10);
+      const evidence = path.resolve(import.meta.dirname, '../../artifacts/tidal-clocktower');
+      mkdirSync(evidence, { recursive: true });
+      const measure = () => page.evaluate(() => {
+        const scene = (window as unknown as { __b3scene?: any }).__b3scene;
+        return {
+          stats: scene.debugStats(), calls: scene.renderer.info.render.calls,
+          triangles: scene.renderer.info.render.triangles, memory: { ...scene.renderer.info.memory },
+          glbLoaded: !!scene.scene.getObjectByName('tidal-dock-model'),
+        };
+      });
+      const desktop = await measure();
+      await page.screenshot({ path: path.join(evidence, 'glb-10p-desktop.png') });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      const mobile = await measure();
+      await page.screenshot({ path: path.join(evidence, 'glb-10p-mobile.png') });
+      writeFileSync(path.join(evidence, 'glb-10p-render-metrics.json'), JSON.stringify({ desktop, mobile }, null, 2));
+      expect(desktop.glbLoaded).toBe(true);
+      expect(desktop.stats.rooms).toBe(10);
+      expect(mobile.stats.rooms).toBe(10);
+    } finally {
+      await page.close();
+    }
   });
 
   it('单人开局（+2AI随机）→ 战场渲染 → 隐藏出拳 → AI 自动推进', async () => {

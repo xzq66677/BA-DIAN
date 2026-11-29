@@ -1,0 +1,40 @@
+[
+  {
+    "name": "desktop-overview",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "diagnostics": {
+      "ready": true,
+      "bridges": 14,
+      "calls": 146,
+      "triangles": 11822,
+      "geometries": 145,
+      "materials": 168,
+      "textures": 1,
+      "frameMs": 45.7609989378348,
+      "frames": 23
+    },
+    "errors": []
+  },
+  {
+    "name": "mobile-overview",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "diagnostics": {
+      "ready": true,
+      "bridges": 14,
+      "calls": 146,
+      "triangles": 11822,
+      "geometries": 145,
+      "materials": 168,
+      "textures": 1,
+      "frameMs": 16.745990442169802,
+      "frames": 59
+    },
+    "errors": []
+  }
+]

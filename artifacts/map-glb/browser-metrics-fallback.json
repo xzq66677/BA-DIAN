@@ -110,33 +110,5 @@
       "bridges": 4
     },
     "errors": []
-  },
-  {
-    "name": "desktop-20-rooms",
-    "viewport": {
-      "width": 1440,
-      "height": 900
-    },
-    "query": "rooms=20&view=overview",
-    "metrics": {
-      "ready": true,
-      "asset": {
-        "state": "fallback",
-        "meshes": 0,
-        "triangles": 0,
-        "geometries": 0,
-        "materials": 0,
-        "textures": 0
-      },
-      "calls": 503,
-      "triangles": 48864,
-      "geometries": 503,
-      "textures": 2,
-      "materials": 367,
-      "frameMs": -40.59828000000001,
-      "rooms": 20,
-      "bridges": 20
-    },
-    "errors": []
   }
 ]

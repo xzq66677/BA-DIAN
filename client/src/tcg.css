@@ -77,6 +77,23 @@
 }
 .tcg-main > section, .tcg-main > aside { min-width: 0; }
 
+.map-conditions {
+  flex: 0 0 auto;
+  max-height: 32vh;
+  overflow: auto;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(216, 176, 74, 0.32);
+  background: var(--felt-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.map-conditions > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.map-conditions strong { color: var(--gold-2); }
+.map-conditions summary { cursor: pointer; }
+.map-conditions ul { columns: 2 200px; margin: 4px 0; padding-inline-start: 22px; }
+.map-forecast { margin-top: 3px; }
+
 /* ── 战场：卡桌垫 ───────────────────────────────── */
 .battlefield {
   position: relative;

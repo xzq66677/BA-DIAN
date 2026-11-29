@@ -2,16 +2,15 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TABLE, createRuinsMap, defaultPose, stableMembers, type RoomAnchor } from './layout.js';
+import { TABLE, defaultPose, stableMembers, type MapDefinition, type RoomAnchor } from './layout.js';
 import { CameraDirector, type Shot } from './camera-director.js';
-import { RUINS_COLORS, buildBridge, createRuinsEnvironment } from './ruins.js';
-import { createRuinsWeather } from './ruins-weather.js';
 import type { GameSnapshot, SnapPlayer } from '../../../shared/src/protocol.js';
 import type { DeferredEvent } from '../../../shared/src/types.js';
 import type { RuinsConditions } from '../../../shared/src/floating-ruins.js';
 import { GOLD, STATE_COLORS } from './palette.js';
-import { buildRoomView, releaseRoomObject, replaceRoomStatic, type RoomView } from './room-view.js';
-import { RUINS_MAP_BRIDGE_LENGTH, RuinsMapAssets, type RuinsMapPlacement } from './map-assets.js';
+import { releaseRoomObject, type RoomView } from './room-view.js';
+import type { BattleMapProvider, MapScenery, MapSceneState } from './map-provider.js';
+import { createRuinsMapProvider } from './ruins-map-provider.js';
 import { positionOverlay, type FloatingLabel } from './scene-overlay.js';
 import { cardMeta } from '../cards.js';
 import { slotMachineRoomLabel, slotMachineState } from '../battle/slot-machine-state.js';
@@ -46,7 +45,7 @@ export function setInsultGeneration(gen: string): void {
 // ── 对外数据契约（与 net.ts 的 GameSnapshot 字段对齐的最小子集） ──
 export type SnapPlayerLite = Pick<SnapPlayer,
   'id' | 'name' | 'charId' | 'charName' | 'hp' | 'maxHp' | 'room' | 'alive' | 'hidden' | 'invisible' | 'char' | 'effects'>;
-export type SnapLite = Pick<GameSnapshot, 'roomIds' | 'currentActor' | 'phase' | 'winner' | 'domainHolder' | 'ruins'> & {
+export type SnapLite = MapSceneState & Pick<GameSnapshot, 'currentActor' | 'phase' | 'winner' | 'domainHolder'> & {
   players: SnapPlayerLite[];
   deferred?: Pick<DeferredEvent, 'id' | 'kind' | 'room' | 'explodeRound'>[];
   submittedIds?: string[];
@@ -117,7 +116,6 @@ function canAct(e: Entity): boolean {
 
 interface Tween { owner?: Entity; el: number; dur: number; fn: (t: number) => void; done?: () => void; dead?: boolean }
 
-const BG = RUINS_COLORS.sky;
 const PLATFORM_H = TABLE.roomHeight;
 const ROOM_EFFECTS = { aoe: 0xff5478, blast: 0xff943c, hit: 0xff5159, heal: 0x70d7b0 };
 
@@ -143,12 +141,9 @@ export class BattleScene3D {
   private reduced = false;
   private lowEffects = false;
   private pixelRatio = 1;
+  private readonly scenery: MapScenery;
   private envTex?: THREE.Texture;
-  private readonly environment = createRuinsEnvironment();
-  private readonly weather = createRuinsWeather();
-  private readonly mapAssets = new RuinsMapAssets();
-  private mapBatch: THREE.Group | null = null;
-  private map = createRuinsMap([]);
+  private map: MapDefinition = { id: '', radius: TABLE.coreRadius, rooms: new Map() };
   private topologyKey = '';
   private contextTimer: number | undefined;
   private readonly floatLabels = new Map<HTMLDivElement, FloatingLabel>();
@@ -166,6 +161,7 @@ export class BattleScene3D {
   private finaleWinner: string | null = null;
   private roomPickMode = false;
   private blockedRoom = '';
+  private allowedRooms?: ReadonlySet<string>;
   private excludedRoom = '';
   private lastRender = 0;
   private camMoving = true;
@@ -203,7 +199,7 @@ export class BattleScene3D {
   private dragging = false;
   private raycaster = new THREE.Raycaster();
 
-  constructor(container: HTMLElement, hooks: SceneHooks) {
+  constructor(container: HTMLElement, hooks: SceneHooks, private readonly provider: BattleMapProvider = createRuinsMapProvider()) {
     this.container = container;
     this.hooks = hooks;
     // The renderer's own context provides capability and adapter information.
@@ -219,12 +215,12 @@ export class BattleScene3D {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
-    this.renderer.setClearColor(BG);
+    this.renderer.setClearColor(provider.sky);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     if (typeof this.renderer.getClearColor === 'function') {
-      const room = new RoomEnvironment();
-      this.envTex = pmrem.fromScene(room, 0.04).texture;
-      room.dispose();
+      const roomEnvironment = new RoomEnvironment();
+      this.envTex = pmrem.fromScene(roomEnvironment, 0.04).texture;
+      roomEnvironment.dispose();
       this.scene.environment = this.envTex;
       this.scene.environmentIntensity = 0.42;
     }
@@ -246,23 +242,14 @@ export class BattleScene3D {
     this.floats.className = 'b3-floats';
     container.appendChild(this.floats);
 
-    this.scene.background = new THREE.Color(BG);
-    this.scene.fog = new THREE.Fog(BG, 30, 76);
+    this.scene.background = new THREE.Color(provider.sky);
+    this.scene.fog = new THREE.Fog(provider.sky, 30, 76);
     this.camera = new THREE.PerspectiveCamera(48, 1.5, 0.1, 180);
 
-    this.environment.root.add(this.weather.root);
-    this.scene.add(this.environment.root);
-    this.container.dataset.mapAsset = 'loading';
-    void this.mapAssets.load().then(() => {
-      if (this.disposed) return;
-      this.applyMapAssets();
-      this.container.dataset.mapAsset = 'glb';
-      gllog.push('map-glb-ready', this.mapAssets.diagnostics());
-    }).catch((error: unknown) => {
-      if (this.disposed) return;
-      this.container.dataset.mapAsset = 'fallback';
-      gllog.push('map-glb-fallback', { error: error instanceof Error ? error.message : String(error) }, true);
-    });
+    this.scenery = provider.createScenery();
+    this.scene.add(this.scenery.root);
+    const mapState = provider.diagnostics?.().state;
+    if (mapState) this.container.dataset.mapAsset = mapState;
     this.bindEvents();
     this.resize();
     this.frameAt = performance.now();
@@ -289,12 +276,11 @@ export class BattleScene3D {
     this.hooks.onContextRestored?.();
   };
 
-  private updateTopology(roomIds: string[]): void {
-    const key = JSON.stringify([...new Set(roomIds)].sort());
+  private updateTopology(state: MapSceneState): void {
+    const key = JSON.stringify([state.mapId, [...new Set(state.roomIds)].sort(), state.mapTopology]);
     if (key === this.topologyKey) return;
     this.topologyKey = key;
-    this.map = createRuinsMap(roomIds);
-    const core = { x: 0, z: 0 };
+    this.map = this.provider.createLayout(state);
     const anchors = Array.from(this.map.rooms.values());
     for (const anchor of anchors) {
       const room = this.ensureRoom(anchor);
@@ -305,114 +291,27 @@ export class BattleScene3D {
       if (room.bridge) {
         releaseRoomObject(room.bridge);
       }
-      const radius = Math.hypot(anchor.center.x, anchor.center.z);
-      let destination = core;
-      let destinationRadius: number = TABLE.coreRadius;
-      if (radius > 12 && anchors.length > 10) {
-        const inner = anchors.filter(other => Math.hypot(other.center.x, other.center.z) < radius - 3);
-        const nearest = inner.sort((a, b) =>
-          Math.hypot(a.center.x - anchor.center.x, a.center.z - anchor.center.z) -
-          Math.hypot(b.center.x - anchor.center.x, b.center.z - anchor.center.z))[0];
-        if (nearest) {
-          destination = nearest.center;
-          destinationRadius = nearest.radius;
-          room.group.rotation.y = Math.atan2(destination.x - anchor.center.x, destination.z - anchor.center.z);
-        }
+      const connection = this.provider.createConnection?.(anchor, anchors);
+      room.bridge = connection?.group ?? null;
+      if (connection) {
+        room.group.rotation.y = connection.yaw ?? anchor.yaw;
+        this.scene.add(connection.group);
       }
-      room.bridge = this.createRoomBridge(anchor, destination, destinationRadius);
-      this.scene.add(room.bridge);
     }
     const fog = this.scene.fog as THREE.Fog;
     fog.near = Math.max(27, this.map.radius * 2.7);
     fog.far = fog.near + 42;
-    if (this.mapAssets.state === 'ready') this.applyMapAssets();
     this.resize();
-  }
-
-  private bridgePlacement(
-    anchor: RoomAnchor,
-    destination: { x: number; z: number },
-    destinationRadius: number,
-  ): { position: [number, number, number]; rotationY: number; scale: [number, number, number] } {
-    const origin = new THREE.Vector3(anchor.center.x, 0, anchor.center.z);
-    const target = new THREE.Vector3(destination.x, 0, destination.z);
-    const direction = target.clone().sub(origin).normalize();
-    const start = origin.addScaledVector(direction, anchor.radius - 0.14);
-    const end = target.addScaledVector(direction, -destinationRadius + 0.12);
-    const position = start.clone().lerp(end, 0.5);
-    return {
-      position: [position.x, position.y, position.z],
-      rotationY: Math.atan2(direction.x, direction.z),
-      scale: [1, 1, start.distanceTo(end) / RUINS_MAP_BRIDGE_LENGTH],
-    };
-  }
-
-  private createRoomBridge(anchor: RoomAnchor, destination: { x: number; z: number }, destinationRadius: number): THREE.Group {
-    if (this.mapAssets.state === 'ready') return new THREE.Group();
-    return buildBridge(anchor, destination, destinationRadius);
-  }
-
-  private applyMapAssets(): void {
-    const placements: RuinsMapPlacement[] = [
-      { module: 'background', position: [0, 0, 0] },
-      { module: 'core-static', position: [0, 0.46, 0] },
-    ];
-    const anchors = [...this.map.rooms.values()];
-    for (const anchor of anchors) {
-      const room = this.rooms.get(anchor.id);
-      if (!room) continue;
-      const radius = Math.hypot(anchor.center.x, anchor.center.z);
-      let destination = { x: 0, z: 0 };
-      let destinationRadius: number = TABLE.coreRadius;
-      if (radius > 12 && anchors.length > 10) {
-        const nearest = anchors
-          .filter(a => Math.hypot(a.center.x, a.center.z) < radius - 3)
-          .sort((a, b) => Math.hypot(a.center.x - anchor.center.x, a.center.z - anchor.center.z)
-            - Math.hypot(b.center.x - anchor.center.x, b.center.z - anchor.center.z))[0];
-        if (nearest) {
-          destination = nearest.center;
-          destinationRadius = nearest.radius;
-          room.group.rotation.y = Math.atan2(destination.x - anchor.center.x, destination.z - anchor.center.z);
-        }
-      }
-      placements.push({
-        module: this.mapAssets.roomModule(room.rid),
-        position: [anchor.center.x, 0, anchor.center.z],
-        rotationY: room.group.rotation.y,
-        roomId: room.rid,
-      });
-      placements.push({ module: 'bridge', ...this.bridgePlacement(anchor, destination, destinationRadius) });
-    }
-    const batch = this.mapAssets.createBatchedMap(placements);
-    if (!batch) return;
-    if (this.mapBatch) releaseRoomObject(this.mapBatch);
-    releaseRoomObject(this.environment.background);
-    this.environment.background = new THREE.Group();
-    this.environment.root.add(this.environment.background);
-    for (const child of [...this.environment.core.children]) {
-      if (child !== this.environment.relic) releaseRoomObject(child);
-    }
-    for (const anchor of anchors) {
-      const room = this.rooms.get(anchor.id);
-      if (!room) continue;
-      replaceRoomStatic(room, new THREE.Group());
-      if (room.bridge) releaseRoomObject(room.bridge);
-      room.bridge = new THREE.Group();
-      this.scene.add(room.bridge);
-    }
-    this.mapBatch = batch;
-    this.scene.add(batch);
   }
 
   private ensureRoom(anchor: RoomAnchor): RoomView {
     const existing = this.rooms.get(anchor.id);
     if (existing) return existing;
-    const staticRoot = this.mapAssets.state === 'ready' ? new THREE.Group() : undefined;
-    const room = buildRoomView(anchor, {
-      canPick: (rid) => this.roomPickMode && rid !== this.blockedRoom && rid !== this.excludedRoom,
+    const room = this.provider.createRoom(anchor, {
+      canPick: (rid) => this.canPickRoom(rid),
       pick: (rid) => this.hooks.onPickRoom(rid),
       hover: (rid) => { this.hoveredRoom = rid; },
-    }, staticRoot);
+    });
     this.scene.add(room.group);
     this.overlay.appendChild(room.label);
     this.rooms.set(room.rid, room);
@@ -554,14 +453,13 @@ export class BattleScene3D {
     this.lastSnapshot = snap;
     this.myIds = snap.myIds ?? [];
 
-    this.updateTopology(snap.roomIds);
+    this.updateTopology(snap);
     const mud = snap.ruins?.mud;
-    this.weather.sync(snap.ruins, mud ? this.map.rooms.get(mud.room) : undefined, this.map.radius);
-    const weather = snap.ruins?.weather ?? 'clear';
-    this.container.dataset.weather = weather;
+    const conditions = this.scenery.sync?.(snap, this.map);
+    this.container.dataset.weather = snap.ruins?.weather ?? 'clear';
     const fog = this.scene.fog as THREE.Fog;
-    fog.far = fog.near + (weather === 'mist' ? 31 : 42);
-    fog.color.setHex(weather === 'mist' ? 0x3a5369 : BG);
+    fog.far = fog.near + (conditions?.fogDistance ?? 42);
+    fog.color.setHex(conditions?.fogColor ?? this.provider.sky);
     for (const room of this.rooms.values()) this.reconcileSlots(room, snap.players);
     const players = new Map(snap.players.filter(p => this.map.rooms.has(p.room)).map(p => [p.id, p]));
     for (const [pid, e] of this.entities) if (!players.has(pid)) this.removeEntity(e);
@@ -637,7 +535,7 @@ export class BattleScene3D {
   }
 
   private paintRoom(room: RoomView): void {
-    const pickable = this.roomPickMode && this.blockedRoom !== room.rid && this.excludedRoom !== room.rid;
+    const pickable = this.canPickRoom(room.rid);
     const selected = pickable && this.selectedRoom === room.rid;
     const hovered = pickable && this.hoveredRoom === room.rid;
     const acting = room.label.classList.contains('is-acting');
@@ -1359,7 +1257,7 @@ export class BattleScene3D {
     );
     this.raycaster.setFromCamera(this.pickedPoint, this.camera);
     const candidates = this.roomPickMode
-      ? [...Array.from(this.rooms.values(), r => r.group), ...(this.mapBatch ? [this.mapBatch] : [])]
+      ? [...Array.from(this.rooms.values(), r => r.group), ...(this.scenery.pickRoots ?? [])]
       : Array.from(this.entities.values()).filter(e => e.alive && e.rig.root.visible).map(e => e.rig.root);
     const hits = this.raycaster.intersectObjects(candidates, true);
     let id: string | undefined;
@@ -1374,7 +1272,6 @@ export class BattleScene3D {
           while (object && !object.userData.room) object = object.parent ?? undefined;
           id = object?.userData.room;
         }
-        // The nearest surface blocks rooms behind the core or background.
         break;
       }
     } else {
@@ -1384,7 +1281,7 @@ export class BattleScene3D {
     }
     if (!id) return;
     if (this.roomPickMode) {
-      if (id !== this.blockedRoom && id !== this.excludedRoom) this.hooks.onPickRoom(id);
+      if (this.canPickRoom(id)) this.hooks.onPickRoom(id);
     } else this.hooks.onPickPlayer(id);
   }
 
@@ -1392,10 +1289,16 @@ export class BattleScene3D {
 
   setTargetable(pids: string[]): void { this.targetablePids = new Set(pids); }
 
-  setSelection(roomPickMode: boolean, room: string, player: string, blockedRoom = '', excludedRoom = ''): void {
+  private canPickRoom(room: string): boolean {
+    return this.roomPickMode && room !== this.blockedRoom && room !== this.excludedRoom
+      && (!this.allowedRooms || this.allowedRooms.has(room));
+  }
+
+  setSelection(roomPickMode: boolean, room: string, player: string, blockedRoom = '', excludedRoom = '', allowedRooms?: ReadonlySet<string>): void {
     this.roomPickMode = roomPickMode;
     this.blockedRoom = blockedRoom;
     this.excludedRoom = excludedRoom;
+    this.allowedRooms = allowedRooms;
     this.selectedRoom = room;
     this.selectedPlayer = player;
     for (const r of this.rooms.values()) this.paintRoom(r);
@@ -1408,7 +1311,6 @@ export class BattleScene3D {
     this.lowEffects = on;
     this.container.dataset.lowEffects = String(on);
     this.renderer.setPixelRatio(on ? 1 : this.pixelRatio);
-    this.environment.motes.visible = !on;
   }
 
   setAutomaticCamera(on: boolean): void { this.director.setAutomatic(on); }
@@ -1504,9 +1406,9 @@ export class BattleScene3D {
       entities: this.entities.size,
       rooms: this.rooms.size,
       bodiesHidden,
-      mapAsset: this.mapAssets.diagnostics(),
-      mapBatchGroups: this.mapBatch?.children.length ?? 0,
-      mapBatchInstances: this.mapBatch?.userData.instanceCount ?? 0,
+      mapAsset: this.provider.diagnostics?.(),
+      mapBatchGroups: this.scenery.diagnostics?.().groups ?? 0,
+      mapBatchInstances: this.scenery.diagnostics?.().instances ?? 0,
       calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
       geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
     };
@@ -1725,12 +1627,7 @@ export class BattleScene3D {
         (lava as THREE.Mesh).scale.y = 1 + Math.sin(this.elapsed * 3.2) * 0.25;
       }
     }
-    this.environment.motes.visible = !this.lowEffects && !this.reduced;
-    if (this.environment.motes.visible) {
-      this.environment.relic.rotation.y += dt * 0.52;
-      this.environment.relic.position.y = 1.56 + Math.sin(this.elapsed * 1.4) * 0.12;
-      this.environment.motes.rotation.y = this.elapsed * 0.023;
-    }
+    this.scenery.animate?.(dt, this.elapsed, !this.lowEffects && !this.reduced);
 
     this.updateCamera(dt);
     const busy = movingDecorations || this.tweens.length > 0 || this.fxList.length > 0 || this.dragging || this.camMoving
@@ -1738,7 +1635,7 @@ export class BattleScene3D {
     const minFrame = busy ? (this.lowEffects ? 0.027 : 0) : 0.05;
     if (this.elapsed - this.lastRender >= minFrame) {
       this.lastRender = this.elapsed;
-      this.weather.update(this.realElapsed, !this.lowEffects && !this.reduced);
+      this.scenery.beforeRender?.(this.realElapsed, !this.lowEffects && !this.reduced);
       this.updateOverlay();
       this.renderer.render(this.scene, this.camera);
     }
@@ -1794,9 +1691,8 @@ export class BattleScene3D {
     window.removeEventListener('resize', this.resize);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.resetPresentation(true);
-    releaseRoomObject(this.environment.root);
-    if (this.mapBatch) releaseRoomObject(this.mapBatch);
-    this.mapAssets.dispose();
+    releaseRoomObject(this.scenery.root);
+    this.scenery.dispose?.();
     for (const room of this.rooms.values()) {
       releaseRoomObject(room.group);
       if (room.bridge) releaseRoomObject(room.bridge);

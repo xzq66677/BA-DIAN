@@ -1,5 +1,5 @@
 import type { GameLike } from './chardef.js';
-import type { BattleMap } from './maps.js';
+import { mapMovementError, type BattleMap } from './maps.js';
 import {
   fmtNum, type ActionRequest, type ActionResult, type AttackDeclEventData,
   type HealEventData, type MoveEventData, type PlayerId,
@@ -52,7 +52,7 @@ function actMove(game: GameLike, pid: PlayerId, req: ActionRequest, map: BattleM
   const p = game.players[pid];
   const room = req.room;
   if (!room || !game.roomIds.includes(room)) return { ok: false, error: `非法目标房间：${room}` };
-  const movementError = map.movementError?.(p.room, room);
+  const movementError = mapMovementError(map, p.room, room);
   if (movementError) return { ok: false, error: movementError };
   const from = p.room;
   const wasInTower = game.isInTower(pid);
@@ -84,7 +84,7 @@ function prepareRoomAttack(game: GameLike, pid: PlayerId, room: string | undefin
   const p = game.getPlayer(pid);
   const from = p.room;
   if (from !== room) {
-    const movementError = map.movementError?.(from, room);
+    const movementError = mapMovementError(map, from, room);
     if (movementError) return movementError;
   }
   return {

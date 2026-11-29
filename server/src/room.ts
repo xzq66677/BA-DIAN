@@ -205,6 +205,7 @@ export class Room {
   start(seed?: number): { ok: boolean; error?: string } {
     if (this.state === 'playing') return { ok: false, error: '游戏已在进行中' };
     if (this.seats.length < 2) return { ok: false, error: '至少需要 2 名玩家' };
+    if (this.seats.length > MAX_ROOM_SEATS) return { ok: false, error: `房间最多 ${MAX_ROOM_SEATS} 人` };
     const players: GamePlayerConfig[] = this.seats.map((s) => ({
       id: s.playerId, name: s.name, charId: s.charId, type: s.type,
     }));
@@ -212,8 +213,8 @@ export class Room {
     this.gameNo++;
     const setup: MatchSetup = {
       seed: usedSeed, players, rules: this.config.rules ?? {},
-      mapId: this.config.map.id === 'floating-ruins' && this.config.map.mechanics.weather
-        ? 'floatingRuins' : 'classic',
+      mapId: this.config.map.id,
+      mapConfig: this.config.map,
       // 续接上一局的日志序号，保证同一房间内 seq 单调递增（否则第二局日志会被当成重复丢弃）
       logSeqOffset: this.logSeqCursor,
     };
@@ -637,10 +638,12 @@ export class Room {
     const reveal = g.revealInfo();
     const submitted = g.submittedIds.filter((pid) => g.players[pid]?.alive);
     const winner = g.winner ?? null;
+    const map = g.mapSnapshot();
     const sig = [
       g.roundNo, g.subRound, g.phase, g.currentActor() ?? '-', g.actIndex, winner ?? '-',
       submitted.length, reveal ? `${reveal.sub}/${reveal.outcome}` : '-',
       players.map((p) => `${p.id}:${p.hp}:${p.room}:${p.alive ? 1 : 0}:${p.hidden ? 1 : 0}:${p.invisible ? 1 : 0}`).join(','),
+      JSON.stringify(map),
     ].join('|');
     if (sig === this.lastFrameSig) return;
     this.lastFrameSig = sig;
@@ -656,6 +659,7 @@ export class Room {
       subRound: g.subRound,
       players,
       roomIds: [...g.roomIds],
+      ...map,
       reveal,
       currentActor: g.currentActor(),
       queue: [...g.queue],

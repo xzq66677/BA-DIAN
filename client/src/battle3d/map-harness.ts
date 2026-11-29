@@ -8,7 +8,7 @@ import { RUINS_MAP_BRIDGE_LENGTH, RuinsMapAssets, type RuinsMapPlacement } from 
 const host = document.getElementById('app')!;
 const info = document.getElementById('info')!;
 const params = new URLSearchParams(location.search);
-const roomCount = Math.max(1, Math.min(20, Number(params.get('rooms')) || 4));
+const roomCount = Math.max(1, Math.min(10, Number(params.get('rooms')) || 4));
 const view = params.get('view') ?? 'overview';
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -82,7 +82,7 @@ function rebuild(count: number): void {
   const anchors = [...map.rooms.values()];
   for (const anchor of anchors) {
     const staticRoot = assets.state === 'ready' ? new THREE.Group() : undefined;
-    const room = buildRoomView(anchor, { canPick: () => false, pick: () => {}, hover: () => {} }, staticRoot);
+    const room = buildRoomView(anchor, { canPick: () => false, pick: () => {}, hover: () => {} }, {}, staticRoot);
     scene.add(room.group);
     overlay.append(room.label);
     rooms.set(room.rid, room);

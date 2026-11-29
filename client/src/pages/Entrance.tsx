@@ -8,12 +8,14 @@
  *   2. 收到消息后用真实网络接口建/入房间，再交给 App 的 enterSession 进入真实对局。
  * 经典入口（?entrance=classic）与原型探索（?proto=A|B|C）均保留。
  *
- * 房间设置（昵称 / 本机人数 / AI 数量 / 天气）在宿主侧完成，与经典入口 Home 对齐：
+ * 房间设置（昵称 / 本机人数 / AI 数量 / 地图）在宿主侧完成，与经典入口 Home 对齐：
  * 昵称必填且会记住，避免所有游客都用默认名导致「所有人是同一个人」。
  */
 import { useEffect, useRef, useState } from 'react';
 import { net } from '../net.js';
 import { MAX_ROOM_SEATS } from '../../../shared/src/room-limits.js';
+import { roomMapConfig, type MapConfig } from '../../../shared/src/map-config.js';
+import { RoomMapSelect } from '../components/RoomMapSelect.js';
 import { defaultName, resolveName, buildLocalNames } from '../entrance-identity.js';
 import '../entrance.css';
 
@@ -32,6 +34,7 @@ interface BridgePayload {
   code?: string;
   charId?: string;
   weather?: boolean;
+  map?: MapConfig;
 }
 interface FlowState { sel?: string; phase?: string; }
 
@@ -42,7 +45,7 @@ const ENTRANCE_SRC = (() => {
 
 interface PendingRoom {
   mode: 'create' | 'join';
-  proceed: (weather: boolean) => void;
+  proceed: (map: MapConfig) => void;
 }
 interface RoomConfig {
   name: string;
@@ -58,6 +61,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [weather, setWeather] = useState(true);
+  const [mapId, setMapId] = useState<MapConfig['id']>('floating-ruins');
   const [pending, setPending] = useState<PendingRoom | null>(null);
 
   // 房间配置：与经典入口 Home 的 name / localCount / aiCount 对齐
@@ -101,10 +105,8 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
           } else {
             // 单设备多人：与经典入口一致，按本机人数生成「名字1/名字2/…」的本地身份
             const localNames = buildLocalNames(finalName, cfg.localCount);
-            raw = await net.createRoom(finalName, localNames, charId, {
-              id: 'floating-ruins',
-              mechanics: { weather: d.weather !== false },
-            });
+            raw = await net.createRoom(finalName, localNames, charId,
+              d.map ?? roomMapConfig('floating-ruins', d.weather !== false));
           }
           const r = raw as RoomResult;
           if (!r.ok || !r.code || !r.seats?.length) {
@@ -168,7 +170,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
       };
       confirm.onclick = function () {
         const button = this;
-        const proceed = (selectedWeather: boolean) => {
+        const proceed = (map: MapConfig) => {
           if (origConfirm) origConfirm.call(button);
           const st = flow.state();
           // 等转场动画播完再切到真实房间，避免观感割裂
@@ -179,7 +181,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
               mode,
               code,
               charId: st.sel || 'default',
-              weather: selectedWeather,
+              map,
             }, window.location.origin);
           }, 900);
         };
@@ -204,7 +206,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
     setError('');
     const next = pending.proceed;
     setPending(null);
-    next(weather);
+    next(roomMapConfig(mapId, weather));
   };
 
   return (
@@ -221,7 +223,6 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
       {pending && (
         <div className="entrance-settings-backdrop">
           <section className="entrance-settings" role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
-            <p className="entrance-settings-kicker">ROOM SETTINGS · 悬浮遗迹</p>
             <h2 id="room-settings-title">{pending.mode === 'create' ? '创建房间' : '加入房间'}</h2>
             <label className="entrance-field">
               <span>昵称（必填，本设备会记住）</span>
@@ -244,11 +245,14 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
                   </label>
                 </div>
                 <p className="entrance-cap-hint">共 {localCount + aiCount} / {MAX_ROOM_SEATS} 人（房间上限 {MAX_ROOM_SEATS} 人）</p>
-                <fieldset>
-                  <legend>天气与泥潭（悬浮遗迹）</legend>
-                  <label><input type="radio" name="entrance-weather" checked={weather} onChange={() => setWeather(true)} /> 开启</label>
-                  <label><input type="radio" name="entrance-weather" checked={!weather} onChange={() => setWeather(false)} /> 关闭</label>
-                </fieldset>
+                <RoomMapSelect value={mapId} onChange={setMapId} className="entrance-field" />
+                {mapId === 'floating-ruins' && (
+                  <fieldset>
+                    <legend>天气与泥潭（悬浮遗迹）</legend>
+                    <label><input type="radio" name="entrance-weather" checked={weather} onChange={() => setWeather(true)} /> 开启</label>
+                    <label><input type="radio" name="entrance-weather" checked={!weather} onChange={() => setWeather(false)} /> 关闭</label>
+                  </fieldset>
+                )}
               </>
             )}
             <div className="entrance-settings-actions">

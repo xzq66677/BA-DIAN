@@ -264,43 +264,5 @@
     },
     "medianFrameMs": 4.199999999999818,
     "errors": []
-  },
-  {
-    "name": "desktop-20-rooms",
-    "viewport": {
-      "width": 1440,
-      "height": 900
-    },
-    "query": "rooms=20&view=overview",
-    "metrics": {
-      "ready": true,
-      "asset": {
-        "state": "ready",
-        "meshes": 54,
-        "triangles": 36295,
-        "geometries": 54,
-        "materials": 7,
-        "textures": 0
-      },
-      "calls": 54,
-      "triangles": 140017,
-      "geometries": 54,
-      "textures": 16,
-      "materials": 52,
-      "frameMs": 5.209115105364517,
-      "rooms": 20,
-      "bridges": 20,
-      "batchedGroups": 7,
-      "batchedInstances": 217,
-      "viewport": {
-        "width": 1440,
-        "height": 900,
-        "dpr": 1
-      },
-      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "softwareRendered": false
-    },
-    "medianFrameMs": 4.100000000000136,
-    "errors": []
   }
 ]

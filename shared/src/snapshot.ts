@@ -3,7 +3,7 @@ import { PROTOCOL_VERSION, type GameSnapshot } from './protocol.js';
 import { publicStatusEffects } from './statuses.js';
 
 /** Public state for clients and the test arena. Pending throw values stay in the engine. */
-export function serializeSnapshot(game: Game, mapFields?: Pick<GameSnapshot, 'ruins'>): GameSnapshot {
+export function serializeSnapshot(game: Game): GameSnapshot {
   const currentActor = game.currentActor();
   const players = game.playerIds.map((pid) => {
     const p = game.players[pid];
@@ -29,7 +29,7 @@ export function serializeSnapshot(game: Game, mapFields?: Pick<GameSnapshot, 'ru
     phase: game.phase,
     players,
     roomIds: [...game.roomIds],
-    ...mapFields,
+    ...game.mapSnapshot(),
     submittedIds: game.submittedIds.filter((pid) => game.players[pid]?.alive),
     pendingCount: Object.keys(game.pendingThrows).length,
     qualified: [...game.qualified],

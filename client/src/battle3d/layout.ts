@@ -65,6 +65,35 @@ export function createRuinsMap(roomIds: readonly string[]): MapDefinition {
   return { id: 'floating-ruins', radius: extent + TABLE.roomRadius, rooms };
 }
 
+export function createTidalMap(roomIds: readonly string[]): MapDefinition {
+  const ids = [...new Set(roomIds)];
+  const spawns = Array.from({ length: 10 }, (_, index) => roomSlot(index, 10));
+  const rooms = new Map<string, RoomAnchor>();
+  const docks = ids.filter(id => id !== 'lighthouse');
+  const dockRadius = Math.max(7.2, (docks.length * (TABLE.roomRadius * 2 + 0.65)) / TAU);
+  ids.forEach((id) => {
+    const dockIndex = docks.indexOf(id);
+    const angle = dockIndex < 0 ? 0 : (dockIndex / Math.max(1, docks.length)) * TAU;
+    const radius = id === 'lighthouse' ? 0 : dockRadius;
+    const center = { x: Math.sin(angle) * radius, z: Math.cos(angle) * radius };
+    const distance = Math.hypot(center.x, center.z);
+    const offset = (amount: number): Vec2 => distance
+      ? { x: center.x * (1 - amount / distance), z: center.z * (1 - amount / distance) }
+      : { x: 0, z: TABLE.roomRadius };
+    rooms.set(id, {
+      id, center,
+      yaw: id === 'lighthouse' ? 0 : Math.atan2(-center.x, -center.z),
+      floor: TABLE.roomHeight + 0.1,
+      radius: id === 'lighthouse' ? TABLE.coreRadius : TABLE.roomRadius,
+      entrance: offset(TABLE.roomRadius - 0.08),
+      label: offset(TABLE.roomRadius - 0.34),
+      focus: center,
+      spawns,
+    });
+  });
+  return { id: 'tidal-clocktower', radius: dockRadius + TABLE.roomRadius, rooms };
+}
+
 /** Center first, then keep occupied slots fixed as neighbors arrive or leave. */
 export function roomSlot(index: number, capacity: number): Vec2 {
   if (index <= 0) return { x: 0, z: 0 };

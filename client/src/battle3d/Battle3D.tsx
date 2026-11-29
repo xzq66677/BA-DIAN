@@ -6,6 +6,7 @@ import { recordContextLost, markSessionDegraded, isSessionDegraded, clearSession
 import type { BattlePresentationApi } from '../battle/useBattlePresentation.js';
 import type { BattleEvent } from '../battle/events.js';
 import type { GameSnapshot } from '../net.js';
+import { loadMapProvider, type BattleMapProvider } from './map-provider.js';
 import './presentation-plugins.js';
 
 export { clearSessionDegraded };
@@ -44,6 +45,7 @@ export interface Battle3DProps {
   selectedRoom: string;
   blockedRoom?: string;
   excludedRoom?: string;
+  allowedRooms?: ReadonlySet<string>;
   selectedPlayer: string;
   reducedMotion: boolean;
   lowEffects: boolean;
@@ -55,12 +57,18 @@ export interface Battle3DProps {
 }
 
 export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed: boolean; resetView: () => void } {
-  const { active, game, gameNo, resync, myIds, playback, finaleReady, targetablePids, roomPickMode, selectedRoom, blockedRoom, excludedRoom,
+  const { active, game, gameNo, resync, myIds, playback, finaleReady, targetablePids, roomPickMode, selectedRoom, blockedRoom, excludedRoom, allowedRooms,
     selectedPlayer, reducedMotion, lowEffects, automaticCamera } = props;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<BattleScene3D | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sceneModule, setSceneModule] = useState<typeof import('./scene.js')>();
+  const [loadedScene, setLoadedScene] = useState<{
+    mapId: GameSnapshot['mapId'];
+    module: typeof import('./scene.js');
+    provider: BattleMapProvider;
+  }>();
+  const sceneBundle = loadedScene?.mapId === game.mapId ? loadedScene : undefined;
+  const sceneModule = sceneBundle?.module;
   const hooksRef = useRef(props);
   hooksRef.current = props;
   const authority = useRef<SnapLite | null>(null);
@@ -85,23 +93,27 @@ export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed:
   useEffect(() => {
     if (!active || failed || sceneModule) return;
     let cancelled = false;
-    void import('./scene.js').then(async module => {
+    const mapId = game.mapId;
+    const providerLoad = loadMapProvider(mapId);
+    if (!providerLoad) return;
+    void Promise.all([import('./scene.js'), providerLoad]).then(async ([module, provider]) => {
       await module.preloadCollaborationAssets(hooksRef.current.game.players.map(player => player.charId));
-      if (!cancelled) setSceneModule(module);
-    }, (error: unknown) => {
+      await provider.ready;
+      if (!cancelled) setLoadedScene({ mapId, module, provider });
+    }).catch((error: unknown) => {
       if (cancelled) return;
       gllog.push('scene-load-error', { error: String(error) }, true);
       setFailed(true);
     });
     return () => { cancelled = true; };
-  }, [active, failed, sceneModule]);
+  }, [active, failed, game.mapId, sceneModule]);
 
   useLayoutEffect(() => {
     const host = hostRef.current;
-    if (!host || failed || !active || !sceneModule) return;
-    let scene: BattleScene3D;
+    if (!host || failed || !active || !sceneBundle) return;
+    let battleScene: BattleScene3D;
     try {
-      scene = new sceneModule.BattleScene3D(host, {
+      battleScene = new sceneBundle.module.BattleScene3D(host, {
         onPickPlayer: (pid) => hooksRef.current.onPickPlayer(pid),
         onShowStatus: (pid) => hooksRef.current.onShowStatus(pid),
         onPickRoom: (rid) => hooksRef.current.onPickRoom(rid),
@@ -118,28 +130,28 @@ export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed:
             setFailed(true);
           }
         },
-      });
+      }, sceneBundle.provider);
     } catch (error) {
       gllog.push('scene-init-error', { error: String(error) }, true);
       setFailed(true);
       return;
     }
-    sceneRef.current = scene;
+    sceneRef.current = battleScene;
     const probe = window as unknown as { __b3scene?: BattleScene3D };
-    probe.__b3scene = scene;
+    probe.__b3scene = battleScene;
     gllog.setContext(() => ({ round: hooksRef.current.game.roundNo, phase: hooksRef.current.game.phase }));
     gllog.setStats(() => sceneRef.current?.debugStats() ?? null);
     gllog.push('scene-created', {}, false);
     const stop = playback.subscribe(signal => {
-      if ('event' in signal) present(scene, signal.event, false, signal.durationMs);
+      if ('event' in signal) present(battleScene, signal.event, false, signal.durationMs);
       else {
-        scene.resetPresentation();
-        present(scene, undefined, true);
+        battleScene.resetPresentation();
+        present(battleScene, undefined, true);
       }
     });
     return () => {
       stop();
-      scene.dispose();
+      battleScene.dispose();
       sceneRef.current = null;
       authority.current = null;
       shown.current = null;
@@ -148,7 +160,7 @@ export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed:
       gllog.setStats(() => null);
     };
     // The subscription and scene lifetime follow the renderer, not each snapshot.
-  }, [failed, active, playback, sceneModule]);
+  }, [failed, active, playback, sceneBundle]);
 
   const roster = [...new Set(game.players.map(player => player.charId))].sort().join(',');
   useEffect(() => {
@@ -173,8 +185,8 @@ export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed:
     const scene = sceneRef.current;
     if (!scene) return;
     scene.setTargetable(targetablePids);
-    scene.setSelection(roomPickMode, selectedRoom, selectedPlayer, blockedRoom, excludedRoom);
-  }, [active, sceneModule, targetablePids, roomPickMode, selectedRoom, selectedPlayer, blockedRoom, excludedRoom]);
+    scene.setSelection(roomPickMode, selectedRoom, selectedPlayer, blockedRoom, excludedRoom, allowedRooms);
+  }, [active, sceneBundle, targetablePids, roomPickMode, selectedRoom, selectedPlayer, blockedRoom, excludedRoom, allowedRooms]);
 
   useLayoutEffect(() => {
     const scene = sceneRef.current;
@@ -191,6 +203,10 @@ export function Battle3D(props: Battle3DProps): { view: React.ReactNode; failed:
     authority.current = {
       players: game.players,
       roomIds: game.roomIds,
+      mapId: game.mapId,
+      mapRevision: game.mapRevision,
+      mapTopology: game.mapTopology,
+      mapState: game.mapState,
       currentActor: game.currentActor,
       phase: game.phase,
       winner: game.winner,

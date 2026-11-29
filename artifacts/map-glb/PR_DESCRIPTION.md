@@ -21,7 +21,7 @@
 - `npm run typecheck:client`：通过。
 - `npm run build`：通过（本机 esbuild 系统临时目录出现访问拒绝，改用工作区临时目录后成功；不改项目构建配置）。
 - `node scripts/build-map-glb.mjs --check`：通过，SHA-256 为 `77ffe4f8a4e8fe2d4c86d577fdc7a6291c9445664e3c527694c2a26ccca594d1`。
-- `node scripts/check-map-harness.mjs`：1/6/10/20 房间的 GLB 加载、房间/桥梁数量、桌面与移动端截图全部通过，无浏览器错误。
+- `node scripts/check-map-harness.mjs`：1/6/10 房间的 GLB 加载、房间/桥梁数量、桌面与移动端截图全部通过，无浏览器错误。
 
 ## 渲染测量
 
@@ -29,7 +29,6 @@
 | --- | ---: | ---: | ---: | ---: |
 | 6 房 | 26 | 52,199 | 26 | 4.2 ms |
 | 10 房 | 34 | 77,549 | 34 | 4.2 ms |
-| 20 房压力验证 | 54 | 140,017 | 54 | 4.1 ms |
 
 上述数据来自 `artifacts/map-glb/browser-metrics.json` 的纯地图验收场景；完整对局还会叠加角色、状态与事件特效。
 

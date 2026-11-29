@@ -21,7 +21,9 @@ import {
 import { PROTOCOL_VERSION, type GameSnapshot } from './protocol.js';
 import { RNG, randomThrow } from './rng.js';
 import type { RuinsConditions } from './floating-ruins.js';
-import { MAPS, type BattleMap, type MapId } from './maps.js';
+import type { MapConfig } from './map-config.js';
+import type { MapSnapshotFields } from './map-state.js';
+import { createBattleMap, mapMovementError, type BattleMap, type MapId } from './maps.js';
 import { BASE_ACTIONS } from './base-actions.js';
 import { resolveDamage } from './damage.js';
 import { mentalKill } from './mental.js';
@@ -56,6 +58,7 @@ export interface GameConfig {
   /** 角色注册表（id → CharDef） */
   chars: Record<string, CharDef>;
   mapId?: MapId;
+  mapConfig?: MapConfig;
   floatingRuins?: boolean;
   /**
    * 日志序号起点（默认 0，即本局日志 seq 从 1 开始）。
@@ -170,7 +173,7 @@ export class Game implements GameLike {
     this.seed = config.seed ?? (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
     this.rng = new RNG(this.seed);
     const mapId = config.mapId ?? (config.floatingRuins ? 'floatingRuins' : 'classic');
-    this.map = MAPS[mapId](this.seed, config.players.length);
+    this.map = createBattleMap(this.seed, config.players.length, mapId, config.mapConfig);
     this.roomIds = [...this.map.layout.rooms];
     // 日志序号可续接上一局（同房间多局时保证单调递增，见 GameConfig.logSeqOffset）
     this.logSeq = config.logSeqOffset ?? 0;
@@ -208,6 +211,7 @@ export class Game implements GameLike {
       this.log('info', `${p.name}（${this.charName(pid)}）初始位置 ${p.originRoom}，血量 ${fmtNum(p.maxHp)}`);
     }
     this.log('phase', `—— 第 ${this.roundNo} 回合 · 隐藏出拳 ——`, undefined, true);
+    this.advanceMap();
   }
 
   // ─── 基础查询 ────────────────────────────────────────────────
@@ -270,6 +274,7 @@ export class Game implements GameLike {
         if (follower) pending.push(follower);
       }
     }
+    if (moves.length) this.map.syncPlayers?.(this);
     return moves;
   }
 
@@ -525,6 +530,7 @@ export class Game implements GameLike {
     for (const type of keys) {
       const reason = this.actionRestriction(pid, { type })
         ?? BASE_ACTIONS.get(type)?.unavailableReason?.(this, pid)
+        ?? this.map.actions?.get(type)?.unavailableReason(this.players[pid])
         ?? this.skillUnavailableReason(pid, byName.get(type));
       if (reason) reasons.push([type, reason]);
     }
@@ -1471,7 +1477,8 @@ export class Game implements GameLike {
   // ─── 伤害管线 ────────────────────────────────────────────────
 
   applyDamage(req: DamageRequest): AppliedDamage {
-    return resolveDamage(this, this.stats, req);
+    const modify = this.map.damageModifier?.bind(this.map, this);
+    return resolveDamage(this, this.stats, req, modify);
   }
 
   /**
@@ -1515,6 +1522,7 @@ export class Game implements GameLike {
     p.hidden = false;
     p.invisible = false;
     p.hp = 0;
+    this.map.syncPlayers?.(this);
     // 死亡清理：行动封印与通用状态随持有者退场全部移除
     clearActionLocks(this, pid);
     clearPlayerStatuses(this, pid);
@@ -1748,7 +1756,11 @@ export class Game implements GameLike {
         }
       }
     }
-    this.settlingDeferred = false;
+    try {
+      this.map.settleRoundEnd?.(this);
+    } finally {
+      this.settlingDeferred = false;
+    }
 
     // 持续状态结算（燃烧等）：所有回合都结算，包含平局回合与延迟事件之后
     this.tickStatuses();
@@ -1803,7 +1815,11 @@ export class Game implements GameLike {
     // 这里**不清除**；只有被其他领域覆盖或持有者淘汰时才失效。
     this.phase = 'rps1';
     this.log('phase', `—— 第 ${this.roundNo} 回合 · 隐藏出拳 ——`, undefined, true);
-    for (const note of this.map.advance?.(this.roundNo) ?? []) {
+    this.advanceMap();
+  }
+
+  private advanceMap(): void {
+    for (const note of this.map.advance?.(this) ?? []) {
       this.log('info', note, undefined, true);
     }
   }
@@ -1883,10 +1899,36 @@ export class Game implements GameLike {
   }
 
   isMoveBlocked(pid: PlayerId, room: RoomId): boolean {
-    return !!this.map.movementError?.(this.players[pid].room, room);
+    return !this.players[pid] || !this.roomIds.includes(room)
+      || !!mapMovementError(this.map, this.players[pid].room, room);
+  }
+
+  mapActionViews(pid: PlayerId): ExtraActionView[] {
+    const actor = this.players[pid];
+    if (!actor?.alive || !this.map.actions) return [];
+    return [...this.map.actions].flatMap(([key, action]) =>
+      action.unavailableReason(actor) ? [] : [{ key, label: action.label, desc: action.desc, typeLabel: '地图' }]);
+  }
+
+  mapActionCandidates(pid: PlayerId): ActionRequest[] {
+    const actor = this.players[pid];
+    if (!actor?.alive) return [];
+    return (this.map.actionCandidates?.(this, actor) ?? [])
+      .filter(request => !this.actionRestriction(pid, request));
+  }
+
+  mapSnapshot(): MapSnapshotFields {
+    const actor = this.currentActor();
+    const legalMoves = actor && this.map.legalMoves?.(this.players[actor].room);
+    return {
+      mapId: this.map.id, mapRevision: 1,
+      ...this.map.snapshot?.(),
+      ...(this.map.actions ? { mapActions: actor ? this.mapActionViews(actor) : [] } : {}),
+      ...(legalMoves ? { legalMoves: [...legalMoves] } : {}),
+    };
   }
 
   snapshot(): GameSnapshot {
-    return serializeSnapshot(this, this.map.snapshot?.());
+    return serializeSnapshot(this);
   }
 }

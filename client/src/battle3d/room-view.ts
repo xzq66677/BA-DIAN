@@ -26,34 +26,122 @@ export interface RoomView {
   bombMarker: THREE.Group | null;
 }
 
-interface RoomLabelControls {
+export interface RoomViewOptions {
+  foundation?: 'rock' | 'quay';
+  showTotem?: boolean;
+}
+
+export interface RoomLabelControls {
   canPick(rid: string): boolean;
   pick(rid: string): void;
   hover(rid: string): void;
 }
 
-export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls, staticRoot?: THREE.Group): RoomView {
+export function buildRoomView(
+  anchor: RoomAnchor,
+  controls: RoomLabelControls,
+  options: RoomViewOptions = {},
+  staticRoot?: THREE.Group,
+): RoomView {
   const rid = anchor.id;
   const vis = roomVisual(rid);
   const group = new THREE.Group();
+  const quay = options.foundation === 'quay';
+  const roomStatic = staticRoot ?? new THREE.Group();
   group.userData.room = rid;
   const { center: pos0, yaw } = anchor;
   group.position.set(pos0.x, 0, pos0.z);
   group.rotation.y = yaw;
-  const roomStatic = staticRoot ?? buildProceduralRoom(anchor, vis.totem, vis.prop);
-  group.add(roomStatic);
-
-  const edgeMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.26, depthWrite: false });
-  const edgeCurve = new THREE.CatmullRomCurve3(roomOutline(rid).map(point => new THREE.Vector3(point.x * 0.975, 0, point.z * 0.975)), true);
-  const edgeGlow = new THREE.Mesh(new THREE.TubeGeometry(edgeCurve, 64, 0.016, 4, true), edgeMat);
-  edgeGlow.position.y = PLATFORM_H + 0.1;
-  group.add(edgeGlow);
-
-  // 状态灯塔（远处可读的事件/状态指示）
   const beaconMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.9 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), beaconMat);
   beacon.position.set(-TABLE.roomRadius * 0.8, PLATFORM_H + 0.80, -TABLE.roomRadius * 0.55);
-  group.add(beacon);
+  if (quay) {
+    const footing = new THREE.Mesh(
+      new THREE.CylinderGeometry(anchor.radius * 0.9, anchor.radius * 0.98, 1.8, 32),
+      new THREE.MeshStandardMaterial({ color: 0x40565b, roughness: 0.94 }),
+    );
+    footing.name = 'room-quay-footing';
+    footing.position.y = 0.18;
+    roomStatic.add(footing);
+  } else if (!staticRoot) {
+    roomStatic.add(buildProceduralRoom(anchor, vis.totem, vis.prop));
+  }
+
+  if (quay) {
+    const baseMat = new THREE.MeshStandardMaterial({ color: RUINS_COLORS.ashlar, roughness: 0.9 });
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(TABLE.roomRadius, TABLE.roomRadius * 1.02, PLATFORM_H, 48),
+      baseMat,
+    );
+    base.name = 'room-base';
+    base.position.y = PLATFORM_H / 2;
+    base.userData = { room: rid };
+    roomStatic.add(base);
+
+    const topMat = new THREE.MeshStandardMaterial({ color: 0x666a75, roughness: 0.9 });
+    topMat.color.lerp(new THREE.Color(vis.base), 0.44);
+    const top = new THREE.Mesh(
+      new THREE.CylinderGeometry(TABLE.roomRadius * 0.94, TABLE.roomRadius * 0.94, 0.14, 48),
+      topMat,
+    );
+    top.name = 'room-top';
+    top.position.y = PLATFORM_H + 0.02;
+    roomStatic.add(top);
+
+    const inlay = new THREE.Mesh(
+      new THREE.TorusGeometry(anchor.radius * 0.64, 0.018, 3, 48),
+      new THREE.MeshBasicMaterial({ color: RUINS_COLORS.bronze, transparent: true, opacity: 0.45 }),
+    );
+    inlay.rotation.x = -Math.PI / 2;
+    inlay.position.y = anchor.floor + 0.006;
+    roomStatic.add(inlay);
+
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0x3a4149, roughness: 0.85, flatShading: true });
+    const step1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.62), stepMat);
+    step1.position.set(0, 0.83, TABLE.roomRadius * 0.9);
+    const step2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.62), stepMat);
+    step2.position.set(0, 0.60, TABLE.roomRadius * 0.9 + 0.35);
+    roomStatic.add(step1, step2);
+
+    const postGeo = new THREE.CylinderGeometry(0.095, 0.145, 0.55, 5);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x596373, roughness: 0.83 });
+    const posts = new THREE.InstancedMesh(postGeo, postMat, 6);
+    const caps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 0.115, 5),
+      new THREE.MeshStandardMaterial({ color: RUINS_COLORS.bronze, roughness: 0.57, metalness: 0.28 }), 6);
+    const matrix = new THREE.Matrix4();
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      const x = Math.cos(angle) * anchor.radius * 0.91;
+      const z = Math.sin(angle) * anchor.radius * 0.91;
+      posts.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.21, z));
+      caps.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.51, z));
+    }
+    roomStatic.add(posts, caps);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.73, 6), postMat);
+    pole.position.set(-TABLE.roomRadius * 0.8, PLATFORM_H + 0.41, -TABLE.roomRadius * 0.55);
+    roomStatic.add(pole);
+
+    if (options.showTotem !== false) {
+      const totem = buildTotem(vis.totem, vis.prop);
+      totem.position.set(0, anchor.floor, -TABLE.roomRadius * 0.68);
+      totem.scale.setScalar(0.61);
+      roomStatic.add(totem);
+    }
+  }
+
+  const edgeMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: quay ? 0.4 : 0.26, depthWrite: false });
+  let edgeGlow: THREE.Mesh;
+  if (quay) {
+    edgeGlow = new THREE.Mesh(new THREE.TorusGeometry(TABLE.roomRadius * 0.97, 0.035, 6, 64), edgeMat);
+    edgeGlow.rotation.x = Math.PI / 2;
+  } else {
+    const edgeCurve = new THREE.CatmullRomCurve3(roomOutline(rid).map(point => new THREE.Vector3(point.x * 0.975, 0, point.z * 0.975)), true);
+    edgeGlow = new THREE.Mesh(new THREE.TubeGeometry(edgeCurve, 64, 0.016, 4, true), edgeMat);
+  }
+  edgeGlow.position.y = PLATFORM_H + 0.1;
+  group.add(beacon, edgeGlow);
+  group.add(roomStatic);
 
   const label = document.createElement('div');
   label.className = 'b3-roomlabel';

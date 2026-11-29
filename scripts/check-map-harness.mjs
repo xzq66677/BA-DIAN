@@ -61,7 +61,6 @@ try {
   await capture('mobile-overview', { width: 390, height: 844 }, 'rooms=6&view=overview', true);
   await capture('desktop-10-rooms', { width: 1440, height: 900 }, 'rooms=10&view=overview');
   await capture('mobile-10-rooms', { width: 390, height: 844 }, 'rooms=10&view=overview', true);
-  await capture('desktop-20-rooms', { width: 1440, height: 900 }, 'rooms=20&view=overview');
   await writeFile(resolve(outDir, 'browser-metrics.json'), `${JSON.stringify(results, null, 2)}\n`);
   console.log(JSON.stringify(results, null, 2));
 } finally {

@@ -5,7 +5,12 @@ import {
 } from './types.js';
 
 /** Resolve damage inside the current action, or queue a judge before settling it. */
-export function resolveDamage(game: GameLike, stats: Record<PlayerId, PlayerStats>, req: DamageRequest): AppliedDamage {
+export function resolveDamage(
+  game: GameLike,
+  stats: Record<PlayerId, PlayerStats>,
+  req: DamageRequest,
+  damageModifier?: (request: Readonly<DamageRequest>) => number,
+): AppliedDamage {
   const applied: AppliedDamage = {
     target: req.target, finalTarget: req.target, amount: req.amount,
     lethal: false, missed: false, reflected: false, transferred: false,
@@ -91,7 +96,7 @@ export function resolveDamage(game: GameLike, stats: Record<PlayerId, PlayerStat
   // 4. 结算
   const before = tp.hp;
   // 秒杀（instakill）：结算时按目标当前血量，避免判定挂起期间回血抵消（精神攻击）
-  const amount = req.instakill ? tp.hp : req.amount;
+  const amount = req.instakill ? tp.hp : (damageModifier?.(req) ?? req.amount);
   applied.amount = amount;
   tp.hp = Math.max(0, Math.round((tp.hp - amount) * 10000) / 10000);
   const dmgData: DamageEventData = {

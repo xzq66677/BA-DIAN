@@ -1,0 +1,22 @@
+{
+  "stats": {
+    "fx": 0,
+    "slotDrops": 0,
+    "tweens": 0,
+    "walks": 0,
+    "entities": 3,
+    "rooms": 3,
+    "bodiesHidden": 0,
+    "calls": 89,
+    "triangles": 145406,
+    "geometries": 88,
+    "textures": 73
+  },
+  "calls": 89,
+  "triangles": 145406,
+  "memory": {
+    "geometries": 88,
+    "textures": 73
+  },
+  "glbLoaded": true
+}

@@ -6,7 +6,7 @@ describe('悬浮遗迹人数房间布局', () => {
   it('每名玩家独占一个 R1 至 RN 房间', () => {
     expect(MAX_ROOM_SEATS).toBe(10);
     for (let count = 1; count <= MAX_ROOM_SEATS; count += 1) {
-      const { layout } = MAPS.floatingRuins(1, count);
+      const { layout } = MAPS['floating-ruins'](1, count);
       const rooms = Array.from({ length: count }, (_, index) => `R${index + 1}`);
       expect(layout.rooms).toEqual(rooms);
       expect(layout.spawn).toEqual(rooms);
