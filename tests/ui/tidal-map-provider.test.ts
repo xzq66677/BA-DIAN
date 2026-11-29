@@ -186,4 +186,22 @@ describe('雾港潮汐钟楼 3D Provider', () => {
     expect(scenery.root.getObjectByName('tidal-bridges')!.children).toHaveLength(14);
     releaseRoomObject(scenery.root);
   });
+
+  it('灯塔光束圆锥顶点位于塔顶灯位，锥底向外扩散', () => {
+    const state = tidalState();
+    const layout = tidalMapProvider.createLayout(state);
+    const scenery = tidalMapProvider.createScenery();
+    const beacon = scenery.root.getObjectByName('tidal-beacon') as THREE.Group;
+    const beam = beacon.children[0] as THREE.Mesh<THREE.ConeGeometry>;
+    expect(beam.geometry.type).toBe('ConeGeometry');
+    // 圆锥几何：顶点在本地 +Y·h/2、底面圆心在 -Y·h/2；经旋转平移后
+    // 顶点应落在 pivot 原点（塔顶 y=5.9 灯位），底面圆心在 +X 方向 h 距离处
+    const height = beam.geometry.parameters.height;
+    const apex = new THREE.Vector3(0, height / 2, 0).applyEuler(beam.rotation).add(beam.position);
+    const base = new THREE.Vector3(0, -height / 2, 0).applyEuler(beam.rotation).add(beam.position);
+    expect(apex.lengthSq()).toBeCloseTo(0, 5); // 顶点 = 塔顶
+    expect(base.x).toBeGreaterThan(height - 1e-9); // 锥底向外扩散
+    expect(apex.y).toBeCloseTo(0, 5);
+    releaseRoomObject(scenery.root);
+  });
 });

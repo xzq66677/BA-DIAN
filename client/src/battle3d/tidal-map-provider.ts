@@ -484,7 +484,9 @@ function createTidalScenery(): MapScenery {
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     }),
   );
-  beam.rotation.z = -Math.PI / 2;
+  // 圆锥几何顶点在本地 +Y·h/2：绕 Z 正转 90° 后顶点指向 -X，配合 position.x = h/2
+  // 让锥尖（顶点）恰好落在 pivot 原点（塔顶灯位），锥底向外扩散——旋转 pivot 即扫光
+  beam.rotation.z = Math.PI / 2;
   beam.position.x = 6.5;
   beamPivot.add(beam);
   root.add(beamPivot);
