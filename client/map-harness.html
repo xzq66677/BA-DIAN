@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>悬浮遗迹 · GLB 地图验收</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0f1724; }
+      #app { position: relative; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #info { position: fixed; left: 12px; top: 12px; z-index: 2; padding: 8px 10px; color: #dce7f2; background: #101a29cc; border: 1px solid #cda26a55; border-radius: 8px; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <main id="app"><pre id="info">地图资源加载中…</pre></main>
+    <script type="module" src="/src/battle3d/map-harness.ts"></script>
+  </body>
+</html>

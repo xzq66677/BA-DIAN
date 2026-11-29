@@ -1,0 +1,57 @@
+[
+  {
+    "index": 0,
+    "calls": 26,
+    "triangles": 52199,
+    "geometries": 26,
+    "textures": 16,
+    "materials": 24,
+    "rooms": 6,
+    "bridges": 6,
+    "batchedInstances": 74
+  },
+  {
+    "index": 1,
+    "calls": 26,
+    "triangles": 52199,
+    "geometries": 26,
+    "textures": 16,
+    "materials": 24,
+    "rooms": 6,
+    "bridges": 6,
+    "batchedInstances": 74
+  },
+  {
+    "index": 2,
+    "calls": 26,
+    "triangles": 52199,
+    "geometries": 26,
+    "textures": 16,
+    "materials": 24,
+    "rooms": 6,
+    "bridges": 6,
+    "batchedInstances": 74
+  },
+  {
+    "index": 3,
+    "calls": 26,
+    "triangles": 52199,
+    "geometries": 26,
+    "textures": 16,
+    "materials": 24,
+    "rooms": 6,
+    "bridges": 6,
+    "batchedInstances": 74
+  },
+  {
+    "index": 4,
+    "calls": 26,
+    "triangles": 52199,
+    "geometries": 26,
+    "textures": 16,
+    "materials": 24,
+    "rooms": 6,
+    "bridges": 6,
+    "batchedInstances": 74
+  }
+]

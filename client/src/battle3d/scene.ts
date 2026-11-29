@@ -1,6 +1,7 @@
 /** Three.js arena, DOM overlays and character presentation. Rules live in the engine. */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TABLE, createRuinsMap, defaultPose, stableMembers, type RoomAnchor } from './layout.js';
 import { CameraDirector, type Shot } from './camera-director.js';
 import { RUINS_COLORS, buildBridge, createRuinsEnvironment } from './ruins.js';
@@ -9,7 +10,8 @@ import type { GameSnapshot, SnapPlayer } from '../../../shared/src/protocol.js';
 import type { DeferredEvent } from '../../../shared/src/types.js';
 import type { RuinsConditions } from '../../../shared/src/floating-ruins.js';
 import { GOLD, STATE_COLORS } from './palette.js';
-import { buildRoomView, releaseRoomObject, type RoomView } from './room-view.js';
+import { buildRoomView, releaseRoomObject, replaceRoomStatic, type RoomView } from './room-view.js';
+import { RUINS_MAP_BRIDGE_LENGTH, RuinsMapAssets, type RuinsMapPlacement } from './map-assets.js';
 import { positionOverlay, type FloatingLabel } from './scene-overlay.js';
 import { cardMeta } from '../cards.js';
 import { slotMachineRoomLabel, slotMachineState } from '../battle/slot-machine-state.js';
@@ -141,8 +143,11 @@ export class BattleScene3D {
   private reduced = false;
   private lowEffects = false;
   private pixelRatio = 1;
+  private envTex?: THREE.Texture;
   private readonly environment = createRuinsEnvironment();
   private readonly weather = createRuinsWeather();
+  private readonly mapAssets = new RuinsMapAssets();
+  private mapBatch: THREE.Group | null = null;
   private map = createRuinsMap([]);
   private topologyKey = '';
   private contextTimer: number | undefined;
@@ -213,8 +218,17 @@ export class BattleScene3D {
     this.pixelRatio = software ? 1 : Math.min(window.devicePixelRatio || 1, 1.55);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.1;
     this.renderer.setClearColor(BG);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (typeof this.renderer.getClearColor === 'function') {
+      const room = new RoomEnvironment();
+      this.envTex = pmrem.fromScene(room, 0.04).texture;
+      room.dispose();
+      this.scene.environment = this.envTex;
+      this.scene.environmentIntensity = 0.42;
+    }
+    pmrem.dispose();
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.className = 'b3-canvas';
     gllog.push('scene-init', {
@@ -238,6 +252,17 @@ export class BattleScene3D {
 
     this.environment.root.add(this.weather.root);
     this.scene.add(this.environment.root);
+    this.container.dataset.mapAsset = 'loading';
+    void this.mapAssets.load().then(() => {
+      if (this.disposed) return;
+      this.applyMapAssets();
+      this.container.dataset.mapAsset = 'glb';
+      gllog.push('map-glb-ready', this.mapAssets.diagnostics());
+    }).catch((error: unknown) => {
+      if (this.disposed) return;
+      this.container.dataset.mapAsset = 'fallback';
+      gllog.push('map-glb-fallback', { error: error instanceof Error ? error.message : String(error) }, true);
+    });
     this.bindEvents();
     this.resize();
     this.frameAt = performance.now();
@@ -294,23 +319,100 @@ export class BattleScene3D {
           room.group.rotation.y = Math.atan2(destination.x - anchor.center.x, destination.z - anchor.center.z);
         }
       }
-      room.bridge = buildBridge(anchor, destination, destinationRadius);
+      room.bridge = this.createRoomBridge(anchor, destination, destinationRadius);
       this.scene.add(room.bridge);
     }
     const fog = this.scene.fog as THREE.Fog;
     fog.near = Math.max(27, this.map.radius * 2.7);
     fog.far = fog.near + 42;
+    if (this.mapAssets.state === 'ready') this.applyMapAssets();
     this.resize();
+  }
+
+  private bridgePlacement(
+    anchor: RoomAnchor,
+    destination: { x: number; z: number },
+    destinationRadius: number,
+  ): { position: [number, number, number]; rotationY: number; scale: [number, number, number] } {
+    const origin = new THREE.Vector3(anchor.center.x, 0, anchor.center.z);
+    const target = new THREE.Vector3(destination.x, 0, destination.z);
+    const direction = target.clone().sub(origin).normalize();
+    const start = origin.addScaledVector(direction, anchor.radius - 0.14);
+    const end = target.addScaledVector(direction, -destinationRadius + 0.12);
+    const position = start.clone().lerp(end, 0.5);
+    return {
+      position: [position.x, position.y, position.z],
+      rotationY: Math.atan2(direction.x, direction.z),
+      scale: [1, 1, start.distanceTo(end) / RUINS_MAP_BRIDGE_LENGTH],
+    };
+  }
+
+  private createRoomBridge(anchor: RoomAnchor, destination: { x: number; z: number }, destinationRadius: number): THREE.Group {
+    if (this.mapAssets.state === 'ready') return new THREE.Group();
+    return buildBridge(anchor, destination, destinationRadius);
+  }
+
+  private applyMapAssets(): void {
+    const placements: RuinsMapPlacement[] = [
+      { module: 'background', position: [0, 0, 0] },
+      { module: 'core-static', position: [0, 0.46, 0] },
+    ];
+    const anchors = [...this.map.rooms.values()];
+    for (const anchor of anchors) {
+      const room = this.rooms.get(anchor.id);
+      if (!room) continue;
+      const radius = Math.hypot(anchor.center.x, anchor.center.z);
+      let destination = { x: 0, z: 0 };
+      let destinationRadius: number = TABLE.coreRadius;
+      if (radius > 12 && anchors.length > 10) {
+        const nearest = anchors
+          .filter(a => Math.hypot(a.center.x, a.center.z) < radius - 3)
+          .sort((a, b) => Math.hypot(a.center.x - anchor.center.x, a.center.z - anchor.center.z)
+            - Math.hypot(b.center.x - anchor.center.x, b.center.z - anchor.center.z))[0];
+        if (nearest) {
+          destination = nearest.center;
+          destinationRadius = nearest.radius;
+          room.group.rotation.y = Math.atan2(destination.x - anchor.center.x, destination.z - anchor.center.z);
+        }
+      }
+      placements.push({
+        module: this.mapAssets.roomModule(room.rid),
+        position: [anchor.center.x, 0, anchor.center.z],
+        rotationY: room.group.rotation.y,
+        roomId: room.rid,
+      });
+      placements.push({ module: 'bridge', ...this.bridgePlacement(anchor, destination, destinationRadius) });
+    }
+    const batch = this.mapAssets.createBatchedMap(placements);
+    if (!batch) return;
+    if (this.mapBatch) releaseRoomObject(this.mapBatch);
+    releaseRoomObject(this.environment.background);
+    this.environment.background = new THREE.Group();
+    this.environment.root.add(this.environment.background);
+    for (const child of [...this.environment.core.children]) {
+      if (child !== this.environment.relic) releaseRoomObject(child);
+    }
+    for (const anchor of anchors) {
+      const room = this.rooms.get(anchor.id);
+      if (!room) continue;
+      replaceRoomStatic(room, new THREE.Group());
+      if (room.bridge) releaseRoomObject(room.bridge);
+      room.bridge = new THREE.Group();
+      this.scene.add(room.bridge);
+    }
+    this.mapBatch = batch;
+    this.scene.add(batch);
   }
 
   private ensureRoom(anchor: RoomAnchor): RoomView {
     const existing = this.rooms.get(anchor.id);
     if (existing) return existing;
+    const staticRoot = this.mapAssets.state === 'ready' ? new THREE.Group() : undefined;
     const room = buildRoomView(anchor, {
       canPick: (rid) => this.roomPickMode && rid !== this.blockedRoom && rid !== this.excludedRoom,
       pick: (rid) => this.hooks.onPickRoom(rid),
       hover: (rid) => { this.hoveredRoom = rid; },
-    });
+    }, staticRoot);
     this.scene.add(room.group);
     this.overlay.appendChild(room.label);
     this.rooms.set(room.rid, room);
@@ -1257,13 +1359,29 @@ export class BattleScene3D {
     );
     this.raycaster.setFromCamera(this.pickedPoint, this.camera);
     const candidates = this.roomPickMode
-      ? Array.from(this.rooms.values(), r => r.group)
+      ? [...Array.from(this.rooms.values(), r => r.group), ...(this.mapBatch ? [this.mapBatch] : [])]
       : Array.from(this.entities.values()).filter(e => e.alive && e.rig.root.visible).map(e => e.rig.root);
-    const hit = this.raycaster.intersectObjects(candidates, true)[0];
-    let object: THREE.Object3D | undefined = hit?.object;
-    const field = this.roomPickMode ? 'room' : 'pid';
-    while (object && !object.userData[field]) object = object.parent ?? undefined;
-    const id = object?.userData[field] as string | undefined;
+    const hits = this.raycaster.intersectObjects(candidates, true);
+    let id: string | undefined;
+    if (this.roomPickMode) {
+      for (const hit of hits) {
+        if (hit.object instanceof THREE.BatchedMesh) {
+          const batchId = (hit as THREE.Intersection & { batchId?: number }).batchId;
+          if (batchId !== undefined) id = hit.object.userData.instanceRooms?.[batchId];
+        }
+        if (!id) {
+          let object: THREE.Object3D | undefined = hit.object;
+          while (object && !object.userData.room) object = object.parent ?? undefined;
+          id = object?.userData.room;
+        }
+        // The nearest surface blocks rooms behind the core or background.
+        break;
+      }
+    } else {
+      let object: THREE.Object3D | undefined = hits[0]?.object;
+      while (object && !object.userData.pid) object = object.parent ?? undefined;
+      id = object?.userData.pid;
+    }
     if (!id) return;
     if (this.roomPickMode) {
       if (id !== this.blockedRoom && id !== this.excludedRoom) this.hooks.onPickRoom(id);
@@ -1386,6 +1504,9 @@ export class BattleScene3D {
       entities: this.entities.size,
       rooms: this.rooms.size,
       bodiesHidden,
+      mapAsset: this.mapAssets.diagnostics(),
+      mapBatchGroups: this.mapBatch?.children.length ?? 0,
+      mapBatchInstances: this.mapBatch?.userData.instanceCount ?? 0,
       calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
       geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
     };
@@ -1674,12 +1795,16 @@ export class BattleScene3D {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.resetPresentation(true);
     releaseRoomObject(this.environment.root);
+    if (this.mapBatch) releaseRoomObject(this.mapBatch);
+    this.mapAssets.dispose();
     for (const room of this.rooms.values()) {
       releaseRoomObject(room.group);
       if (room.bridge) releaseRoomObject(room.bridge);
     }
     this.scene.clear();
     this.rooms.clear();
+    this.scene.environment = null;
+    this.envTex?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.renderer.domElement.remove();

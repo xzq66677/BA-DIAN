@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { TABLE, type RoomAnchor } from './layout.js';
-import { releaseMeshes } from './characters/index.js';
+import { TABLE, roomOutline, type RoomAnchor } from './layout.js';
 import { GOLD, roomVisual } from './palette.js';
 import { island, RUINS_COLORS } from './ruins.js';
 
@@ -13,6 +12,7 @@ export interface RoomView {
   bridge: THREE.Group | null;
   pulse: { kind: 'aoe' | 'blast' | 'hit' | 'heal'; until: number } | null;
   group: THREE.Group;
+  staticRoot: THREE.Group;
   beaconMat: THREE.MeshBasicMaterial;
   edgeMat: THREE.MeshBasicMaterial;
   dome: THREE.Mesh | null;       // 领域穹顶
@@ -32,7 +32,7 @@ interface RoomLabelControls {
   hover(rid: string): void;
 }
 
-export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls): RoomView {
+export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls, staticRoot?: THREE.Group): RoomView {
   const rid = anchor.id;
   const vis = roomVisual(rid);
   const group = new THREE.Group();
@@ -40,74 +40,20 @@ export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls): 
   const { center: pos0, yaw } = anchor;
   group.position.set(pos0.x, 0, pos0.z);
   group.rotation.y = yaw;
-  group.add(island(anchor.radius, pos0.x + pos0.z, 2.55));
+  const roomStatic = staticRoot ?? buildProceduralRoom(anchor, vis.totem, vis.prop);
+  group.add(roomStatic);
 
-  // 石台主体（六棱柱，有厚度）
-  const baseMat = new THREE.MeshStandardMaterial({ color: RUINS_COLORS.ashlar, roughness: 0.9, flatShading: true });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.roomRadius, TABLE.roomRadius * 1.02, PLATFORM_H, 6), baseMat);
-  base.position.y = PLATFORM_H / 2;
-  base.rotation.y = Math.PI / 6;
-  base.userData = { room: rid };
-  group.add(base);
-  // 台面（主题地面色）
-  const topMat = new THREE.MeshStandardMaterial({ color: 0x666a75, roughness: 0.9, flatShading: true });
-  topMat.color.lerp(new THREE.Color(vis.base), 0.44);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.roomRadius * 0.94, TABLE.roomRadius * 0.94, 0.14, 6), topMat);
-  top.position.y = PLATFORM_H + 0.02;
-  top.rotation.y = Math.PI / 6;
-  group.add(top);
-  const inlay = new THREE.Mesh(
-    new THREE.TorusGeometry(anchor.radius * 0.64, 0.018, 3, 6),
-    new THREE.MeshBasicMaterial({ color: RUINS_COLORS.bronze, transparent: true, opacity: 0.45 }),
-  );
-  inlay.rotation.set(-Math.PI / 2, 0, Math.PI / 6);
-  inlay.position.y = anchor.floor + 0.006;
-  group.add(inlay);
-  // 台面边缘发光描边（状态主视觉之一）
-  const edgeMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.4 });
-  const edgeGlow = new THREE.Mesh(new THREE.TorusGeometry(TABLE.roomRadius * 0.97, 0.035, 6, 6), edgeMat);
-  edgeGlow.rotation.x = Math.PI / 2;
-  edgeGlow.rotation.z = Math.PI / 6;
+  const edgeMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.26, depthWrite: false });
+  const edgeCurve = new THREE.CatmullRomCurve3(roomOutline(rid).map(point => new THREE.Vector3(point.x * 0.975, 0, point.z * 0.975)), true);
+  const edgeGlow = new THREE.Mesh(new THREE.TubeGeometry(edgeCurve, 64, 0.016, 4, true), edgeMat);
   edgeGlow.position.y = PLATFORM_H + 0.1;
   group.add(edgeGlow);
 
-  // 入口台阶（面向桌心，即本地 +Z）
-  const stepMat = new THREE.MeshStandardMaterial({ color: 0x3a4149, roughness: 0.85, flatShading: true });
-  const step1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.62), stepMat);
-  step1.position.set(0, 0.83, TABLE.roomRadius * 0.9);
-  const step2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.62), stepMat);
-  step2.position.set(0, 0.60, TABLE.roomRadius * 0.9 + 0.35);
-  group.add(step1, step2);
-
-  // Instanced boundary posts keep the playable floor open.
-  const postGeo = new THREE.CylinderGeometry(0.095, 0.145, 0.55, 5);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x596373, roughness: 0.83 });
-  const posts = new THREE.InstancedMesh(postGeo, postMat, 6);
-  const caps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 0.115, 5),
-    new THREE.MeshStandardMaterial({ color: RUINS_COLORS.bronze, roughness: 0.57, metalness: 0.28 }), 6);
-  const matrix = new THREE.Matrix4();
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    const x = Math.cos(angle) * anchor.radius * 0.91;
-    const z = Math.sin(angle) * anchor.radius * 0.91;
-    posts.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.21, z));
-    caps.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.51, z));
-  }
-  group.add(posts, caps);
-
   // 状态灯塔（远处可读的事件/状态指示）
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.73, 6), postMat);
-  pole.position.set(-TABLE.roomRadius * 0.8, PLATFORM_H + 0.41, -TABLE.roomRadius * 0.55);
   const beaconMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.9 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), beaconMat);
   beacon.position.set(-TABLE.roomRadius * 0.8, PLATFORM_H + 0.80, -TABLE.roomRadius * 0.55);
-  group.add(pole, beacon);
-
-  // 全尺寸主题图腾（平台后半部）
-  const totem = buildTotem(vis.totem, vis.prop);
-  totem.position.set(0, anchor.floor, -TABLE.roomRadius * 0.68);
-  totem.scale.setScalar(0.61);
-  group.add(totem);
+  group.add(beacon);
 
   const label = document.createElement('div');
   label.className = 'b3-roomlabel';
@@ -147,17 +93,126 @@ export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls): 
 
   return {
     rid, anchor, slots: new Map(), bridge: null, pulse: null,
-    group, beaconMat, edgeMat, dome: null,
+    group, staticRoot: roomStatic, beaconMat, edgeMat, dome: null,
     label, labelCount, labelPending, labelMud, labelObjects,
     pos: new THREE.Vector3(pos0.x, 0, pos0.z),
     pendingIvan: false, bombMarker: null,
   };
 }
 
+export function replaceRoomStatic(room: RoomView, staticRoot: THREE.Group): void {
+  room.staticRoot.removeFromParent();
+  releaseRoomObject(room.staticRoot);
+  room.staticRoot = staticRoot;
+  room.group.add(staticRoot);
+}
+
 export function releaseRoomObject(object: THREE.Object3D): void {
-  object.traverse(node => { if (node instanceof THREE.InstancedMesh) node.dispose(); });
-  releaseMeshes(object);
+  if (object.userData.sharedMapAsset) {
+    releaseSharedBatches(object);
+    object.removeFromParent();
+    return;
+  }
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const visit = (node: THREE.Object3D): void => {
+    if (node !== object && node.userData.sharedMapAsset) {
+      releaseSharedBatches(node);
+      return;
+    }
+    const mesh = node as THREE.Mesh;
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    if (Array.isArray(mesh.material)) mesh.material.forEach(material => materials.add(material));
+    else if (mesh.material) materials.add(mesh.material);
+    if (node instanceof THREE.InstancedMesh || node instanceof THREE.BatchedMesh) node.dispose();
+    node.children.forEach(visit);
+  };
+  visit(object);
+  geometries.forEach(geometry => geometry.dispose());
+  materials.forEach(material => material.dispose());
   object.removeFromParent();
+}
+
+function releaseSharedBatches(object: THREE.Object3D): void {
+  object.traverse(node => {
+    if (node instanceof THREE.InstancedMesh || node instanceof THREE.BatchedMesh) node.dispose();
+  });
+}
+
+function platformGeometry(contour: readonly { x: number; z: number }[], bottom: number, top: number, topScale = 1): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const push = (point: { x: number; z: number }, y: number) => positions.push(point.x, y, point.z);
+  const triangles = THREE.ShapeUtils.triangulateShape(contour.map(point => new THREE.Vector2(point.x, point.z)), []);
+  for (const [a, b, c] of triangles) {
+    push(contour[a], top); push(contour[c], top); push(contour[b], top);
+  }
+  for (let index = 0; index < contour.length; index += 1) {
+    const next = (index + 1) % contour.length;
+    const lowerA = { x: contour[index].x * 0.98, z: contour[index].z * 0.98 };
+    const lowerB = { x: contour[next].x * 0.98, z: contour[next].z * 0.98 };
+    const upperA = { x: contour[index].x * topScale, z: contour[index].z * topScale };
+    const upperB = { x: contour[next].x * topScale, z: contour[next].z * topScale };
+    push(lowerA, bottom); push(upperB, top); push(lowerB, bottom);
+    push(lowerA, bottom); push(upperA, top); push(upperB, top);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function buildProceduralRoom(anchor: RoomAnchor, kind: string, color: number): THREE.Group {
+  const staticRoot = new THREE.Group();
+  staticRoot.name = 'room-static-procedural';
+  staticRoot.add(island(anchor.radius, anchor.center.x + anchor.center.z, 2.55));
+
+  const contour = roomOutline(anchor.id);
+  const baseMat = new THREE.MeshStandardMaterial({ color: RUINS_COLORS.ashlar, roughness: 0.9 });
+  const base = new THREE.Mesh(platformGeometry(contour, 0, anchor.floor - 0.08, 1.02), baseMat);
+  base.userData = { room: anchor.id };
+  staticRoot.add(base);
+  const topMat = new THREE.MeshStandardMaterial({ color: 0x666a75, roughness: 0.95 });
+  topMat.color.lerp(new THREE.Color(roomVisual(anchor.id).base), 0.44);
+  const top = new THREE.Mesh(platformGeometry(contour.map(point => ({ x: point.x * 0.965, z: point.z * 0.965 })), anchor.floor - 0.08, anchor.floor), topMat);
+  staticRoot.add(top);
+  const inlay = new THREE.Mesh(
+    new THREE.TorusGeometry(anchor.radius * 0.64, 0.012, 4, 48),
+    new THREE.MeshBasicMaterial({ color: RUINS_COLORS.bronze, transparent: true, opacity: 0.3 }),
+  );
+  inlay.rotation.x = -Math.PI / 2;
+  inlay.position.y = anchor.floor + 0.006;
+  staticRoot.add(inlay);
+
+  const stepMat = new THREE.MeshStandardMaterial({ color: 0x3a4149, roughness: 0.85, flatShading: true });
+  const step1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.62), stepMat);
+  step1.position.set(0, 0.83, TABLE.roomRadius * 0.9);
+  const step2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.62), stepMat);
+  step2.position.set(0, 0.60, TABLE.roomRadius * 0.9 + 0.35);
+  staticRoot.add(step1, step2);
+
+  const postGeo = new THREE.CylinderGeometry(0.095, 0.145, 0.55, 5);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x596373, roughness: 0.83 });
+  const posts = new THREE.InstancedMesh(postGeo, postMat, 6);
+  const caps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 0.115, 5),
+    new THREE.MeshStandardMaterial({ color: RUINS_COLORS.bronze, roughness: 0.57, metalness: 0.28 }), 6);
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const x = Math.cos(angle) * anchor.radius * 0.91;
+    const z = Math.sin(angle) * anchor.radius * 0.91;
+    posts.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.21, z));
+    caps.setMatrixAt(i, matrix.makeTranslation(x, anchor.floor + 0.51, z));
+  }
+  staticRoot.add(posts, caps);
+
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.73, 6), postMat);
+  pole.position.set(-TABLE.roomRadius * 0.8, PLATFORM_H + 0.41, -TABLE.roomRadius * 0.55);
+  staticRoot.add(pole);
+  const totem = buildTotem(kind, color);
+  totem.position.set(0, anchor.floor, -TABLE.roomRadius * 0.68);
+  totem.scale.setScalar(0.61);
+  staticRoot.add(totem);
+  return staticRoot;
 }
 
 function buildTotem(kind: string, color: number): THREE.Group {
