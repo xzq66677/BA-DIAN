@@ -30,7 +30,8 @@ export { preloadCollaborationAssets } from './characters/collab-assets.js';
 
 // ── 大贱客辱骂演出计数 ──────────────────────────────────────
 // 2D/3D 视图切换会 dispose 并重建 BattleScene3D 实例，实例字段会丢计数；
-// 因此放模块级，按「战局代|行动者->目标」累计。战局代由 Battle3D 在每次
+// 因此放模块级，按「战局代|目标」累计（Issue #134：聚合计数跟随目标，
+// 不同辱骂者的辱骂共享同一份演出计数）。战局代由 Battle3D 在每次
 // 演出前以当前 gameNo 调用 setInsultGeneration 同步，换代（重开新局）即清零。
 const insultSeen = new Map<string, number>();
 let insultGen = '';
@@ -814,7 +815,8 @@ export class BattleScene3D {
   /**
    * 大贱客·辱骂目标反馈：对齐 attackSwing 戳指峰值（≈0.55 × 0.52s），被指者得到清楚短促的点名——
    * 紫（精神/领域色）束线从大贱客指尖打向目标 + 目标脚下光圈 + 「被辱骂 n/3」浮字 + 镜头切向目标。
-   * 计数按本局真实 attack 事件本地累计（服务端在第三次结算时会清零快照计数，读快照会滞后一拍）；
+   * 计数按目标聚合（Issue #134）：任何辱骂者的辱骂都累计到同一份目标计数（服务端在第三次结算时会
+   * 清零快照计数，读快照会滞后一拍，故按本局真实 attack 事件本地累计）；
    * 前两次表达被点名与累计，第三次由既有 eliminate 演出播放死亡。
    * 跨房沿用既有世界坐标 FX 与 focusPlayer 可见性规则，不区分房间。
    */
@@ -825,7 +827,7 @@ export class BattleScene3D {
       const to = this.worldOf(targetId);
       if (!target || !from || !to) return;
       from.y += 0.72; to.y += 0.72;
-      const key = `${insultGen}|${actor.pid}->${targetId}`;
+      const key = `${insultGen}|${targetId}`;
       const strike = (insultSeen.get(key) ?? 0) + 1;
       insultSeen.set(key, strike);
       if (!this.reduced) {
@@ -959,7 +961,8 @@ export class BattleScene3D {
     if (!e || !w) return;
     const insultPrefix = `${insultGen}|`;
     for (const key of insultSeen.keys()) {
-      if (key.startsWith(insultPrefix) && key.endsWith(`->${pid}`)) insultSeen.delete(key);
+      // 目标聚合计数（Issue #134）：key 即 `${insultGen}|${targetId}`，目标死亡即清
+      if (key.startsWith(insultPrefix) && key.slice(insultPrefix.length) === pid) insultSeen.delete(key);
     }
     // 爆炸类死因（自爆等，death-presentation 注册表）：火球+冲击波，对齐大伊万爆炸的视觉词汇
     if (isExplosionDeath(cause)) {

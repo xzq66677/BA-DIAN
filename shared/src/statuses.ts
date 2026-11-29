@@ -47,6 +47,7 @@ export const BURNING_KIND = 'burning';
 export const POSSESSED_KIND = 'possessed';
 export const POSSESSING_KIND = 'possessing';
 export const MOUNTED_KIND = 'mounted';
+export const INSULTED_KIND = 'insulted';
 
 export function statusBlockingAction(effects: readonly Pick<PublicStatusEffect, 'kind'>[] | undefined, action: string): string | undefined {
   for (const { kind } of effects ?? []) {
@@ -342,11 +343,20 @@ const mounted: StatusDef = {
   },
 };
 
+/** 被辱骂（大贱客精神攻击计数）：跟随目标的聚合状态，stacks 为全体辱骂者累计次数（Issue #134）；
+ *  任何辱骂者都追加同一份计数，累计 3 次由大贱客结算精神淘汰并移除状态（重置）。永久持续，无回合递减。 */
+const insulted: StatusDef = {
+  kind: INSULTED_KIND,
+  label: '被辱骂',
+  icon: '🗯',
+};
+
 export const STATUS_REGISTRY: Record<string, StatusDef> = {
   [BURNING_KIND]: burning,
   [POSSESSED_KIND]: possessed,
   [POSSESSING_KIND]: possessing,
   [MOUNTED_KIND]: mounted,
+  [INSULTED_KIND]: insulted,
 };
 
 export function statusDef(kind: string): StatusDef | undefined {

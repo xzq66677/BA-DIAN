@@ -16,7 +16,7 @@
 
 import type { CharacterAiContext } from '../chardef.js';
 import type { ActionRequest, PlayerId } from '../types.js';
-import { BURNING_KIND, POSSESSED_KIND } from '../statuses.js';
+import { BURNING_KIND, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
 import { sealableActions } from '../effects.js';
 import { slotHeroAi, type SlotState } from './slot-hero.js';
 
@@ -348,17 +348,21 @@ export const characterExpertAi: Record<string, ExpertStrategy> = {
 
   /**
    * 大贱客：被动吸引全场非精神伤害（实验 6p/10p 0 胜——活不长），
-   * 主动输出是辱骂：同一目标累计 3 次即精神击杀（无视血量/距离/躲藏）。
-   * 宗师打法：锁定一个目标打满三连（优先已骂 1-2 次的），残血先回满血保命。
+   * 主动输出是辱骂：目标侧聚合计数（不同辱骂者叠加）累计 3 次即精神击杀（无视血量/距离/躲藏）。
+   * 宗师打法：优先补刀已骂 1-2 次的目标（含队友大贱客骂出来的层数），残血先回满血保命。
    */
   dajianke(ctx) {
-    const { game, pid, me, st, alive } = ctx;
+    const { game, pid, me, alive } = ctx;
     const candidates = alive.filter((p) => p !== pid);
     if (candidates.length === 0) return undefined;
-    const insults = (st.insults ?? {}) as Record<string, number>;
+    // 聚合计数跟随目标（Issue #134）：读目标的 insulted 状态层数（含其他大贱客骂出的进度）
+    const stacksOf = (p: PlayerId) => {
+      const effect = game.getStatus(p, INSULTED_KIND);
+      return typeof effect?.stacks === 'number' ? effect.stacks : 0;
+    };
     const inProgress = candidates
-      .filter((p) => (insults[p] ?? 0) > 0)
-      .sort((a, b) => ((insults[b] ?? 0) - (insults[a] ?? 0)) || (threatOf(ctx, b) - threatOf(ctx, a)))[0];
+      .filter((p) => stacksOf(p) > 0)
+      .sort((a, b) => (stacksOf(b) - stacksOf(a)) || (threatOf(ctx, b) - threatOf(ctx, a)))[0];
     // 辱骂无视距离与躲藏（attackAllRooms + ignoreHide）：全场任何存活者都可锁定
     const target = inProgress ?? candidates.sort(byThreat(ctx))[0];
     if (canHeal(ctx) && me.hp <= 1.5) return { type: 'heal' };

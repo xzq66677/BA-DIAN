@@ -85,7 +85,8 @@ describe('宗师档：角色专属打法（实验压制端修复）', () => {
 
   it('大贱客：锁定已辱骂 1-2 次的目标打满三连（即使别人威胁更高）', () => {
     const g = makeAiGame(311, 3, ['dajianke', 'default', 'default']);
-    g.charState('AI1').insults = { AI2: 2 };
+    // 聚合计数跟随目标（Issue #134）：AI2 已被骂 2 次（状态层数），差一次即精神击杀
+    g.addStatus('AI2', { kind: 'insulted', severity: 0, remainingRounds: null, stacks: 2, source: 'AI1' });
     g.players.AI3.hp = 6; // AI3 威胁更高，但 AI2 差一次辱骂即精神击杀
     expect(aiDecideAction(g, 'AI1', 'expert')).toEqual({ type: 'attack', targetId: 'AI2' });
   });
