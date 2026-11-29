@@ -5,15 +5,18 @@
  *  - 下回合预告以虚线叠加层呈现（关闭桥/喷汽/补给漂移/核心移动/涌浪/新危险区）
  *  - 玩家位置点随公开 room 展示，淘汰者不显示，本地玩家高亮
  *  - 「我的位置」风险提示根据公开状态推算（防护/持有核心）
+ *  - 对局页：小地图悬浮在战场左下角（TidalMiniMapOverlay，可折叠）；面板保持紧凑文本
+ *  - 回放页（inlineMap）：小地图内联在面板中
  *  - 玩法说明按机制分组并包含伤害叠算示例；图例常驻
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 afterEach(cleanup);
 
 import { MapConditions } from '../../client/src/battle/map-conditions.js';
+import { TidalMiniMapOverlay } from '../../client/src/battle/tidal-minimap.js';
 import { createTidalTopology } from '../../shared/src/tidal-clocktower.js';
 import type { TidalMapState } from '../../shared/src/map-state.js';
 
@@ -48,7 +51,9 @@ const players = [
   { id: 'p4', name: '沉舟', room: 'dock-se', alive: false },
 ];
 
-function renderPanel(overrides: Partial<Parameters<typeof MapConditions>[0]> = {}) {
+type PanelProps = Parameters<typeof MapConditions>[0];
+
+function renderPanel(overrides: Partial<PanelProps> = {}) {
   return render(
     <MapConditions
       mapState={baseState}
@@ -60,9 +65,9 @@ function renderPanel(overrides: Partial<Parameters<typeof MapConditions>[0]> = {
   );
 }
 
-describe('潮汐钟楼小地图', () => {
+describe('潮汐钟楼小地图（图形状态）', () => {
   it('渲染概览 aria 与全部区域节点', () => {
-    const { container } = renderPanel();
+    const { container } = renderPanel({ inlineMap: true });
     const svg = container.querySelector('.tm-map') as SVGSVGElement;
     expect(svg).toBeTruthy();
     expect(svg.getAttribute('aria-label')).toContain('潮汐钟楼小地图');
@@ -74,7 +79,7 @@ describe('潮汐钟楼小地图', () => {
   });
 
   it('桥状态以不同类名呈现：封闭 / 涌浪 / 已加固', () => {
-    const { container } = renderPanel();
+    const { container } = renderPanel({ inlineMap: true });
     const lines = [...container.querySelectorAll('.tm-bridge')] as SVGLineElement[];
     expect(lines.length).toBe(bridgeIds.length);
     expect(lines.find(line => line.getAttribute('class')?.includes('is-closed'))).toBeTruthy(); // ring-2 关闭
@@ -83,7 +88,7 @@ describe('潮汐钟楼小地图', () => {
   });
 
   it('下回合预告以虚线叠加层呈现', () => {
-    const { container } = renderPanel();
+    const { container } = renderPanel({ inlineMap: true });
     expect(container.querySelector('[data-fx="close"]')).toBeTruthy(); // 关闭桥预览
     expect(container.querySelector('[data-fx="close"] .tm-fx-x')).toBeTruthy(); // × 标记（未加固）
     expect(container.querySelector('[data-fx="steam"]')).toBeTruthy(); // 喷汽预告圈
@@ -96,7 +101,7 @@ describe('潮汐钟楼小地图', () => {
     const { container } = render(
       <MapConditions
         mapState={{ ...baseState, forecast: { ...baseState.forecast, reinforced: true, supply: { room: 'dock-ne', kind: 'attack' } } }}
-        mapTopology={topology} players={players} phase="act"
+        mapTopology={topology} players={players} phase="act" inlineMap
       />,
     );
     expect(container.querySelector('[data-fx="close"] .tm-fx-x')).toBeFalsy();
@@ -106,13 +111,45 @@ describe('潮汐钟楼小地图', () => {
   });
 
   it('玩家位置点：淘汰者不显示，本地玩家高亮', () => {
-    const { container } = renderPanel({ myId: 'p2' });
+    const { container } = renderPanel({ myId: 'p2', inlineMap: true });
     const dots = [...container.querySelectorAll('.tm-dot')] as SVGGElement[];
     expect(dots.length).toBe(3); // p4 已淘汰
     expect(container.querySelector('[data-player="p4"]')).toBeFalsy();
     expect(container.querySelector('[data-player="p2"]')?.getAttribute('class')).toContain('is-me');
     expect(container.querySelector('[data-player="p2"] .tm-dot-me')).toBeTruthy();
     expect(dots.every(dot => dot.querySelector('title')?.textContent?.includes('@'))).toBe(true);
+  });
+});
+
+describe('对局页悬浮小地图（TidalMiniMapOverlay）', () => {
+  it('悬浮层渲染小地图且可折叠', () => {
+    const { container } = render(
+      <TidalMiniMapOverlay mapState={baseState} mapTopology={topology} players={players} myId="p2" />,
+    );
+    const overlay = container.querySelector('.tm-overlay') as HTMLElement;
+    expect(overlay).toBeTruthy();
+    expect(overlay.getAttribute('data-open')).toBe('true');
+    expect(container.querySelector('.tm-overlay-map .tm-map')).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: '收起潮汐钟楼小地图' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle);
+    expect(container.querySelector('[data-open="false"]')).toBeTruthy();
+    expect(container.querySelector('.tm-overlay-map')).toBeFalsy(); // 折叠后地图隐藏
+    expect(screen.getByRole('button', { name: '展开潮汐钟楼小地图' })).toBeTruthy();
+  });
+
+  it('非潮汐图或缺少拓扑时不渲染悬浮层', () => {
+    const { container } = render(<TidalMiniMapOverlay mapState={undefined} mapTopology={undefined} players={players} />);
+    expect(container.querySelector('.tm-overlay')).toBeFalsy();
+  });
+
+  it('对局面板默认不带内联小地图（紧凑文本），回放 inlineMap 才带', () => {
+    const compact = renderPanel();
+    expect(compact.container.querySelector('.tm-map')).toBeFalsy();
+    expect(compact.container.querySelector('.map-top')).toBeFalsy();
+    compact.unmount();
+    const inline = renderPanel({ inlineMap: true });
+    expect(inline.container.querySelector('.map-top .tm-map')).toBeTruthy();
   });
 });
 

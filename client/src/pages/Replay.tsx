@@ -170,7 +170,7 @@ export default function ReplayViewer({ code, onClose, autoOpenId }: {
                   )}
                 </div>
 
-                <MapConditions mapState={frame.mapState} mapTopology={frame.mapTopology} players={frame.players} phase={frame.phase} />
+                <MapConditions mapState={frame.mapState} mapTopology={frame.mapTopology} players={frame.players} phase={frame.phase} inlineMap />
                 <div className="rp-players">
                   {frame.players.map((p) => {
                     const tv = revealById[p.id];

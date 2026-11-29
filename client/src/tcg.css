@@ -79,7 +79,7 @@
 
 .map-conditions {
   flex: 0 0 auto;
-  max-height: 42vh;
+  max-height: 30vh;
   overflow: auto;
   padding: 8px 16px;
   border-bottom: 1px solid rgba(216, 176, 74, 0.32);
@@ -172,6 +172,33 @@
 .map-rules-list strong {
   color: var(--gold-2); margin-right: 6px; padding: 0 5px;
   border: 1px solid rgba(216, 176, 74, 0.4); border-radius: 4px;
+}
+
+/* ── 潮汐钟楼：战场左下角悬浮小地图 ─────────────────── */
+.tm-overlay {
+  position: absolute; left: 12px; bottom: 12px; z-index: 35;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  pointer-events: none; /* 容器透明点击，仅内部元素可交互 */
+}
+.tm-overlay > * { pointer-events: auto; }
+.tm-overlay-toggle {
+  padding: 2px 10px; font-size: 11px; line-height: 1.6;
+  color: var(--gold-2); background: rgba(10, 16, 22, 0.82);
+  border: 1px solid rgba(216, 176, 74, 0.45); border-radius: 999px;
+  cursor: pointer;
+}
+.tm-overlay-toggle:hover { background: rgba(26, 37, 48, 0.92); }
+.tm-overlay-map {
+  padding: 4px; border-radius: 12px;
+  background: rgba(10, 16, 22, 0.78);
+  border: 1px solid rgba(216, 176, 74, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+.tm-overlay-map .tm-map { width: 184px; height: 184px; }
+@media (max-width: 900px) {
+  .tm-overlay-map .tm-map { width: 148px; height: 148px; }
+  .tm-overlay { left: 8px; bottom: 8px; }
 }
 
 /* ── 战场：卡桌垫 ───────────────────────────────── */

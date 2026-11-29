@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { MapBridge, MapTopology, TidalMapState } from '../../../shared/src/map-state.js';
 
 /**
@@ -245,5 +246,36 @@ export function TidalMiniMapLegend() {
       <li><i className="tm-swatch core" />核心</li>
       <li><i className="tm-swatch forecast" />虚线 = 下回合预告</li>
     </ul>
+  );
+}
+
+type OverlayProps = {
+  mapState?: TidalMapState;
+  mapTopology?: MapTopology;
+  players: readonly MiniPlayer[];
+  myId?: string;
+};
+
+/** 战场左下角悬浮小地图：不挤占战场空间，可折叠成角标。非潮汐图不渲染。 */
+export function TidalMiniMapOverlay({ mapState, mapTopology, players, myId }: OverlayProps) {
+  const [open, setOpen] = useState(true);
+  if (mapState?.kind !== 'tidal-clocktower' || !mapTopology) return null;
+  return (
+    <div className={`tm-overlay ${open ? '' : 'is-collapsed'}`} data-open={open}>
+      <button
+        type="button"
+        className="tm-overlay-toggle"
+        aria-expanded={open}
+        aria-label={open ? '收起潮汐钟楼小地图' : '展开潮汐钟楼小地图'}
+        onClick={() => setOpen(value => !value)}
+      >
+        🗺 潮汐钟楼{open ? ' ▾' : ' ▸'}
+      </button>
+      {open && (
+        <div className="tm-overlay-map">
+          <TidalMiniMap mapState={mapState} mapTopology={mapTopology} players={players} myId={myId} />
+        </div>
+      )}
+    </div>
   );
 }
