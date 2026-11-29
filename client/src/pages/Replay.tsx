@@ -5,7 +5,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { net, type ReplayRecord, type ReplayFrame, type ReplaySummary } from '../net.js';
 import { supportsReplayFormat } from '../../../shared/src/protocol.js';
+import { mapZoneLabel } from '../../../shared/src/map-state.js';
 import { CHARACTERS } from '../../../shared/src/characters/index.js';
+import { MapConditions } from '../battle/map-conditions.js';
 
 const THROW_LABEL: Record<string, string> = { rock: '石头', scissors: '剪刀', paper: '布' };
 const THROW_ICON: Record<string, string> = { rock: '✊', scissors: '✌️', paper: '✋' };
@@ -168,6 +170,7 @@ export default function ReplayViewer({ code, onClose, autoOpenId }: {
                   )}
                 </div>
 
+                <MapConditions mapState={frame.mapState} mapTopology={frame.mapTopology} players={frame.players} phase={frame.phase} />
                 <div className="rp-players">
                   {frame.players.map((p) => {
                     const tv = revealById[p.id];
@@ -180,7 +183,7 @@ export default function ReplayViewer({ code, onClose, autoOpenId }: {
                         </div>
                         <div className="rp-pl-hp">
                           <span>❤ {fmt(p.hp)}/{fmt(p.maxHp)}</span>
-                          <span>📍{p.room}</span>
+                          <span>📍{mapZoneLabel(frame.mapTopology, p.room)}</span>
                           {p.hidden && <span>🙈</span>}
                           {p.invisible && <span>👻</span>}
                         </div>

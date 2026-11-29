@@ -80,6 +80,7 @@ export function aiDecideAction(g: Game, pid: PlayerId, difficulty: AiDifficulty 
  * 这样即使某个角色有额外限制，AI 也不会卡住对局。
  */
 export function aiDecideActions(g: Game, pid: PlayerId, difficulty: AiDifficulty = 'normal'): ActionRequest[] {
+  const mapCandidates = g.mapActionCandidates(pid);
   const primary = difficulty === 'easy' ? easyDecide(g, pid)
     : difficulty === 'hard' ? hardDecide(g, pid)
       : difficulty === 'expert' ? expertDecide(g, pid)
@@ -89,6 +90,7 @@ export function aiDecideActions(g: Game, pid: PlayerId, difficulty: AiDifficulty
   const push = (a: ActionRequest) => {
     if (!chain.some((x) => JSON.stringify(x) === JSON.stringify(a))) chain.push(a);
   };
+  for (const candidate of mapCandidates) push(candidate);
   if (priority) push(priority);
   push(primary);
   // 回退链：保证一定有一个能被接受的行动（最差为跳过）

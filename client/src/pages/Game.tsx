@@ -7,6 +7,7 @@ import type { ActionRequest, JudgeStep } from '../../../shared/src/types.js';
 import type { SessionInfo } from '../App.js';
 import { CHARACTERS } from '../../../shared/src/characters/index.js';
 import { canOpenSluice, mudBlocksEntry, RUINS_WEATHER_NAME } from '../../../shared/src/floating-ruins.js';
+import { mapZoneLabel } from '../../../shared/src/map-state.js';
 import { cardMeta } from '../cards.js';
 import ReplayViewer from './Replay.js';
 import {
@@ -26,6 +27,8 @@ import { formatHp as fmtHp } from '../battle/status-types.js';
 import { sfx } from '../audio/sfx.js';
 import { Battle3D, detectWebGL, preferredRenderer, setPreferredRenderer } from '../battle3d/Battle3D.js';
 import { clearSessionDegraded } from '../battle3d/gl-policy.js';
+import { hasMapProvider } from '../battle3d/map-provider.js';
+import { MapConditions } from '../battle/map-conditions.js';
 import { AnnounceDrawer, GlobalAnnounceBanner } from '../battle/announce-view.js';
 import { atkOf, CardDetail, CharCardView, MySeat, RoomSlotMachines } from '../battle/game-cards.js';
 import { BtRoom, IvanProjectile } from '../battle/game-table.js';
@@ -263,6 +266,20 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
   const actor = game.players.find(p => p.id === myTurnId?.playerId) ?? me;
   const mud = game.ruins?.mud;
   const blockedRoom = selAction?.key === 'move' && mud && actor && mudBlocksEntry(game.ruins, actor.room, mud.room) ? mud.room : '';
+  const zoneName = (room: string) => mapZoneLabel(game.mapTopology, room);
+  const legalMoves = game.legalMoves;
+  const actorRoom = actor?.room;
+  const routeRooms = useMemo(() => {
+    if (!legalMoves || !selAction) return;
+    if (selAction.key === 'move') return new Set(legalMoves);
+    if (selAction.key === 'attack' && selAction.roomHint && actorRoom) return new Set([...legalMoves, actorRoom]);
+  }, [legalMoves, selAction, actorRoom]);
+  const excludedRoom = selAction?.roomExcludeCurrent ? actorRoom : undefined;
+  const roomError = useCallback((room: string) => {
+    if (room === blockedRoom) return '泥潭封路';
+    if (room === excludedRoom) return '当前房间不可选';
+    if (routeRooms && !routeRooms.has(room)) return '当前无通路';
+  }, [blockedRoom, excludedRoom, routeRooms]);
 
   const targetsFor = useCallback((hint?: string): SnapPlayer[] => {
     if (!actor || !hint) return [];
@@ -314,14 +331,14 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
     const disabled = game.currentActor === actor.id ? game.actionDisabledReasons : undefined;
     const list: ActionOption[] = [
       { key: 'attack', label: '攻击', desc: cd.attackDesc ?? `近战攻击同房间目标（伤害 ${atkOf(actor)}）${cd.rangedCapable ? `；可远程${cd.rangedNeedsAim ? ((cd.aimExemptWhenDomain && actor.char.domain === true) ? '（领域生效免瞄准）' : '（远程需先瞄准）') : '（默认免瞄准）'}` : ''}${cd.ignoreHide ? '；无视躲藏' : ''}`, typeLabel: '基础', ...(cd.attackRoomHint ? { roomHint: true } : { targetHint: 'attack' as const }) },
-      { key: 'move', label: '移动', desc: '移动到任意玩家的初始房间（移动后现身）', typeLabel: '基础', roomHint: true },
+      { key: 'move', label: '移动', desc: legalMoves ? '沿开放的桥移动到相邻区域（移动后现身）' : '移动到任意玩家的初始房间（移动后现身）', typeLabel: '基础', roomHint: true },
       { key: 'heal', label: '回复', desc: '回复至满血', typeLabel: '基础' },
       { key: 'milk', label: '喝牛奶', desc: '嘲讽，无实际作用', typeLabel: '基础' },
       { key: 'hide', label: '躲藏', desc: '指向性攻击无法锁定；AOE与无视躲避攻击仍可命中', typeLabel: '基础' },
       { key: 'reveal', label: '现身', desc: '主动离开躲藏（原地现身，不换房间）', typeLabel: '基础' },
     ];
     if (actor.charId === 'chuixiao') list[0].desc = '仅能远程攻击异房间目标（伤害1），无需瞄准；无法近战';
-    if (game.ruins) {
+    if (game.ruins && !game.mapActions) {
       list.push({ key: 'openSluice', label: '开启泄水闸', desc: '排空本房积水，解除下一回合的泥潭预警。消耗本次行动。', typeLabel: '地图',
         disabledReason: canOpenSluice(game.ruins, actor.room) ? undefined : '本房间没有可排放的积水' });
     }
@@ -347,7 +364,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       });
     }
     // 状态 / 在场角色提供的附加行动（服务端权威列表：燃烧扑灭、引燃骷髅、取燃烧箭…）
-    for (const a of game.extraActions ?? []) {
+    for (const a of [...(game.mapActions ?? []), ...(game.extraActions ?? [])]) {
       list.push({
         key: a.key, label: a.label, desc: a.desc,
         typeLabel: a.typeLabel ?? '环境',
@@ -423,8 +440,8 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
     }
     if (needRoom) {
       if (!selRoom) { setActMsg('请先点击战场中发绿光的房间'); return null; }
-      if (selRoom === blockedRoom) { setActMsg(`${selRoom} 泥潭封路，请选择其他房间`); return null; }
-      if (selAction.roomExcludeCurrent && selRoom === actor?.room) { setActMsg('落点房间不能是当前房间'); return null; }
+      const error = roomError(selRoom);
+      if (error) { setActMsg(`${zoneName(selRoom)} · ${error}`); return null; }
       action.room = selRoom;
     }
     if (selAction.key === 'attack') {
@@ -580,6 +597,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
   // 挂载在 pickTargetOrDetail/validTargets 之后（依赖二者）。
   const [rendererMode, setRendererModeState] = useState<'3d' | '2d'>(() => preferredRenderer());
   const webglOk = useMemo(() => detectWebGL(), []);
+  const canUse3d = webglOk && hasMapProvider(game.mapId);
   const [automaticCamera, setAutomaticCamera] = useState(true);
   const [lowEffects, setLowEffects] = useState(false);
   const [finaleCanvasDone, setFinaleCanvasDone] = useState(false);
@@ -601,19 +619,20 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
     roomPickMode,
     selectedRoom: selRoom,
     blockedRoom,
-    excludedRoom: selAction?.roomExcludeCurrent ? actor?.room : undefined,
+    excludedRoom,
+    allowedRooms: routeRooms,
     selectedPlayer: selTargets[selTargets.length - 1] ?? selTarget,
     reducedMotion,
     automaticCamera,
     lowEffects,
     // active 与 failed 分离：active 由渲染器偏好决定（2D 模式 → dispose 场景释放
     // raf/WebGL 上下文）；failed 是 WebGL 层面的失败（上下文丢失未恢复等）
-    active: rendererMode === '3d' && webglOk,
+    active: rendererMode === '3d' && canUse3d,
     onPickPlayer: pickTargetOrDetail,
     onShowStatus: (pid) => setStatusId(pid),
     onPickRoom: (rid) => setSelRoom(rid),
   });
-  const use3d = rendererMode === '3d' && webglOk && !battle3d.failed;
+  const use3d = rendererMode === '3d' && canUse3d && !battle3d.failed;
   const presentationOverlays = Object.values(pres.fx).map((view) => fxOverlayView(
     view,
     game.players.find((player) => player.id === view.pid)?.name,
@@ -640,12 +659,10 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
   useEffect(() => {
     if (use3d || !selAction || !actor) return;
     if (!selAction.roomHint && selAction.key !== 'move') return;
-    const valid = game.roomIds.find((r) => r !== blockedRoom
-      && (!selAction.roomExcludeCurrent || r !== actor.room));
-    if (selRoom && game.roomIds.includes(selRoom) && selRoom !== blockedRoom
-      && (!selAction.roomExcludeCurrent || selRoom !== actor.room)) return;
+    const valid = game.roomIds.find(room => !roomError(room));
+    if (selRoom && game.roomIds.includes(selRoom) && !roomError(selRoom)) return;
     setSelRoom(valid ?? '');
-  }, [use3d, game.roomIds, selRoom, selAction, actor, blockedRoom]);
+  }, [use3d, game.roomIds, selRoom, selAction, actor, roomError]);
   // 3D 模式下进入选房行动时清掉残留房间选择（必须显式点击战场房间）
   useEffect(() => {
     if (use3d && selAction && (selAction.roomHint || selAction.key === 'move')) setSelRoom('');
@@ -789,6 +806,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
         </div>
       )}
 
+      <MapConditions mapState={game.mapState} mapTopology={game.mapTopology} players={game.players} phase={game.phase} />
       <div className={`tcg-main ${logOpen ? '' : 'no-log'}`}>
         {/* ── 战场主体：3D 战场（WebGL 可用时默认）或沉浸牌桌 2D 回退 ── */}
         <section className={`battlefield ${use3d ? 'bt3d-stage' : 'bt-table'} anim-in ${game.phase === 'over' ? 'is-over' : ''}`} data-pace={queueState.pace}>
@@ -798,8 +816,8 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
             <div className="move-banner battle-movement" key={pres.moveBanner.key} role="status">
               {pres.moveBanner.moves.map(move => (
                 <span key={move.pid}>🚶 <b>{game.players.find(p => p.id === move.pid)?.name ?? move.pid}</b>{' '}
-                  {move.tower === 'enter' ? `进入 ${move.toRoom} 的高塔` : move.tower === 'exit' && move.fromRoom === move.toRoom
-                    ? `离开 ${move.toRoom} 的高塔` : `${move.fromRoom} → ${move.toRoom}`}
+                  {move.tower === 'enter' ? `进入 ${zoneName(move.toRoom)} 的高塔` : move.tower === 'exit' && move.fromRoom === move.toRoom
+                    ? `离开 ${zoneName(move.toRoom)} 的高塔` : `${zoneName(move.fromRoom)} → ${zoneName(move.toRoom)}`}
                 </span>
               ))}
             </div>
@@ -840,7 +858,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
           {!use3d && (
             <>
           {/* 切回 3D 入口（WebGL 可用且未失败时；3D 侧按钮对称提供「2D」） */}
-          {webglOk && !battle3d.failed && (
+          {canUse3d && !battle3d.failed && (
             <div className="bt3d-corner">
               <button className="tcg-btn ghost tiny" title="切换到 3D 战场" onClick={toggleRenderer}>3D</button>
             </div>
@@ -892,7 +910,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
             >
               <div className="bt-mine-head">
                 <span className="bt-mine-icon">🏠</span>
-                <span>◈ {me.room} · 我的房间</span>
+                <span>◈ {zoneName(me.room)} · 我的房间</span>
                 <span className="zone-n">{myRoomMembers.length} 人{myRoomMembers.some((m) => m.id === game.currentActor) ? ' · 行动中' : ''}</span>
                 {mud?.room === me.room && <span className="ruins-mud-chip" data-active={mud.active}>{mud.active ? '泥潭封路' : '积水预警'}</span>}
                 <RoomSlotMachines room={me.room} players={game.players} />
@@ -1058,7 +1076,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                               if (!r.ok) setBerserkMsg(r.error || '暴走释放失败');
                             }}
                           >
-                            {p.name}（{p.charName} · {fmtHp(p.hp)} HP · {p.room}）
+                            {p.name}（{p.charName} · {fmtHp(p.hp)} HP · {zoneName(p.room)}）
                           </button>
                         ))}
                       </div>
@@ -1136,24 +1154,26 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                       {use3d && crowdedArena && selAction.targetHint && !selAction.multiTarget && validTargets.length > 0 && (
                         <select aria-label="目标玩家" value={selTarget} onChange={e => setSelTarget(e.target.value)}>
                           <option value="">选择目标玩家</option>
-                          {validTargets.map(p => <option key={p.id} value={p.id}>{p.name} · {p.room}</option>)}
+                          {validTargets.map(p => <option key={p.id} value={p.id}>{p.name} · {zoneName(p.room)}</option>)}
                         </select>
                       )}
                       {(selAction.roomHint || selAction.key === 'move') && (use3d && !crowdedArena ? (
                         // 3D：直接点击战场中发绿光的房间（石台绿光高亮），不再依赖下拉框
                         <span className="room-pick-hint">
                           {selRoom
-                            ? <>已选房间 <b>{selRoom}</b> · 点击其他发绿光房间可更改</>
+                            ? <>已选房间 <b>{zoneName(selRoom)}</b> · 点击其他发绿光房间可更改</>
                             : '🗺️ 点击战场中发绿光的房间'}
                         </span>
                       ) : (
                         <select aria-label="目标房间" value={selRoom} onChange={(e) => setSelRoom(e.target.value)}>
                           {use3d && <option value="">选择目标房间</option>}
-                          {game.roomIds.map((r) => (
-                            <option key={r} value={r} disabled={r === blockedRoom || (!!selAction.roomExcludeCurrent && r === actor?.room)}>
-                              {r}（{game.players.filter((p) => p.alive && p.room === r).map((p) => p.name).join('、') || '空'}{r === blockedRoom ? ' · 泥潭封路' : selAction.roomExcludeCurrent && r === actor?.room ? ' · 当前房间不可选' : ''}）
-                            </option>
-                          ))}
+                          {game.roomIds.map(room => {
+                            const error = roomError(room);
+                            const occupants = game.players.filter(p => p.alive && p.room === room).map(p => p.name).join('、');
+                            return <option key={room} value={room} disabled={!!error}>
+                              {zoneName(room)}（{occupants || '空'}{error ? ` · ${error}` : ''}）
+                            </option>;
+                          })}
                         </select>
                       ))}
                       {(() => {
@@ -1182,7 +1202,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                         </select>
                       )}
                       {blockedRoom && <span className="ruins-mud-chip" data-active="true">{blockedRoom} 泥潭封路，下回合恢复</span>}
-                      <button className="tcg-btn" disabled={!!selectedDisabledReason || (!!selAction.targetHint && (selAction.multiTarget ? selTargets.length === 0 : !selTarget)) || ((selAction.roomHint || selAction.key === 'move') && (!selRoom || selRoom === blockedRoom || (selAction.roomExcludeCurrent && selRoom === actor?.room))) || (!!selAction.sealHint && !selSeal)} onClick={confirmAction}>{selAction.manual ? '确认并拉杆' : '确认发动'}</button>
+                      <button className="tcg-btn" disabled={!!selectedDisabledReason || (!!selAction.targetHint && (selAction.multiTarget ? selTargets.length === 0 : !selTarget)) || ((selAction.roomHint || selAction.key === 'move') && (!selRoom || !!roomError(selRoom))) || (!!selAction.sealHint && !selSeal)} onClick={confirmAction}>{selAction.manual ? '确认并拉杆' : '确认发动'}</button>
                       <button className="tcg-btn ghost" onClick={resetSelection}>取消</button>
                       {(selectedDisabledReason || actMsg) && <span className="error-text">{selectedDisabledReason || actMsg}</span>}
                     </div>

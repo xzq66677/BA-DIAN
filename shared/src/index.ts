@@ -5,6 +5,8 @@
 
 export * from './types.js';
 export * from './room-limits.js';
+export * from './map-config.js';
+export * from './map-state.js';
 export * from './announce.js';
 export * from './rng.js';
 export * from './judge.js';

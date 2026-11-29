@@ -6,7 +6,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 
-import { PROTOCOL_VERSION } from '../../shared/src/protocol.js';
+import { PROTOCOL_VERSION, type GameSnapshot } from '../../shared/src/protocol.js';
+import { roomMapConfig } from '../../shared/src/map-config.js';
 
 import { startTestServer, type TestServer } from '../support/test-server.js';
 
@@ -125,6 +126,41 @@ describe('拔典联机系统', () => {
       const game = (await started).game as { ruins?: unknown };
       expect(Boolean(game.ruins)).toBe(weather);
     } finally { host.disconnect(); guest.disconnect(); }
+  });
+
+  it('雾港重连恢复当前行动、全部地图状态和未来预告', async () => {
+    type Seat = { playerId: string; token: string };
+    const host = await connect();
+    const resumed = await connect();
+    try {
+      const map = roomMapConfig('tidal-clocktower');
+      const created = await emit<{ ok: boolean; code: string; seats: Seat[] }>(host, 'room:create', {
+        name: '雾港房主', localPlayers: ['雾港房主', '本地玩家'], map,
+      });
+      expect(created.ok).toBe(true);
+      const [a, b] = created.seats.map(seat => ({ code: created.code, ...seat }));
+      expect((await emit(host, 'room:start', { ...a, seed: 8 })).ok).toBe(true);
+      expect((await emit(host, 'game:throw', { ...a, throw: 'rock' })).ok).toBe(true);
+      expect((await emit(host, 'game:throw', { ...b, throw: 'rock' })).ok).toBe(true);
+      expect((await emit(host, 'game:throw', { ...a, throw: 'rock' })).ok).toBe(true);
+      const beforeReconnect = waitForGame(host);
+      expect((await emit(host, 'game:throw', { ...b, throw: 'scissors' })).ok).toBe(true);
+      const game = (await beforeReconnect).game as GameSnapshot;
+      expect(game).toMatchObject({
+        roundNo: 2, mapId: 'tidal-clocktower', currentActor: a.playerId,
+        mapState: { forecast: { round: 3 } },
+        legalMoves: expect.any(Array), mapActions: expect.any(Array),
+      });
+      host.disconnect();
+      const resumedState = waitForGame(resumed);
+      expect((await emit(resumed, 'room:reconnect', a)).ok).toBe(true);
+      const update = await resumedState;
+      expect(update.catchUp).toBe(true);
+      expect(update.game).toEqual(game);
+    } finally {
+      host.disconnect();
+      resumed.disconnect();
+    }
   });
 
   it('拒绝未知地图和无效天气选项', async () => {

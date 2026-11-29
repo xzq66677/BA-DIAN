@@ -8,6 +8,7 @@
 
 | 编号 | 未完成事项 | 状态 | 剩余工作及来源 |
 |---|---|---|---|
+| MAP-107 / #125 | 雾港潮汐钟楼：第二张可玩地图 | IN_PROGRESS | 实现 2–10 人七区拓扑、五种潮汐机制、回合预告、地图行动、重连与回放、AI 和 GLB provider 接口。场景资产后续接入。 [Issue #125](https://github.com/xzq66677/BA-DIAN/issues/125) |
 | #85 | 飞天水螅「吹」支持指定落点房间 | REVIEW | 多目标 + 房间组合选择；塔内/同房间目标统一吹到指定其他房间；AI 自动补合法落点；README/CHANGELOG/规则文档同步。 [Issue #85](https://github.com/xzq66677/BA-DIAN/issues/85) · [PR #86](https://github.com/xzq66677/BA-DIAN/pull/86) |
 | #77 | 四角色正式资产、战斗演出适配与交接 | REVIEW | 鬼影、狂猎、佝偻弓箭手、飞天水螅采用正式角色 ID 接入 GLB。 [接入说明](docs/FOUR_CHARACTER_INTEGRATION.md) · [Issue #77](https://github.com/xzq66677/BA-DIAN/issues/77) |
 | #83 | 飞天水蛭归零终局与 AI 目标过滤 | REVIEW | 亡魂不再阻止唯一幸存者获胜；AI 目标与暴走选择统一排除血量归零角色。 [Issue #83](https://github.com/xzq66677/BA-DIAN/issues/83) |

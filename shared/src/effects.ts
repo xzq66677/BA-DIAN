@@ -65,8 +65,7 @@ export function sealableActions(game: GameLike, pid: PlayerId): SealableAction[]
 
   if (cd?.rangedNeedsAim) push('aim', BASE_LABELS.aim);
   // 地图行动（如悬浮遗迹的房间交互）
-  const mapActions = (game as GameLike & { map?: { actions?: Map<string, { label: string }> } }).map?.actions;
-  if (mapActions) for (const [name, def] of mapActions) push(name, def.label);
+  for (const { key, label } of game.mapActionViews?.(pid) ?? []) push(key, label);
   // 角色专属技能
   for (const a of cd?.actions ?? []) push(a.name, a.label);
   return out;

@@ -1,4 +1,5 @@
 import type { MapId } from './maps.js';
+import type { MapConfig } from './map-config.js';
 import type { ActionRequest, GamePlayerConfig, PlayerId, RuleConfig, Throw } from './types.js';
 
 /**
@@ -21,6 +22,7 @@ export interface MatchSetup {
   players: GamePlayerConfig[];
   rules: Partial<RuleConfig>;
   mapId: MapId;
+  mapConfig?: MapConfig;
   logSeqOffset: number;
 }
 

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameSnapshot, SnapPlayer } from '../net.js';
+import { mapZoneLabel } from '../../../shared/src/map-state.js';
 import { hasThrown, throwViewOf } from './throw-view.js';
 import {
   type FxView, type HitView, type HealView, type DeathView, type ReviveView,
@@ -56,7 +57,7 @@ export function BtRoom({ rid, pos, arcLen, game, pres, myIds, selActionHint, val
     >
       <div className="bt-room-head">
         <span className="bt-room-icon">{ROOM_TOTEM[rid] ?? '◈'}</span>
-        <span className="bt-room-name">◈ {rid}</span>
+        <span className="bt-room-name">◈ {mapZoneLabel(game.mapTopology, rid)}</span>
         <span className="zone-n">{members.length > 0 ? `${members.length} 人${hasActor ? ' · 行动中' : ''}` : '空房间'}</span>
         {mud && <span className="ruins-mud-chip" data-active={mud.active}>{mud.active ? '泥潭封路' : '积水预警'}</span>}
         <RoomSlotMachines room={rid} players={game.players} />

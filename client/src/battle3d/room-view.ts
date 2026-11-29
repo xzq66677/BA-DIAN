@@ -26,48 +26,72 @@ export interface RoomView {
   bombMarker: THREE.Group | null;
 }
 
-interface RoomLabelControls {
+export interface RoomViewOptions {
+  foundation?: 'rock' | 'quay';
+  showTotem?: boolean;
+}
+
+export interface RoomLabelControls {
   canPick(rid: string): boolean;
   pick(rid: string): void;
   hover(rid: string): void;
 }
 
-export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls): RoomView {
+export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls, options: RoomViewOptions = {}): RoomView {
   const rid = anchor.id;
   const vis = roomVisual(rid);
   const group = new THREE.Group();
+  const quay = options.foundation === 'quay';
   group.userData.room = rid;
   const { center: pos0, yaw } = anchor;
   group.position.set(pos0.x, 0, pos0.z);
   group.rotation.y = yaw;
-  group.add(island(anchor.radius, pos0.x + pos0.z, 2.55));
+  if (quay) {
+    const footing = new THREE.Mesh(
+      new THREE.CylinderGeometry(anchor.radius * 0.9, anchor.radius * 0.98, 1.8, 32),
+      new THREE.MeshStandardMaterial({ color: 0x40565b, roughness: 0.94 }),
+    );
+    footing.name = 'room-quay-footing';
+    footing.position.y = 0.18;
+    group.add(footing);
+  } else {
+    group.add(island(anchor.radius, pos0.x + pos0.z, 2.55));
+  }
 
   // 石台主体（六棱柱，有厚度）
-  const baseMat = new THREE.MeshStandardMaterial({ color: RUINS_COLORS.ashlar, roughness: 0.9, flatShading: true });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.roomRadius, TABLE.roomRadius * 1.02, PLATFORM_H, 6), baseMat);
+  const baseMat = new THREE.MeshStandardMaterial({ color: RUINS_COLORS.ashlar, roughness: 0.9, flatShading: !quay });
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(TABLE.roomRadius, TABLE.roomRadius * 1.02, PLATFORM_H, quay ? 48 : 6),
+    baseMat,
+  );
+  base.name = 'room-base';
   base.position.y = PLATFORM_H / 2;
-  base.rotation.y = Math.PI / 6;
+  if (!quay) base.rotation.y = Math.PI / 6;
   base.userData = { room: rid };
   group.add(base);
   // 台面（主题地面色）
-  const topMat = new THREE.MeshStandardMaterial({ color: 0x666a75, roughness: 0.9, flatShading: true });
+  const topMat = new THREE.MeshStandardMaterial({ color: 0x666a75, roughness: 0.9, flatShading: !quay });
   topMat.color.lerp(new THREE.Color(vis.base), 0.44);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(TABLE.roomRadius * 0.94, TABLE.roomRadius * 0.94, 0.14, 6), topMat);
+  const top = new THREE.Mesh(
+    new THREE.CylinderGeometry(TABLE.roomRadius * 0.94, TABLE.roomRadius * 0.94, 0.14, quay ? 48 : 6),
+    topMat,
+  );
+  top.name = 'room-top';
   top.position.y = PLATFORM_H + 0.02;
-  top.rotation.y = Math.PI / 6;
+  if (!quay) top.rotation.y = Math.PI / 6;
   group.add(top);
   const inlay = new THREE.Mesh(
-    new THREE.TorusGeometry(anchor.radius * 0.64, 0.018, 3, 6),
+    new THREE.TorusGeometry(anchor.radius * 0.64, 0.018, 3, quay ? 48 : 6),
     new THREE.MeshBasicMaterial({ color: RUINS_COLORS.bronze, transparent: true, opacity: 0.45 }),
   );
-  inlay.rotation.set(-Math.PI / 2, 0, Math.PI / 6);
+  inlay.rotation.set(-Math.PI / 2, 0, quay ? 0 : Math.PI / 6);
   inlay.position.y = anchor.floor + 0.006;
   group.add(inlay);
   // 台面边缘发光描边（状态主视觉之一）
   const edgeMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.4 });
-  const edgeGlow = new THREE.Mesh(new THREE.TorusGeometry(TABLE.roomRadius * 0.97, 0.035, 6, 6), edgeMat);
+  const edgeGlow = new THREE.Mesh(new THREE.TorusGeometry(TABLE.roomRadius * 0.97, 0.035, 6, quay ? 64 : 6), edgeMat);
   edgeGlow.rotation.x = Math.PI / 2;
-  edgeGlow.rotation.z = Math.PI / 6;
+  edgeGlow.rotation.z = quay ? 0 : Math.PI / 6;
   edgeGlow.position.y = PLATFORM_H + 0.1;
   group.add(edgeGlow);
 
@@ -104,10 +128,12 @@ export function buildRoomView(anchor: RoomAnchor, controls: RoomLabelControls): 
   group.add(pole, beacon);
 
   // 全尺寸主题图腾（平台后半部）
-  const totem = buildTotem(vis.totem, vis.prop);
-  totem.position.set(0, anchor.floor, -TABLE.roomRadius * 0.68);
-  totem.scale.setScalar(0.61);
-  group.add(totem);
+  if (options.showTotem !== false) {
+    const totem = buildTotem(vis.totem, vis.prop);
+    totem.position.set(0, anchor.floor, -TABLE.roomRadius * 0.68);
+    totem.scale.setScalar(0.61);
+    group.add(totem);
+  }
 
   const label = document.createElement('div');
   label.className = 'b3-roomlabel';

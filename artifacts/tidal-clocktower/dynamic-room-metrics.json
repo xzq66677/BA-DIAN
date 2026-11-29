@@ -1,0 +1,91 @@
+[
+  {
+    "name": "10p-desktop",
+    "players": 10,
+    "viewport": {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    "diagnostics": {
+      "fx": 0,
+      "slotDrops": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 10,
+      "rooms": 10,
+      "bodiesHidden": 0,
+      "calls": 376,
+      "triangles": 293147,
+      "geometries": 368,
+      "textures": 270,
+      "bridges": 20,
+      "pixelRatio": 1,
+      "canvasBacking": [
+        1440,
+        775
+      ],
+      "roomLabels": 10,
+      "roots": [
+        {
+          "name": "tidal-clocktower-scenery",
+          "meshes": 52,
+          "instances": 196
+        },
+        {
+          "name": "Group",
+          "meshes": 29,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 29,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 30,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 33,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 37,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 31,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 33,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 30,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 31,
+          "instances": 0
+        },
+        {
+          "name": "Group",
+          "meshes": 33,
+          "instances": 0
+        }
+      ],
+      "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "errors": [],
+    "screenshot": "D:\\AI工作区\\badian-game\\.codex-tidal-clocktower\\artifacts\\tidal-clocktower\\10p-desktop-overview.png"
+  }
+]

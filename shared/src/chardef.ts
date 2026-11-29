@@ -35,6 +35,7 @@ export interface GameLike {
   towerWallBetween(a: PlayerId, b: PlayerId): boolean;
   /** 地图级移动限制（悬浮遗迹等）：能否从当前房间移动到目标房间 */
   isMoveBlocked(pid: PlayerId, room: RoomId): boolean;
+  mapActionViews?(pid: PlayerId): import('./types.js').ExtraActionView[];
   /**
    * 房间级伤害吸收：让高塔等环境结构优先承受一次房间级效果，返回是否被吸收。
    * 统一入口见 `damage.ts` 的 dealRoomDamage（吸收 + 房间成员结算）。
