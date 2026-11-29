@@ -1000,7 +1000,8 @@ function collapseTower(game: GameLike, owner: PlayerId, source?: PlayerId): void
  * 15. 飞天水螅（Issue #71）
  *
  * - 血量 3、攻击 1.5；
- * - 消耗一次行动造玄武岩高塔（需 2 次行动造完）：塔 6 点耐久，塔内有人时吸收所在房间的房间级伤害（塔内无人时塔不承伤，塔外玩家正常结算）；
+ * - 消耗一次行动造玄武岩高塔（需 2 次行动造完）：塔 6 点耐久，吸收所在房间的房间级伤害——无论塔内是否有人，
+ *   房间级伤害都会击中高塔（塔内无人也会被炸塌）；塔壁只豁免塔内玩家，塔外玩家不受塔保护、正常结算；
  *   塔内外隔绝、算作新房间，建成后自身进入塔内；
  * - 自身与敌人同处塔内时，敌人行动前须判定：胜→正常行动、平→本次行动无效、负→攻击自己；
  * - 吸/吹各消耗一次行动：
@@ -1010,7 +1011,7 @@ function collapseTower(game: GameLike, owner: PlayerId, source?: PlayerId): void
 const waterSnake: CharDef = {
   id: 'water-snake',
   name: '飞天水螅',
-  desc: '血量3、攻击1.5，无法主动回复。花两次行动在当前房间建造玄武岩高塔：塔有6点耐久，塔内有人时由塔吸收房间级伤害（塔内无人时塔不承伤，塔外玩家不受塔保护）；塔内外隔绝，建成后自身进入塔内。与敌人同处塔内时，敌人行动前须判定，胜则正常行动，平局本次无效，输则攻击自己。吸/吹各消耗一次行动：吸把敌人拉到自己房间或吸进塔内；吹把塔内或同房间的敌人送到指定的其他房间。死后化为亡魂，仍可猜拳和使用吸/吹，且不可被攻击。',
+  desc: '血量3、攻击1.5，无法主动回复。花两次行动在当前房间建造玄武岩高塔：塔有6点耐久，吸收房间级伤害——无论塔内是否有人，伊万/三刀等房间级伤害都会击中高塔（塔内无人也会被炸塌）；塔壁只豁免塔内玩家，塔外玩家不受塔保护。塔内外隔绝，建成后自身进入塔内。与敌人同处塔内时，敌人行动前须判定，胜则正常行动，平局本次无效，输则攻击自己。吸/吹各消耗一次行动：吸把敌人拉到自己房间或吸进塔内；吹把塔内或同房间的敌人送到指定的其他房间。死后化为亡魂，仍可猜拳和使用吸/吹，且不可被攻击。',
   hp: 3,
   attack: 1.5,
   attackType: 'melee',
@@ -1026,15 +1027,13 @@ const waterSnake: CharDef = {
     if (st.posthumous === true) return 'skip';
   },
   /**
-   * 高塔吸收所在房间的房间级伤害，塔内玩家由塔壁保护。
-   * 只有塔内存在（存活的）玩家时塔才为这波伤害承伤（Issue #128）：
-   * 塔内无人时塔外玩家的房间级伤害不由塔吸收，塔外玩家正常结算。
+   * 高塔吸收所在房间的房间级伤害，塔内玩家由塔壁保护（Issue #128 最终定案 2026-11-29）：
+   * 高塔是房间内的实体结构——**无论塔内是否有人**，房间级伤害（伊万/三刀/炸弹等）都会击中高塔
+   * （耐久扣减、归零坍塌"爆炸"）；但塔壁**只豁免塔内玩家**，塔外玩家不受塔保护、按房间级伤害正常结算。
    */
   absorbRoomDamage: ({ game, owner, room, amount, source, tag }) => {
     const st = waterSnakeState(game, owner);
     if (st.towerBaseRoom !== room || !(st.towerHp > 0)) return false;
-    const hasOccupants = game.aliveIds().some((pid) => game.isInTower(pid) && game.players[pid].room === room);
-    if (!hasOccupants) return false;
     damageTower(game, owner, amount, { source, tag });
     return true;
   },
@@ -1140,7 +1139,7 @@ const waterSnake: CharDef = {
     {
       name: 'buildTower',
       label: '造玄武岩高塔',
-      desc: '消耗本次行动建造高塔（需 2 次行动造完）：塔 6 点耐久，塔内有人时由塔吸收房间级伤害，塔内外隔绝、算作新房间；建成后自身进入塔内。',
+      desc: '消耗本次行动建造高塔（需 2 次行动造完）：塔 6 点耐久并吸收房间级伤害（塔内无人也会被炸塌），塔内外隔绝、算作新房间；建成后自身进入塔内。',
       targetHint: 'none',
       validate: (ctx) => {
         const st = waterSnakeState(ctx.game, ctx.actor);

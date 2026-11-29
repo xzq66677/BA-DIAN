@@ -185,12 +185,12 @@ describe('飞天水螅：高塔耐久与禁疗', () => {
     });
   });
 
-  it('塔内无人时大伊万不由高塔吸收：塔外玩家正常淘汰、塔安然无恙（Issue #128）', () => {
+  it('塔内无人时大伊万仍击中高塔：塔承伤爆炸坍塌，塔外玩家正常淘汰（Issue #128 定案）', () => {
     const g = makeGame([{ id: 'A', char: 'water-snake' }, { id: 'B' }]);
     g.players.A.room = 'R1';
     g.players.B.room = 'R1';
     buildTowerDirectly(g, 'R1');
-    // 水螅走出塔：塔仍在 R1，但塔内已无人
+    // 水螅走出塔：塔仍在 R1，但塔内已无人——高塔是房间内实体结构，仍会被炸毁
     g.relocatePlayer('A', 'R1', false);
     expect(g.players.A.char.inTower).toBe(false);
     g.addDeferred({ kind: 'ivan', room: 'R1', source: 'B', explodeRound: g.roundNo, createdAtRound: g.roundNo });
@@ -198,18 +198,20 @@ describe('飞天水螅：高塔耐久与禁疗', () => {
     throws(g, { A: 'rock', B: 'scissors' });
     expect(g.submitAction('A', { type: 'skip' }).ok).toBe(true);
 
-    // 塔未被击中：耐久不变、未坍塌
-    expect(g.charState('A').towerBaseRoom).toBe('R1');
-    expect(g.charState('A').towerHp).toBe(6);
-    expect(g.logs.some((log) => log.data?.towerHit === true)).toBe(false);
-    expect(g.logs.some((log) => log.data?.towerCollapse === true)).toBe(false);
-    // 塔外玩家正常承伤：B 淘汰；A 血量 3 吃满伊万 → 化为亡魂
+    // 塔承伤爆炸：999999 溢出 → 吸收 6 点并坍塌
+    expect(g.logs.find((log) => log.data?.towerHit === true)?.data).toMatchObject({
+      tower: 'R1', amount: 6, hpBefore: 6, hpAfter: 0, tag: 'ivan',
+    });
+    expect(g.logs.some((log) => log.data?.towerCollapse === true)).toBe(true);
+    expect(g.charState('A').towerBaseRoom).toBeNull();
+    expect(g.charState('A').towerHp).toBe(0);
+    // 塔壁只豁免塔内玩家：塔外玩家正常承伤——B 淘汰；A 吃满伊万 → 化为亡魂
     expect(g.players.B.alive).toBe(false);
     expect(g.charState('A').posthumous).toBe(true);
     expect(g.players.A.hp).toBe(0);
   });
 
-  it('塔内无人时伍六七三刀不由高塔吸收：塔外玩家正常受伤、塔耐久不变（Issue #128）', () => {
+  it('塔内无人时伍六七三刀仍击中高塔：塔扣耐久，塔外玩家正常受伤（Issue #128 定案）', () => {
     const g = makeGame([{ id: 'A', char: 'water-snake' }, { id: 'B' }]);
     g.players.A.room = 'R1';
     g.players.B.room = 'R1';
@@ -222,9 +224,12 @@ describe('飞天水螅：高塔耐久与禁疗', () => {
     throws(g, { A: 'rock', B: 'scissors' });
     expect(g.submitAction('A', { type: 'skip' }).ok).toBe(true);
 
+    // 塔被三刀击中：一波吸收 3 点耐久（6→3），未坍塌
+    expect(g.logs.find((log) => log.data?.towerHit === true)?.data).toMatchObject({
+      tower: 'R1', amount: 3, hpBefore: 6, hpAfter: 3, tag: 'wuliuqi-slash',
+    });
     expect(g.charState('A').towerBaseRoom).toBe('R1');
-    expect(g.charState('A').towerHp).toBe(6);
-    expect(g.logs.some((log) => log.data?.towerHit === true)).toBe(false);
+    expect(g.charState('A').towerHp).toBe(3);
     // 塔外玩家正常吃满三刀（3×1 伤）
     expect(g.players.B.hp).toBe(27);
     expect(g.players.B.alive).toBe(true);
