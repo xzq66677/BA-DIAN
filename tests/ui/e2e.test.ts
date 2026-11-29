@@ -94,7 +94,8 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       await page.getByRole('button', { name: /开始对局/ }).click();
       const conditions = page.getByRole('complementary', { name: '地图状态' });
       await expect(conditions).toContainText('第 2 回合预告');
-      await expect(conditions.locator('.tm-map')).toBeVisible();
+      // 小地图悬浮在战场左下角，不挤占战场空间
+      await expect(page.locator('.battlefield .tm-overlay .tm-map')).toBeVisible();
       await expect(conditions.locator('.tm-legend')).toBeVisible();
       await conditions.getByText('玩法说明', { exact: true }).click();
       await expect(conditions.getByText(/攻击伤害与受到伤害均 \+0\.5/)).toBeVisible();

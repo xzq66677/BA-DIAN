@@ -6,13 +6,15 @@ import { TidalMiniMap, TidalMiniMapLegend, type MiniPlayer } from './tidal-minim
 type MapConditionsProps = Pick<MapSnapshotFields, 'mapState' | 'mapTopology'> & {
   players: readonly MiniPlayer[];
   phase: GamePhase;
-  /** 本地玩家 id（回放等无本地视角场景不传）：用于「我的位置」风险提示与小地图高亮。 */
+  /** 本地玩家 id（回放等无本地视角场景不传）：用于「我的位置」风险提示。 */
   myId?: string;
+  /** 内联小地图（回放页等无战场悬浮层的场景）；对局页改用战场左下角悬浮层。 */
+  inlineMap?: boolean;
 };
 
 const SUPPLY_LABEL = (kind: keyof typeof TIDAL_SUPPLY_NAMES) => TIDAL_SUPPLY_NAMES[kind];
 
-export function MapConditions({ mapState, mapTopology, players, phase, myId }: MapConditionsProps) {
+export function MapConditions({ mapState, mapTopology, players, phase, myId, inlineMap }: MapConditionsProps) {
   if (mapState?.kind !== 'tidal-clocktower' || !mapTopology) return null;
   const zone = (room: string) => mapZoneLabel(mapTopology, room);
   const playerName = (id: string) => players.find(player => player.id === id)?.name ?? id;
@@ -60,30 +62,36 @@ export function MapConditions({ mapState, mapTopology, players, phase, myId }: M
     if (!mine.length) mine.push('你所在区域本轮无直接风险');
   }
 
+  const textRows = (
+    <>
+      <div>
+        <strong>{MAP_NAMES[mapState.kind]} · 本轮</strong>
+        <span>{current.join(' · ') || '本轮无额外地图效果'}</span>
+      </div>
+      {phase !== 'over' && next.length > 0 && (
+        <div className="map-forecast" role="status">
+          <strong>第 {forecast.round} 回合预告</strong>
+          <span>{next.join(' · ')}</span>
+        </div>
+      )}
+      {mine.length > 0 && (
+        <div className="map-mine" role="status">
+          <strong>我的位置</strong>
+          <span>{mine.join(' · ')}</span>
+        </div>
+      )}
+      {carried.length > 0 && <div><strong>持有补给</strong><span>{carried.join(' · ')}</span></div>}
+    </>
+  );
+
   return (
     <aside className="map-conditions" aria-label="地图状态">
-      <div className="map-top">
-        <TidalMiniMap mapState={mapState} mapTopology={mapTopology} players={players} myId={myId} />
-        <div className="map-top-text">
-          <div>
-            <strong>{MAP_NAMES[mapState.kind]} · 本轮</strong>
-            <span>{current.join(' · ') || '本轮无额外地图效果'}</span>
-          </div>
-          {phase !== 'over' && next.length > 0 && (
-            <div className="map-forecast" role="status">
-              <strong>第 {forecast.round} 回合预告</strong>
-              <span>{next.join(' · ')}</span>
-            </div>
-          )}
-          {mine.length > 0 && (
-            <div className="map-mine" role="status">
-              <strong>我的位置</strong>
-              <span>{mine.join(' · ')}</span>
-            </div>
-          )}
-          {carried.length > 0 && <div><strong>持有补给</strong><span>{carried.join(' · ')}</span></div>}
+      {inlineMap ? (
+        <div className="map-top">
+          <TidalMiniMap mapState={mapState} mapTopology={mapTopology} players={players} myId={myId} />
+          <div className="map-top-text">{textRows}</div>
         </div>
-      </div>
+      ) : textRows}
       <TidalMiniMapLegend />
       <details className="map-rules">
         <summary>玩法说明</summary>

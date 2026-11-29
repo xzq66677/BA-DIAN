@@ -29,6 +29,7 @@ import { Battle3D, detectWebGL, preferredRenderer, setPreferredRenderer } from '
 import { clearSessionDegraded } from '../battle3d/gl-policy.js';
 import { hasMapProvider } from '../battle3d/map-provider.js';
 import { MapConditions } from '../battle/map-conditions.js';
+import { TidalMiniMapOverlay } from '../battle/tidal-minimap.js';
 import { AnnounceDrawer, GlobalAnnounceBanner } from '../battle/announce-view.js';
 import { atkOf, CardDetail, CharCardView, MySeat, RoomSlotMachines } from '../battle/game-cards.js';
 import { BtRoom, IvanProjectile } from '../battle/game-table.js';
@@ -810,6 +811,8 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       <div className={`tcg-main ${logOpen ? '' : 'no-log'}`}>
         {/* ── 战场主体：3D 战场（WebGL 可用时默认）或沉浸牌桌 2D 回退 ── */}
         <section className={`battlefield ${use3d ? 'bt3d-stage' : 'bt-table'} anim-in ${game.phase === 'over' ? 'is-over' : ''}`} data-pace={queueState.pace}>
+          {/* 潮汐钟楼：战场左下角悬浮小地图（可折叠），不挤占战场空间 */}
+          <TidalMiniMapOverlay mapState={game.mapState} mapTopology={game.mapTopology} players={game.players} myId={meId} />
           {/* 全局播报：所有公开动作的战场中央横幅（服务端权威，带时间戳与停留时长） */}
           {pres.globalAnnounce && <GlobalAnnounceBanner item={pres.globalAnnounce} />}
           {pres.moveBanner && (
