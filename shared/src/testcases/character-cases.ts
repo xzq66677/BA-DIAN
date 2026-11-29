@@ -1368,7 +1368,7 @@ export const CHARACTER_CASES: TestCase[] = [
   },
   {
     id: 'TC-C105', name: '狂猎：受击猜拳胜利 → 抵消伤害、反击 1 伤并上马', category: 'character', charId: 'wild-hunt', seed: 308,
-    desc: '受到攻击时猜拳（平局重掷）：胜利则本次伤害抵消、反击 1 伤、上马 1 回合；失败正常受伤',
+    desc: '受到攻击时猜拳（平局重掷）：胜利则本次伤害抵消、反击 1 伤、上马 3 回合；失败正常受伤',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'wild-hunt' }, 'B'], 308);
       g.players.A.room = 'R1';
@@ -1379,10 +1379,12 @@ export const CHARACTER_CASES: TestCase[] = [
       const seq = [0, 1];
       const original = g.rng.int.bind(g.rng);
       (g.rng as unknown as { int: (n: number) => number }).int = (n: number) => (i < seq.length ? Math.min(seq[i++], n - 1) : original(n));
+      const roundBefore = g.roundNo;
       const r = g.submitAction('B', { type: 'attack', targetId: 'A' });
-      const ok = r.ok && hpOf(g, 'A') === 4 && hpOf(g, 'B') === 1 && g.hasStatus('A', 'mounted');
-      return check(ok, '判定胜利：伤害抵消、反击 1 伤、上马 1 回合',
-        `ok=${r.ok}, hpA=${hpOf(g, 'A')}, hpB=${hpOf(g, 'B')}, mounted=${g.hasStatus('A', 'mounted')}`, g);
+      const ok = r.ok && hpOf(g, 'A') === 4 && hpOf(g, 'B') === 1 && g.hasStatus('A', 'mounted')
+        && g.charState('A').mountExpiresRound === roundBefore + 3;
+      return check(ok, '判定胜利：伤害抵消、反击 1 伤、上马 3 回合',
+        `ok=${r.ok}, hpA=${hpOf(g, 'A')}, hpB=${hpOf(g, 'B')}, mounted=${g.hasStatus('A', 'mounted')}, expires=${g.charState('A').mountExpiresRound}, round=${roundBefore}`, g);
     }),
   },
   {

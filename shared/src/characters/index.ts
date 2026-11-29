@@ -763,7 +763,7 @@ function mountWildHunt(game: GameLike, owner: PlayerId, rounds: number): void {
  *
  * - 血量 4、攻击 1；
  * - 受到**攻击**时与来源猜拳判定（平局重掷直到分出胜负）：
- *   赢 → 抵消本次伤害并反击（未骑乘：反击 1 伤并上马 1 回合；已骑乘：反击改为 6 伤，使用后下马）；
+ *   赢 → 抵消本次伤害并反击（未骑乘：反击 1 伤并上马 3 回合；已骑乘：反击改为 6 伤，使用后下马）；
  *   输 → 正常受伤；
  * - 骑乘期间攻击无视距离并带位移（攻击后移动到目标房间）、伤害 ×2；
  *   骑乘的**最后一回合**攻击变为 6 伤单体；
@@ -773,7 +773,7 @@ function mountWildHunt(game: GameLike, owner: PlayerId, rounds: number): void {
 const wildHunt: CharDef = {
   id: 'wild-hunt',
   name: '狂猎',
-  desc: '血量4、攻击1。受到攻击时与来源猜拳判定（双方亲自出拳，平局重掷直到分出胜负）：赢则抵消本次伤害并反击——未骑乘时反击1伤并上马1回合，已骑乘时反击改为6伤、用后下马；输则正常受伤。骑乘期间攻击无视距离并带位移（攻击后移动到目标房间）、伤害×2；骑乘的最后一回合攻击变为6伤单体（可叠加击杀加成）。可消耗一次行动主动上马2回合。每次击杀敌人后攻击×1.5（可叠加）。',
+  desc: '血量4、攻击1。受到攻击时与来源猜拳判定（双方亲自出拳，平局重掷直到分出胜负）：赢则抵消本次伤害并反击——未骑乘时反击1伤并上马3回合，已骑乘时反击改为6伤、用后下马；输则正常受伤。骑乘期间攻击无视距离并带位移（攻击后移动到目标房间）、伤害×2；骑乘的最后一回合攻击变为6伤单体（可叠加击杀加成）。可消耗一次行动主动上马2回合。每次击杀敌人后攻击×1.5（可叠加）。',
   hp: 4,
   attack: 1,
   attackType: 'melee',
@@ -795,7 +795,7 @@ const wildHunt: CharDef = {
     const parryWin = (detail: string, ties: number) => {
       const mountedNow = st.mounted === true;
       const counterAmount = mountedNow ? 6 : 1;
-      game.log('trigger', `⚔ ${game.players[self].name} 受击判定成功：${detail} → 抵消伤害并反击 ${fmtNum(counterAmount)} 点${mountedNow ? '（用后下马）' : '（上马 1 回合）'}`,
+      game.log('trigger', `⚔ ${game.players[self].name} 受击判定成功：${detail} → 抵消伤害并反击 ${fmtNum(counterAmount)} 点${mountedNow ? '（用后下马）' : '（上马 3 回合）'}`,
         { pid: self, source, counter: counterAmount, mounted: mountedNow, ties }, true);
       game.log('damage', '狂猎反击', { declared: true, source: self, target: source, room: game.players[source].room,
         presentation: { mounted: mountedNow, counter: true } });
@@ -809,7 +809,7 @@ const wildHunt: CharDef = {
         ignoreHide: true,
       });
       if (mountedNow) game.removeStatus(self, 'mounted');
-      else mountWildHunt(game, self, 1);
+      else mountWildHunt(game, self, 3);
     };
 
     if (game.rules.skillJudgeMode === 'serverRoll') {
