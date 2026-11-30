@@ -12,7 +12,15 @@ import type { CharActionDef, CharDef, GameLike } from '../chardef.js';
 import { mentalKill } from '../mental.js';
 import { clearActionLocks } from '../action-locks.js';
 import { acceptsStatusEffect, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
+import { registerDeferredKind } from '../deferred-registry.js';
+import { armRoundTrigger, pendingTriggerOf, registerRoundTrigger, setPendingTrigger } from '../round-triggers.js';
 import { fmtNum, type PlayerId } from '../types.js';
+
+/** 行动前压制「攻击自己」的伤害量（与引擎 applyPreActionVerdict 同一口径） */
+function selfAttackAmount(game: GameLike, pid: PlayerId): number {
+  const cd = game.charDef(pid);
+  return cd.meleeDamage ?? cd.attack ?? game.rules.defaultAttack;
+}
 
 /** 默认角色：无业游民（无被动，未选上角色者默认此角色）。血量2——速查表原稿+用户卡面确认 */
 const defaultChar: CharDef = {
@@ -226,6 +234,8 @@ const mabaoguo: CharDef = {
     }
     game.requestJudge({
       kind: 'bujiangwude', owner: victim, opponent: killer, rounds: 5, label: '不讲武德',
+      // 可能带走最后一名幸存者：终局判定须等本判定结算完（引擎按此元数据让路）
+      lethalToOpponent: true,
       resolve: (wins) => settle(wins),
     });
   },
@@ -280,6 +290,7 @@ const mabaoguo: CharDef = {
         }
         game.requestJudge({
           kind: 'whip5', owner: actor, opponent: t, rounds: 5, label: '闪电五连鞭',
+          rerollTie: true, // 平局不计局数并重判
           resolve: (wins) => settle(wins),
         });
       },
@@ -477,21 +488,20 @@ const dapihuai: CharDef = {
   onJudgeAppend: (ctx) => {
     const { game, player } = ctx;
     if (!game.getPlayer(player).alive) return; // 双重保险：阵亡者不触发
-    const st = game.charState(player) as { pendingTrigger?: 'berserk' | 'selfdestruct' | null };
-    if (st.pendingTrigger) return; // 本回合已标记，等待回合前统一结算
+    if (pendingTriggerOf(game, player)) return; // 本回合已标记，等待回合前统一结算
     const h = game.judgeHistory(player);
     if (h.length < 3) return;
     const last3 = h.slice(-3);
     const distinct = new Set(last3);
     if (distinct.size === 3) {
       game.judgeHistory(player).length = 0; // 触发后重置历史
-      st.pendingTrigger = 'berserk';
+      setPendingTrigger(game, player, 'berserk');
       game.log('trigger', `🌀 ${game.getPlayer(player).name} 判定历史 [${last3.join(',')}] 三种不同结果 → 暴走待结算（回合最靠前，本人指定目标）`, { pid: player, trigger: 'berserk' }, true);
       return;
     }
     if (distinct.size === 1) {
       game.judgeHistory(player).length = 0;
-      st.pendingTrigger = 'selfdestruct';
+      setPendingTrigger(game, player, 'selfdestruct');
       game.log('trigger', `💥 ${game.getPlayer(player).name} 判定历史 [${last3.join(',')}] 三连相同结果 → 自爆待结算（回合最靠前）`, { pid: player, trigger: 'selfdestruct' }, true);
     }
   },
@@ -1074,6 +1084,9 @@ const waterSnake: CharDef = {
       return {
         judge: { kind: 'tower', owner, opponent: player, rounds: 1, label: '塔内压制判定' },
         onResult: (result: 'win' | 'lose' | 'tie') => (result === 'win' ? 'selfAttack' : result === 'lose' ? 'normal' : 'block'),
+        describe: (verdict, g, pid) => (verdict === 'block'
+          ? `🗼 ${g.getPlayer(pid).name} 的塔内判定为平局，本次行动无效`
+          : `🗼 ${g.getPlayer(pid).name} 的塔内判定失败，攻击了自己（${fmtNum(selfAttackAmount(g, pid))} 伤）`),
       };
     }
 
@@ -1087,10 +1100,13 @@ const waterSnake: CharDef = {
     }
     if (roll.result === 'tie') {
       game.log('trigger', `🗼 塔内判定：${detail} → 平局，${actor.name} 本次行动无效`, { pid: player, owner, ...roll }, true);
-      return 'block';
+      return { verdict: 'block', describe: (_, g, pid) => `🗼 ${g.getPlayer(pid).name} 的行动被高塔压制，本次行动无效` };
     }
     game.log('trigger', `🗼 塔内判定：${detail} → ${actor.name} 输了，攻击自己`, { pid: player, owner, ...roll }, true);
-    return 'selfAttack';
+    return {
+      verdict: 'selfAttack',
+      describe: (_, g, pid) => `🗼 ${g.getPlayer(pid).name} 在塔内判定失败，攻击了自己（${fmtNum(selfAttackAmount(g, pid))} 伤）`,
+    };
   },
   /** 为同房间的其他玩家提供「攻击高塔」环境行动（塔内、塔外都能打） */
   extraActionsForOthers: ({ game, owner, viewer }) => {
@@ -1249,6 +1265,92 @@ const waterSnake: CharDef = {
     },
   ],
 };
+
+// ─── 回合前触发 / 延迟事件 注册 ─────────────────────────────────
+// 引擎只按注册表驱动（排序 / 顺延 / 让路 / 分发），不认识具体角色与事件名；
+// 结算逻辑与日志文案都在各自角色这里。
+
+/** 大屁孩·自爆：回合最靠前，自身淘汰、不伤他人（「废人弱」也挂同一触发） */
+registerRoundTrigger({
+  kind: 'selfdestruct', label: '自爆', icon: '💥', priority: 0,
+  auto: (game, pid) => {
+    setPendingTrigger(game, pid, null);
+    game.revealPlayer(pid, '自爆'); // 被动触发也破隐藏（先现身再结算）
+    game.log('trigger', `💥 ${game.players[pid].name} 自爆！`, { pid, trigger: 'selfdestruct' }, true);
+    game.eliminate(pid, 'selfdestruct');
+    return `${game.players[pid].name} 自爆`;
+  },
+});
+
+/** 大屁孩·暴走：持有者指定任意一名其他玩家，精神攻击（秒杀·无视躲藏/命数）；多名持有者先二次判定排序 */
+registerRoundTrigger({
+  kind: 'berserk', label: '暴走', icon: '🌀', priority: 1, needsTarget: true, orderPurpose: 'berserk',
+  prompt: (game, pid) => `🌀 ${game.players[pid].name} 获得暴走权：选择任意一名其他玩家释放精神攻击`,
+  resolve: (game, pid, target) => {
+    const tp = game.players[target];
+    setPendingTrigger(game, pid, null);
+    game.revealPlayer(pid, '暴走'); // 被动触发也破隐藏（先现身再结算）
+    game.log('trigger', `🌀 ${game.players[pid].name} 暴走：对 ${tp.name} 发动精神攻击（秒杀·无视躲藏/命数）`, { pid, target, trigger: 'berserk' }, true);
+    mentalKill(game, { target, source: pid, tag: 'berserk' });
+    return `${game.players[pid].name} 暴走 ${tp.name}`;
+  },
+});
+
+/**
+ * 伍六七三刀（延迟事件）：对「刀落瞬间」目标房间内的存活玩家逐段 1 伤（不打自己）；
+ * 同一批内被致死但消耗命数复活者（五条悟）不再吃剩余刀。
+ * 最先结算（priority 0）；蓄力回合来源者不能进行其他行动（locksSource）。
+ */
+registerDeferredKind('wuliuqi-slash', (game, ev) => {
+  const source = ev.source;
+  const room = ev.room;
+  const excluded = new Set<PlayerId>();
+  if (source) excluded.add(source); // 不打自己
+  const gid = game.nextGroupId();
+  const targets = game.roomMembers(room).filter((pid) => !excluded.has(pid));
+  const names = targets.map((pid) => game.players[pid].name);
+  game.log('deferred', `🗡️ 伍六七三刀落于 ${room}（本批目标：${names.join('、') || '无'}）`, { room, source: source ?? null, groupId: gid }, true);
+  game.absorbRoomDamage(room, { amount: 3, source, dtype: 'physical', tag: 'wuliuqi-slash' });
+  for (let seg = 1; seg <= 3; seg++) {
+    for (const pid of targets) {
+      if (excluded.has(pid) || !game.players[pid].alive) continue;
+      if (game.phase === 'over') return;
+      const applied = game.applyDamage({
+        target: pid, amount: 1, source,
+        dtype: 'physical', aoe: true,
+        segment: { index: seg, total: 3 }, tag: 'wuliuqi-slash', groupId: gid,
+      });
+      // 本段致死但人还活着 = 消耗命数复活（五条悟）：剩余刀跳过该玩家
+      if (applied.lethal && game.players[pid]?.alive) excluded.add(pid);
+    }
+  }
+}, 0, { locksSource: true });
+
+/**
+ * 大伊万爆炸（延迟事件）：只在分出胜负的回合末结算（平局回合顺延），已激活时终局判定让路。
+ * 房间级毁灭：躲藏/隐身不提供保护；极高伤害数值替代专用秒杀机制（作者确认，Issue #6）。
+ */
+registerDeferredKind('ivan', (game, ev) => {
+  const members = game.roomMembers(ev.room);
+  // 结构化 data（V3 演出链）：爆炸房间 + 投掷来源，供落点/冲击波演出
+  game.log('deferred', `💥 大伊万在 ${ev.room} 爆炸！爆炸时房间内成员：${members.length ? members.map((pid) => game.players[pid].name).join('、') : '（无存活玩家）'}`,
+    { room: ev.room, source: ev.source ?? null }, true);
+  game.absorbRoomDamage(ev.room, { amount: 999999, source: ev.source, dtype: 'special', tag: 'ivan' });
+  const ivanGroup = game.nextGroupId();
+  for (const pid of members) {
+    game.applyDamage({
+      target: pid,
+      // 走普通扣血管线（HP 归零淘汰，战绩按实际损失血量计）
+      amount: 999999,
+      source: ev.source,
+      dtype: 'special',
+      aoe: true,
+      noReflect: true,
+      tag: 'ivan',
+      groupId: ivanGroup,
+    });
+  }
+}, 2, { skipOnTie: true, blocksVictory: true });
 
 export const CHARACTERS: Record<string, CharDef> = {
   default: defaultChar,

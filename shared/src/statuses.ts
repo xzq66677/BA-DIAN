@@ -16,6 +16,7 @@
  */
 
 import type { CharActionDef, GameLike } from './chardef.js';
+import { armRoundTrigger } from './round-triggers.js';
 import type { JudgeStep } from './types.js';
 import { fmtNum, type ActiveStatusEffect, type PlayerId, type PublicStatusEffect } from './types.js';
 
@@ -378,9 +379,8 @@ const crippled: StatusDef = {
   onJudgeAppend: ({ game, owner, step, stage }) => {
     if (stage !== 'rps1' || step !== 'lose') return;
     if (!game.players[owner]?.alive) return;
-    const holder = game.charState(owner) as { pendingTrigger?: 'selfdestruct' | null };
-    if (holder.pendingTrigger) return;
-    holder.pendingTrigger = 'selfdestruct';
+    // 挂起「自爆」回合前触发（注册表 round-triggers.ts）；已有挂起则不覆盖
+    if (!armRoundTrigger(game, owner, 'selfdestruct')) return;
     game.log('trigger', `💥 ${game.getPlayer(owner).name} 处于「废人弱」且本回合判定输 → 立即自爆！`, { pid: owner, trigger: 'selfdestruct' }, true);
   },
 };

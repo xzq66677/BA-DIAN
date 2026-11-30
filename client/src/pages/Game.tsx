@@ -517,7 +517,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
         return j ? `${j.label} · 第 ${j.round}/${j.rounds} 局 · 已出拳 ${j.submittedIds.length}/${j.submittedIds.length + j.waitingIds.length}` : '技能判定';
       }
       case 'act': return '行动阶段';
-      case 'trigger': return game.trigger ? `暴走触发 · ${namesOf(game, [game.trigger.actor])} 选择目标` : '回合前触发结算';
+      case 'trigger': return game.trigger ? `${game.trigger.label ?? '触发'}触发 · ${namesOf(game, [game.trigger.actor])} 选择目标` : '回合前触发结算';
       case 'roundEnd': return '回合末结算';
       case 'over': return '游戏结束';
     }
@@ -1006,7 +1006,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                 {game.phase === 'rps1' && <span className="tcg-chip">存活 {livingCount} 人 · 全员出拳后统一揭示</span>}
                 {game.phase === 'rps2' && <span className="tcg-chip">行动排序 · 子轮 {(game.orderSub ?? 0) + 1} · 仅资格者出拳（不剥夺资格）</span>}
                 {game.phase === 'judge' && judge && <span className="tcg-chip">⚡ {judge.label} · 第 {judge.round}/{judge.rounds} 局 · 双方各自出拳</span>}
-                {game.phase === 'trigger' && game.trigger && <span className="tcg-chip">🌀 暴走 · {namesOf(game, [game.trigger.actor])} 指定目标</span>}
+                {game.phase === 'trigger' && game.trigger && <span className="tcg-chip">{game.trigger.icon ?? '🌀'} {game.trigger.label ?? '暴走'} · {namesOf(game, [game.trigger.actor])} 指定目标</span>}
                 {pendingSlashes.length > 0 && (
                   <span className="tcg-chip">🗡️ 三刀 · {pendingSlashes.map((d) => `${d.room}（第 ${d.explodeRound} 回合末）`).join('，')}</span>
                 )}
@@ -1066,7 +1066,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                 const targets = game.players.filter((p) => p.alive && p.id !== trig.actor);
                 return (
                   <div className="privacy-veil">
-                    <p>🌀 暴走（回合最前）· {namesOf(game, [trig.actor])} 指定目标</p>
+                    <p>{trig.icon ?? '🌀'} {trig.label ?? '暴走'}（回合最前）· {namesOf(game, [trig.actor])} 指定目标</p>
                     {mine ? (
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
                         {targets.map((p) => (
@@ -1085,7 +1085,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                       </div>
                     ) : (
                       <p className="pv-hint tcg-chip" style={{ display: 'inline-block', marginTop: 8 }}>
-                        ⏳ 等待 {namesOf(game, [trig.actor])} 选择暴走目标…
+                        ⏳ 等待 {namesOf(game, [trig.actor])} 选择{trig.label ?? '暴走'}目标…
                       </p>
                     )}
                     {berserkMsg && <div className="error-text">{berserkMsg}</div>}

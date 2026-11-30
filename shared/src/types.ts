@@ -136,8 +136,10 @@ export interface SkillJudgeOptions {
   rounds: number;
   /** 日志与界面标题，如「太极判定」「五连鞭第 3 鞭」 */
   label: string;
-  /** 平局是否立即重赛（不消耗局数）：狂猎受击判定「再来一把」 */
+  /** 平局是否立即重赛（不消耗局数）：狂猎受击判定「再来一把」、五连鞭「平局不计局数」 */
   rerollTie?: boolean;
+  /** 判定结算可能淘汰对手：只剩对手一名幸存者时，终局判定须等本判定结算完（如「不讲武德」） */
+  lethalToOpponent?: boolean;
   /** 全部局数结算后的回调（wins = 己方获胜局数；lastResult = 最后一局结果） */
   resolve: (wins: number, rounds: number, lastResult?: 'win' | 'lose' | 'tie') => void;
 }
