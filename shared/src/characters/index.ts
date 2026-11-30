@@ -10,8 +10,7 @@ import { characterAi } from './ai-strategies.js';
 import { slotHeroChar } from './slot-hero.js';
 import type { CharActionDef, CharDef, GameLike } from '../chardef.js';
 import { mentalKill } from '../mental.js';
-import { clearActionLocks } from '../effects.js';
-import { clearStatuses } from '../player-statuses.js';
+import { clearActionLocks } from '../action-locks.js';
 import { acceptsStatusEffect, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
 import { fmtNum, type PlayerId } from '../types.js';
 
@@ -1048,7 +1047,6 @@ const waterSnake: CharDef = {
     st.posthumous = true;
     game.clearStatusEffects(player);
     clearActionLocks(game, player);
-    clearStatuses(game, player);
     p.hp = 0;
     p.invisible = true;
     game.log('trigger', `👻 ${p.name} 被杀后化为亡魂：不可被攻击，仍参与猜拳并使用吸/吹`, { pid: player, posthumous: true }, true);

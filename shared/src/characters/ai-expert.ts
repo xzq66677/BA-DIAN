@@ -17,7 +17,7 @@
 import type { CharacterAiContext } from '../chardef.js';
 import type { ActionRequest, PlayerId } from '../types.js';
 import { BURNING_KIND, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
-import { sealableActions } from '../effects.js';
+import { sealableActions } from '../action-locks.js';
 import { slotHeroAi, type SlotState } from './slot-hero.js';
 
 export type ExpertStrategy = (ctx: CharacterAiContext) => ActionRequest | undefined;

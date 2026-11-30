@@ -10,8 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { makeGame, playThrows, actQueue } from '../shared/src/testcases/helpers.js';
 import type { Game } from '../shared/src/engine.js';
 import { slotSymbolOf, slotHeroAi, type SlotState } from '../shared/src/characters/slot-hero.js';
-import { sealedAction } from '../shared/src/effects.js';
-import { addStatus } from '../shared/src/player-statuses.js';
+import { sealedAction } from '../shared/src/action-locks.js';
 
 const R = { A: 'rock', B: 'scissors' } as const;
 
@@ -168,8 +167,8 @@ describe('老虎机侠 · 奖励表', () => {
 
   it('钥匙 4 个 → 场上其他人变「废人弱」，不包括自己', () => {
     const { g, s } = spinWith([0, 0, 0, 0]);
-    expect(g.players.A.statuses?.some((x) => x.kind === 'crippled') ?? false).toBe(false);
-    expect(g.players.B.statuses?.some((x) => x.kind === 'crippled')).toBe(true);
+    expect(g.hasStatus('A', 'crippled')).toBe(false);
+    expect(g.hasStatus('B', 'crippled')).toBe(true);
     expect(s.keys).toBe(0);
   });
 });
@@ -224,7 +223,7 @@ describe('老虎机侠 · 炸弹', () => {
 describe('老虎机侠 · 废人弱与钥匙', () => {
   it('废人弱：初次判定判负即当回合自爆淘汰', () => {
     const g = makeGame([{ id: 'A', char: 'slot-hero' }, { id: 'B', char: 'default' }], 10);
-    addStatus(g as never, 'B', { kind: 'crippled', label: '废人弱' });
+    g.addStatus('B', { kind: 'crippled' });
     // B 出剪刀，A 出石头 → B 判负
     playThrows(g, [R]);
     expect(g.players.B.alive).toBe(false);

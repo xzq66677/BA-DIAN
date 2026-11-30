@@ -10,7 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { makeGame } from '../shared/src/testcases/helpers.js';
-import { sealAction, sealableActions, sealedAction, clearActionLocks } from '../shared/src/effects.js';
+import { sealAction, sealableActions, sealedAction, clearActionLocks } from '../shared/src/action-locks.js';
 import type { Game } from '../shared/src/engine.js';
 
 function actPhaseGame(seed = 3): { g: Game; cur: string } {

@@ -3,7 +3,7 @@ import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
 import type {
   AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
-  LogEntry, PlayerState, PlayerStats, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
+  LogEntry, PlayerState, PlayerStats, PlayerStatus, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
 } from './types.js';
 
 /** Missing version fields identify the legacy wire format. Version 1 is additive. */
@@ -26,6 +26,8 @@ export type SnapPlayer = Omit<PlayerState, 'effects'> & {
   charName: string;
   /** 公开的持续状态（仅公开字段） */
   effects?: PublicStatusEffect[];
+  /** @deprecated 旧版通用状态投影；已并入 `effects`，新快照不再下发，仅为旧回放保留 */
+  statuses?: PlayerStatus[];
   /**
    * 公开的「连判」进度：该玩家最近至多 3 次已结算的回合判定结果（赢/平/输）。
    * 只来自已经揭示的判定历史，不含任何未结算的出拳或私有状态。

@@ -11,8 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { Game } from '../shared/src/engine.js';
 import { CHARACTERS } from '../shared/src/characters/index.js';
-import { addStatus } from '../shared/src/player-statuses.js';
-import { sealAction } from '../shared/src/effects.js';
+import { sealAction } from '../shared/src/action-locks.js';
 import { aiDecideAction } from '../server/src/ai.js';
 import type { Throw } from '../shared/src/types.js';
 
@@ -528,7 +527,8 @@ describe('飞天水螅：亡魂（死后继续参与）', () => {
     g.players.B.invisible = true;
     g.charState('B').possessing = 'A';
     expect(sealAction(g, 'A', 'inhale').ok).toBe(true);
-    expect(addStatus(g, 'A', { kind: 'crippled' })).not.toBeNull();
+    g.addStatus('A', { kind: 'crippled' });
+    expect(g.hasStatus('A', 'crippled')).toBe(true);
 
     g.applyDamage({ target: 'A', amount: 3, dtype: 'special', aoe: true });
     expect(g.charState('A').posthumous).toBe(true);
@@ -537,10 +537,13 @@ describe('飞天水螅：亡魂（死后继续参与）', () => {
     expect(g.hasStatus('B', 'possessing')).toBe(false);
 
     g.addStatus('A', { kind: 'burning', severity: .5, appliedRound: 0 });
-    expect(addStatus(g, 'A', { kind: 'crippled' })).toBeNull();
+    g.addStatus('A', { kind: 'crippled' });
+    expect(g.hasStatus('A', 'crippled')).toBe(false);
     expect(sealAction(g, 'A', 'inhale').ok).toBe(false);
     g.tickStatuses();
-    expect(g.snapshot().players.find(p => p.id === 'A')).toMatchObject({ effects: [], statuses: [], actionLocks: [] });
+    // 废人弱已并入 effects：化为亡魂后再施加不生效，快照里也没有任何残留
+    expect(g.snapshot().players.find(p => p.id === 'A')).toMatchObject({ effects: [], actionLocks: [] });
+    expect(g.snapshot().players.find(p => p.id === 'A')?.statuses).toBeUndefined();
     expect(g.logs.some(log => log.text.includes('燃烧结算'))).toBe(false);
   });
 

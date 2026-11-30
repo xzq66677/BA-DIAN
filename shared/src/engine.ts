@@ -27,9 +27,8 @@ import { createBattleMap, mapMovementError, type BattleMap, type MapId } from '.
 import { BASE_ACTIONS } from './base-actions.js';
 import { resolveDamage } from './damage.js';
 import { mentalKill } from './mental.js';
-import { sealedAction, clearActionLocks, tickActionLocks } from './effects.js';
+import { sealedAction, clearActionLocks, tickActionLocks } from './action-locks.js';
 import { deferredHandler, deferredPriority } from './deferred-registry.js';
-import { dispatchStatusJudge, clearStatuses as clearPlayerStatuses, tickStatuses as tickPlayerStatuses } from './player-statuses.js';
 import { serializeSnapshot } from './snapshot.js';
 import { acceptsStatusEffect, clearDefeatStatusEffects, statusBlockingAction, STATUS_REGISTRY, statusDef } from './statuses.js';
 import { resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
@@ -563,8 +562,10 @@ export class Game implements GameLike {
     if (cd.onJudgeAppend) {
       cd.onJudgeAppend({ game: this, player: pid, step, stage, sub });
     }
-    // 通用状态（不绑定角色，如「废人弱」）：由注册的处理器决定行为
-    dispatchStatusJudge(this, pid, { step, stage, sub });
+    // 再分发给该玩家持有的持续状态（不绑定角色，如「废人弱」）：行为由状态注册表决定
+    for (const effect of [...(this.players[pid]?.effects ?? [])]) {
+      STATUS_REGISTRY[effect.kind]?.onJudgeAppend?.({ game: this, owner: pid, effect, step, stage, sub });
+    }
   }
 
   // ─── 初次判定（隐藏提交） ─────────────────────────────────────
@@ -1523,10 +1524,8 @@ export class Game implements GameLike {
     p.invisible = false;
     p.hp = 0;
     this.map.syncPlayers?.(this);
-    // 死亡清理：行动封印与通用状态随持有者退场全部移除
+    // 死亡清理：行动封印与持续状态随持有者退场全部移除（生命周期要求）
     clearActionLocks(this, pid);
-    clearPlayerStatuses(this, pid);
-    // 死亡清理：状态效果随持有者退场全部移除（生命周期要求）
     this.clearStatusEffects(pid);
     // 领域随持有者退场而消失（游戏中唯一会"自然失效"的路径；不含被覆盖）
     if (this.domainHolder === pid) {
@@ -1696,7 +1695,6 @@ export class Game implements GameLike {
 
     // 限时封印到期结算（当前规则为永久封印，此处为空转；保留生命周期入口）
     for (const pid of this.aliveIds()) tickActionLocks(this, pid);
-    for (const pid of this.aliveIds()) tickPlayerStatuses(this, pid);
 
     // 角色回合末钩子
     for (const pid of this.aliveIds()) {

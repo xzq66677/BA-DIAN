@@ -17,8 +17,6 @@ export function serializeSnapshot(game: Game): GameSnapshot {
       judgeStreak: game.judgeHistory(pid).slice(-3),
       /** 行动封印：公开信息（谁被封了什么行动），UI 据此置灰行动 */
       actionLocks: (p.actionLocks ?? []).map((l) => ({ ...l })),
-      /** 通用状态：公开信息，UI 通过状态读取器白名单渲染 */
-      statuses: (p.statuses ?? []).map((s) => ({ ...s })),
     };
   });
   return {

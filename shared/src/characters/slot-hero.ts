@@ -22,10 +22,10 @@
 import type { CharActionContext, CharActionDef, CharDef, CharacterAiContext } from '../chardef.js';
 import type { ActionRequest, ActionResult, DeferredEvent, PlayerId, RoomId } from '../types.js';
 import { fmtNum } from '../types.js';
-import { sealAction, sealableActions, sealedAction } from '../effects.js';
+import { sealAction, sealableActions, sealedAction } from '../action-locks.js';
 import { dealRoomDamage } from '../damage.js';
 import { registerDeferredKind } from '../deferred-registry.js';
-import { addStatus, hasStatus, registerStatusJudgeHandler, statusesOf } from '../player-statuses.js';
+import { CRIPPLED_KIND } from '../statuses.js';
 
 export const SLOT_CHAR_ID = 'slot-hero';
 
@@ -154,8 +154,9 @@ function drawBombs(
   if (tally.key === 4) {
     const others = game.aliveIds().filter((pid) => pid !== actor);
     for (const pid of others) {
-      const applied = addStatus(game, pid, { kind: 'crippled', label: '废人弱', source: actor });
-      if (applied) {
+      // 「废人弱」是通用持续状态（statuses.ts 注册表）：免疫状态的角色不会被施加
+      game.addStatus(pid, { kind: CRIPPLED_KIND, source: actor });
+      if (game.hasStatus(pid, CRIPPLED_KIND)) {
         game.log('trigger', `🔑 ${name} 抽出四把钥匙：${game.getPlayer(pid).name} 变成「废人弱」（每回合判定输即自爆）`, { pid, crippled: true }, true);
       }
     }
@@ -400,22 +401,6 @@ const slotHero: CharDef = {
     },
   ],
 };
-
-// ─── 状态行为 ────────────────────────────────────────────────
-
-/**
- * 「废人弱」：初次判定（rps1）判负 → 当回合立即自爆。
- * 通过状态处理器注册，因此**任何角色**中了废人弱都生效（不只是老虎机侠）。
- */
-registerStatusJudgeHandler('crippled', (game, pid, ctx) => {
-  if (ctx.stage !== 'rps1' || ctx.step !== 'lose') return;
-  if (!hasStatus(game, pid, 'crippled')) return;
-  if (!game.players[pid]?.alive) return;
-  const holder = game.charState(pid) as { pendingTrigger?: 'selfdestruct' | null };
-  if (holder.pendingTrigger) return;
-  holder.pendingTrigger = 'selfdestruct';
-  game.log('trigger', `💥 ${game.getPlayer(pid).name} 处于「废人弱」且本回合判定输 → 立即自爆！`, { pid, trigger: 'selfdestruct' }, true);
-});
 
 // ─── 延迟事件 ────────────────────────────────────────────────
 
