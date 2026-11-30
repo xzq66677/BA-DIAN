@@ -2,7 +2,7 @@ import type { AnnounceItem } from './announce.js';
 import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
 import type {
-  AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
+  ActionLock, AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
   LogEntry, PlayerState, PlayerStats, PlayerStatus, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
 } from './types.js';
 
@@ -26,6 +26,8 @@ export type SnapPlayer = Omit<PlayerState, 'effects'> & {
   charName: string;
   /** 公开的持续状态（仅公开字段） */
   effects?: PublicStatusEffect[];
+  /** 从封印状态派生的公开行动列表，兼容旧客户端。 */
+  actionLocks?: ActionLock[];
   /** @deprecated 旧版通用状态投影；已并入 `effects`，新快照不再下发，仅为旧回放保留 */
   statuses?: PlayerStatus[];
   /**
@@ -106,6 +108,10 @@ export interface GameSnapshot extends MapSnapshotFields {
   extraActions?: ExtraActionView[];
   /** 当前行动者被禁用的行动及公开原因。 */
   actionDisabledReasons?: Record<string, string>;
+  /** 当前行动者的攻击目标与提交所用的远近模式。 */
+  attackTargets?: Record<string, 'melee' | 'ranged'>;
+  /** 当前行动者可为目标选择的封印项。 */
+  sealCandidates?: Record<string, { action: string; label: string }[]>;
   /** 二次判定（rps2）：当前子轮等待出拳的玩家 / 已提交玩家 / 已确定顺序前缀 / 子轮号 */
   orderGroup?: string[];
   orderSubmittedIds?: string[];

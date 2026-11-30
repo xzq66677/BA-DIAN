@@ -1,11 +1,5 @@
 /**
- * 拔典 · 行动封印（`PlayerState.actionLocks`）
- *
- * 层位置（AGENTS.md「角色公开状态与后续负面状态接口」）：
- *   规则层（本文件：施加 / 查询 / 清理） → 引擎（执行前统一拦截） → 快照（公开投影） → UI（置灰）
- *
- * 命名说明：本文件原名 `effects.ts`，但管理的是 `actionLocks`；持续状态效果（`PlayerState.effects`）
- * 的注册表在 `statuses.ts`。改名以消除「文件名管字段名」的交叉混淆。
+ * 拔典 · 行动封印的选择、施加与查询。持续时间与清理由状态注册表维护。
  *
  * 设计约束：
  *  - 封印是**跨角色**的通用能力（钥匙等来源），不得在角色定义里写死行动名分支；
@@ -15,7 +9,7 @@
  */
 
 import type { GameLike } from './chardef.js';
-import { acceptsStatuses } from './statuses.js';
+import { acceptsStatuses, SEAL_KIND, sealEntries } from './statuses.js';
 import type { ActionLock, ActionResult, PlayerId } from './types.js';
 
 /** 不可封印的行动：攻击（规则硬约束） */
@@ -36,13 +30,6 @@ const BASE_LABELS: Record<string, string> = {
 export interface SealableAction {
   action: string;
   label: string;
-}
-
-function locksOf(game: GameLike, pid: PlayerId): ActionLock[] {
-  const p = game.players[pid];
-  if (!p) return [];
-  if (!Array.isArray(p.actionLocks)) p.actionLocks = [];
-  return p.actionLocks;
 }
 
 /**
@@ -77,8 +64,11 @@ export function sealableActions(game: GameLike, pid: PlayerId): SealableAction[]
 /** 查询某人某行动是否已被封印（引擎执行前调用） */
 export function sealedAction(game: GameLike, pid: PlayerId, action: string): ActionLock | undefined {
   if (UNSEALABLE.has(action)) return undefined;
-  const locks = game.players[pid]?.actionLocks;
-  return Array.isArray(locks) ? locks.find(l => l.action === action) : undefined;
+  return sealEntries(game.getStatus(pid, SEAL_KIND)).find((lock) => lock.action === action);
+}
+
+export function availableSealActions(game: GameLike, target: PlayerId): SealableAction[] {
+  return sealableActions(game, target).filter(({ action }) => !sealedAction(game, target, action));
 }
 
 /**
@@ -100,31 +90,17 @@ export function sealAction(
   if (!entry) return { ok: false, error: '该目标无法被封印此行动' };
   if (sealedAction(game, target, action)) return { ok: false, error: `「${entry.label}」已被封印` };
 
-  locksOf(game, target).push({
+  const locks = sealEntries(game.getStatus(target, SEAL_KIND));
+  game.addStatus(target, { kind: SEAL_KIND, data: { locks: [...locks, {
     action,
     label: entry.label,
     ...(source ? { source } : {}),
     round: game.roundNo,
-  });
+  }] } });
   return { ok: true };
 }
 
 /** 死亡 / 离场清理：封印随持有人退场一并移除（快照不再下发） */
 export function clearActionLocks(game: GameLike, pid: PlayerId): void {
-  const p = game.players[pid];
-  if (p) p.actionLocks = [];
-}
-
-/** 回合末递减限时封印（当前规则为永久，保留到期路径供后续扩展） */
-export function tickActionLocks(game: GameLike, pid: PlayerId): void {
-  const p = game.players[pid];
-  if (!p || !Array.isArray(p.actionLocks) || p.actionLocks.length === 0) return;
-  const kept: ActionLock[] = [];
-  for (const lock of p.actionLocks) {
-    if (typeof lock.remainingRounds !== 'number') { kept.push(lock); continue; }
-    const left = lock.remainingRounds - 1;
-    if (left > 0) kept.push({ ...lock, remainingRounds: left });
-    else game.log('state', `${game.getPlayer(pid).name} 的「${lock.label}」封印已到期解除`, undefined, true);
-  }
-  p.actionLocks = kept;
+  game.removeStatus(pid, SEAL_KIND);
 }

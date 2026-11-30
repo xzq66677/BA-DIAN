@@ -5,6 +5,9 @@ import { playMapEvent, projectMapSnapshot, type MapPlaybackScene } from '../../c
 import type { SnapLite } from '../../client/src/battle3d/scene.js';
 import { parseBattleEvent, type BattleEvent } from '../../client/src/battle/events.js';
 import { BattleEventQueue } from '../../client/src/battle/queue.js';
+import {
+  EMPTY_PRESENTATION, presentationEffects, updatePresentation,
+} from '../../client/src/battle/presentation-registry.js';
 
 const player = {
   id: 'p', name: 'P', charId: 'default', charName: '默认',
@@ -21,6 +24,24 @@ const hit: BattleEvent = {
 const death: BattleEvent = { seq: 4, kind: 'eliminate', targetId: 'p' };
 
 describe('Map playback', () => {
+  it('keeps movement, attack intent and player effects independently expirable', () => {
+    const attack: BattleEvent = { seq: 10, kind: 'attackDecl', sourceId: 'rider', targetId: 'p' };
+    const [fx, intent] = presentationEffects(attack, 400);
+    const [movement] = presentationEffects(move, 600);
+    let shown = EMPTY_PRESENTATION;
+    for (const effect of [fx, intent, movement]) shown = updatePresentation(shown, effect);
+
+    expect(shown.decls.rider.targetId).toBe('p');
+    expect(shown.moveBanner?.moves).toEqual([{ pid: 'p', fromRoom: 'origin', toRoom: 'far' }]);
+    shown = updatePresentation(shown, fx, true);
+    expect(shown.fx.rider).toBeUndefined();
+    expect(shown.decls.rider.targetId).toBe('p');
+    expect(shown.moveBanner?.pid).toBe('p');
+    shown = updatePresentation(shown, movement, true);
+    expect(shown.moveBanner).toBeNull();
+    expect(shown.decls.rider.targetId).toBe('p');
+  });
+
   it('holds public charge and multi-target wind positions until their own queue beats', () => {
     const authority = {
       ...state,

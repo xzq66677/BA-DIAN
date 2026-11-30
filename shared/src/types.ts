@@ -118,8 +118,6 @@ export interface PlayerState {
   effects?: ActiveStatusEffect[];
   /** 角色私有运行状态（拔棍状态、领域、瞄准、辱骂层数、判定历史等） */
   char: CharRuntimeState;
-  /** 行动封印（公开信息：谁被封了什么，场上所有人都能看到） */
-  actionLocks?: ActionLock[];
 }
 
 /** 技能内判定（马保国系能力）的类别 */

@@ -24,14 +24,14 @@ import type { RuinsConditions } from './floating-ruins.js';
 import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
 import { createBattleMap, mapMovementError, type BattleMap, type MapId } from './maps.js';
-import { BASE_ACTIONS } from './base-actions.js';
+import { BASE_ACTIONS, attackTargetModes } from './base-actions.js';
 import { resolveDamage } from './damage.js';
-import { sealedAction, clearActionLocks, tickActionLocks } from './action-locks.js';
+import { availableSealActions, sealedAction } from './action-locks.js';
 import { deferredHandler, deferredMeta, deferredPriority } from './deferred-registry.js';
 import { roundTriggers, roundTrigger, pendingTriggerOf, type RoundTriggerDef } from './round-triggers.js';
 import { serializeSnapshot } from './snapshot.js';
 import { acceptsStatusEffect, clearDefeatStatusEffects, statusBlockingAction, STATUS_REGISTRY, statusDef } from './statuses.js';
-import { resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
+import { OrderingSession, resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
 import type { CharDef, GameLike, CharActionContext, CharActionDef, RoomDamageHookCtx, PreActionDescribe } from './chardef.js';
 
 /** 引擎内部的「进行中判定」状态（带逐局进度） */
@@ -88,31 +88,24 @@ export class Game implements GameLike {
   actIndex = 0;
   entrantOrder: PlayerId[] = [];
   // ─── 二次判定（行动排序）交互状态（player 模式；每回合重置） ───
-  /** 待排序组的队列：队首即当前子轮的参与组（递归排序用迭代方式实现） */
-  orderQueue: PlayerId[][] = [];
+  private ordering = new OrderingSession([]);
   /** 当前子轮的参与组（空数组表示当前不在出拳等待中） */
   orderGroup: PlayerId[] = [];
   /** 已经确定的顺序前缀（完整排序由 finishOrdering 落成 action queue） */
-  orderOrder: PlayerId[] = [];
+  get orderOrder(): readonly PlayerId[] { return this.ordering.order; }
   /** 当前子轮已提交的出拳（结算前不外泄，与 rps1 的 pendingThrows 同语义） */
   orderPending: Partial<Record<PlayerId, Throw>> = {};
   /** 当前子轮已提交的玩家（公开信息：用于「已出拳 x/y」展示） */
   orderSubmittedIds: PlayerId[] = [];
   /** 二次判定子轮计数（每回合重置，写入 JudgeRoundRecord.sub） */
-  orderSub = 0;
+  get orderSub(): number { return this.ordering.sub; }
   // ─── 技能内判定（player 模式：马保国太极 / 五连鞭 / 不讲武德） ───
   /** 待处理的技能判定队列（按触发顺序结算） */
   private judgeQueue: SkillJudgeOptions[] = [];
   /** 正在进行的判定（含逐局进度） */
   private activeJudge: ActiveJudge | null = null;
-  /** 判定结束后从哪里继续（行动后 / 回合末） */
-  private judgeResume: 'afterAction' | 'endRound' | null = null;
-  /**
-   * 判定中断恢复钩子：判定结算途中（判定历史入史 → 暴走 → 伤害 → 太极挂起 / 不讲武德排队）
-   * 可能排入新的技能判定，此时把「当前流程的收尾」存成闭包，等判定全部结束后再执行。
-   */
-  private judgeResumeHook: (() => void) | null = null;
-  /** 行动前判定（如塔内压制）挂起的待执行行动：判定结束后继续/取消 */
+  /** 当前流程的收尾，等判定队列全部结束后继续。 */
+  private judgeContinuation?: () => void;
   /** 行动前判定（如塔内压制）挂起的待执行行动：判定结束后继续/取消；describe 提供结果文案 */
   private pendingPreAction: {
     pid: PlayerId;
@@ -432,8 +425,11 @@ export class Game implements GameLike {
     const existing = p.effects.find((e) => e.kind === next.kind);
     if (existing) Object.assign(existing, next);
     else p.effects.push(next);
-    this.log('state', `✨ ${p.name} 获得状态：${statusDef(next.kind)?.label ?? next.kind}`,
-      { pid, effect: next.kind, severity: next.severity ?? null, remainingRounds: next.remainingRounds ?? null }, false);
+    const definition = statusDef(next.kind);
+    if (definition?.announceOnApply !== false) {
+      this.log('state', `✨ ${p.name} 获得状态：${definition?.label ?? next.kind}`,
+        { pid, effect: next.kind, severity: next.severity ?? null, remainingRounds: next.remainingRounds ?? null }, false);
+    }
     return existing ?? next;
   }
 
@@ -509,9 +505,8 @@ export class Game implements GameLike {
   }
 
   /** 附加行动的快照视图（当前行动者） */
-  extraActionViews(pid: PlayerId | null): ExtraActionView[] {
-    if (!pid) return [];
-    return this.extraActionsFor(pid).map((action) => ({
+  extraActionViews(pid: PlayerId | null, extra = pid ? this.extraActionsFor(pid) : []): ExtraActionView[] {
+    return extra.map((action) => ({
       key: action.name,
       label: action.label,
       desc: action.desc,
@@ -523,9 +518,9 @@ export class Game implements GameLike {
   }
 
   /** Public reasons for the current actor's disabled action cards. */
-  actionDisabledReasons(pid: PlayerId | null): Record<string, string> {
+  actionDisabledReasons(pid: PlayerId | null, extra = pid ? this.extraActionsFor(pid) : []): Record<string, string> {
     if (!pid) return {};
-    const skills = [...(this.charDef(pid).actions ?? []), ...this.extraActionsFor(pid)];
+    const skills = [...(this.charDef(pid).actions ?? []), ...extra];
     const byName = new Map(skills.map(action => [action.name, action]));
     const keys = new Set([...BASE_ACTIONS.keys(), ...(this.map.actions?.keys() ?? []), ...byName.keys()]);
     const reasons: [string, string][] = [];
@@ -537,6 +532,17 @@ export class Game implements GameLike {
       if (reason) reasons.push([type, reason]);
     }
     return Object.fromEntries(reasons);
+  }
+
+  actionChoices(pid: PlayerId | null, extra: CharActionDef[]): Pick<GameSnapshot, 'attackTargets' | 'sealCandidates'> {
+    if (!pid) return {};
+    const attackTargets = attackTargetModes(this, pid, this.map);
+    const actions = [...(this.charDef(pid).actions ?? []), ...extra];
+    if (!actions.some((action) => action.chooseSealedAction)) return { attackTargets };
+    const sealCandidates = Object.fromEntries(this.aliveIds()
+      .filter((id) => id !== pid)
+      .map((id) => [id, availableSealActions(this, id)]));
+    return { attackTargets, sealCandidates };
   }
 
   private skillUnavailableReason(actor: PlayerId, action?: CharActionDef): string | null | undefined {
@@ -822,12 +828,10 @@ export class Game implements GameLike {
     }
     this.orderPurpose = def.orderPurpose ?? 'act';
     this.phase = 'rps2';
-    this.orderQueue = [[...pids]];
-    this.orderOrder = [];
+    this.ordering = new OrderingSession(pids);
     this.orderGroup = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
     this.log('phase', `—— 第 ${this.roundNo} 回合 · ${def.label}权排序判定（多名持有者同时${def.label}）——`, undefined, true);
     this.log('info', `${def.label}权：${pids.map((pid) => this.players[pid].name).join('、')} 进行二次判定，输者先获得${def.label}权`);
     this.startOrderSubRound();
@@ -904,7 +908,7 @@ export class Game implements GameLike {
       this.actIndex = 0;
       this.log('order', `⭐ 行动顺序：仅 ${this.players[only].name} 获得行动资格，直接行动`, undefined, true);
       this.phase = 'act';
-      this.advanceQueue(true);
+      this.advanceQueue();
       return;
     }
     if (aliveWinners.length === 0) {
@@ -919,12 +923,10 @@ export class Game implements GameLike {
     // ── player 模式：资格者**亲自出拳**，逐子轮递归排序 ──
     this.phase = 'rps2';
     this.qualified = aliveWinners;
-    this.orderQueue = [aliveWinners];
-    this.orderOrder = [];
+    this.ordering = new OrderingSession(aliveWinners);
     this.orderGroup = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
     this.log('phase', `—— 第 ${this.roundNo} 回合 · 行动排序判定（二次判定：资格者亲自出拳）——`, undefined, true);
     this.log('info', '二次判定只决定行动先后、不剥夺行动资格；输者整组先动、赢者整组靠后，同侧继续判定');
     this.startOrderSubRound();
@@ -966,7 +968,7 @@ export class Game implements GameLike {
     }
     this.log('order', `⭐ 行动顺序（二次判定胜负决定，输者先动）：${aliveOrder.map(nameOf).join(' → ')}`, undefined, true);
     this.phase = 'act';
-    this.advanceQueue(true);
+    this.advanceQueue();
   }
 
   // ─── 二次判定（行动排序）：玩家亲自出拳（player 模式） ────────
@@ -1011,21 +1013,13 @@ export class Game implements GameLike {
   /** 取下一个待出拳的组；组内只剩 0/1 人时直接确定顺序，全部排完则进入行动阶段 */
   private startOrderSubRound(): void {
     if (this.phase !== 'rps2') return;
-    while (this.orderQueue.length > 0) {
-      const group = this.orderQueue.shift()!;
-      const alive = group.filter((pid) => this.players[pid].alive);
-      if (alive.length <= 1) {
-        this.orderOrder.push(...alive);
-        continue;
-      }
-      this.orderGroup = alive;
-      this.orderPending = {};
-      this.orderSubmittedIds = [];
-      const names = alive.map((pid) => this.players[pid].name).join('、');
-      this.log('phase', `行动排序出拳（子轮 ${this.orderSub + 1}）：等待 ${names} 出拳`, undefined, true);
-      return;
-    }
-    this.finishOrdering();
+    const group = this.ordering.nextGroup((pid) => this.players[pid].alive);
+    if (!group) { this.finishOrdering(); return; }
+    this.orderGroup = group;
+    this.orderPending = {};
+    this.orderSubmittedIds = [];
+    const names = group.map((pid) => this.players[pid].name).join('、');
+    this.log('phase', `行动排序出拳（子轮 ${this.orderSub + 1}）：等待 ${names} 出拳`, undefined, true);
   }
 
   /**
@@ -1039,15 +1033,14 @@ export class Game implements GameLike {
     const group = this.orderGroup.filter((pid) => this.players[pid].alive);
     this.orderGroup = [];
     if (group.length <= 1) {
-      this.orderOrder.push(...group);
+      this.ordering.order.push(...group);
       this.orderPending = {};
       this.orderSubmittedIds = [];
       this.startOrderSubRound();
       return;
     }
-    const sub = ++this.orderSub;
-    if (sub > 10000) throw new Error('二次判定子轮数超出安全上限');
-    const outcome = resolveSubRound(this.orderPending, group);
+    const outcome = this.ordering.resolve(group, this.orderPending);
+    const sub = this.orderSub;
     const rec: JudgeRoundRecord = {
       stage: 'rps2', sub, round: this.roundNo,
       throws: { ...this.orderPending },
@@ -1062,12 +1055,8 @@ export class Game implements GameLike {
     const names = (ids: PlayerId[]) => ids.map((pid) => this.players[pid].name).join('、');
     if (outcome.status === 'resolved') {
       this.log('judge', `行动排序（子轮 ${sub}，${throwsDesc}）：${names(outcome.winners)} 胜出 → ${names(outcome.losers)} 优先行动`);
-      // 递归：输者整组先排、赢者整组后排（队列 FIFO，先放赢者再放输者）
-      this.orderQueue.unshift(outcome.winners);
-      this.orderQueue.unshift(outcome.losers);
     } else {
       this.log('judge', `行动排序（子轮 ${sub}，${throwsDesc}）：${outcome.status === 'cycle' ? '三人循环' : '同拳平局'}，重新出拳`);
-      this.orderQueue.unshift(group);
     }
     this.orderPending = {};
     this.orderSubmittedIds = [];
@@ -1093,7 +1082,7 @@ export class Game implements GameLike {
     this.actIndex = 0;
     this.log('order', `⭐ 行动顺序（二次判定胜负决定，输者先动）：${aliveOrder.map((pid) => this.players[pid].name).join(' → ')}`, undefined, true);
     this.phase = 'act';
-    this.advanceQueue(true);
+    this.advanceQueue();
   }
 
   // ─── 技能内判定：双方亲自出拳（马保国太极 / 五连鞭 / 不讲武德） ───
@@ -1120,14 +1109,6 @@ export class Game implements GameLike {
     return this.judgeParticipants(j).filter((pid) => !j.submitted.includes(pid));
   }
 
-  /** 有排队判定时进入 judge 阶段；返回是否已进入 */
-  private enterJudgeIfPending(resume: 'afterAction' | 'endRound'): boolean {
-    if (this.judgeQueue.length === 0) return false;
-    this.judgeResume = resume;
-    this.judgeResumeHook = null;
-    return this.startNextJudge();
-  }
-
   /**
    * 判定结算途中排入判定时暂停当前收尾流程：把 tail 存为恢复钩子并启动判定。
    * 返回 true 表示调用方应立即 return（对局暂停在 judge 阶段）。
@@ -1135,8 +1116,7 @@ export class Game implements GameLike {
   private pauseForPendingJudges(tail: () => void): boolean {
     if (this.phase === 'over') return false;
     if (this.judgeQueue.length === 0) return false;
-    this.judgeResume = null;
-    this.judgeResumeHook = tail;
+    this.judgeContinuation = tail;
     return this.startNextJudge();
   }
 
@@ -1231,24 +1211,14 @@ export class Game implements GameLike {
 
   /** 判定全部结束后继续对局 */
   private resumeAfterJudges(): void {
-    // 判定途中被打断的收尾流程优先恢复（如平局收尾 / 行动阶段开始）
-    const hook = this.judgeResumeHook;
-    if (hook) {
-      this.judgeResumeHook = null;
-      this.judgeResume = null;
-      if (this.phase === 'over') return;
-      hook();
-      return;
-    }
-    const resume = this.judgeResume;
-    this.judgeResume = null;
-    if (this.phase === 'over') return;
-    if (resume === 'endRound') {
-      this.phase = 'roundEnd';
-      this.finishEndRound();
-      return;
-    }
-    // afterAction（默认）：本回合行动已消耗，推进队列
+    const continuation = this.judgeContinuation;
+    this.judgeContinuation = undefined;
+    if (this.isOver()) return;
+    if (continuation) continuation();
+    else this.advanceAfterAction();
+  }
+
+  private advanceAfterAction(): void {
     this.phase = 'act';
     this.actIndex++;
     this.advanceQueue();
@@ -1269,7 +1239,7 @@ export class Game implements GameLike {
   }
 
   /** 推进行动队列（跳过死亡者与无法行动者，如倒地） */
-  private advanceQueue(initial = false): void {
+  private advanceQueue(): void {
     if (this.phase !== 'act') return;
     while (this.actIndex < this.queue.length) {
       const pid = this.queue[this.actIndex];
@@ -1291,9 +1261,6 @@ export class Game implements GameLike {
     }
     const cur = this.queue[this.actIndex];
     this.log('phase', `等待 ${this.players[cur].name}（${this.charName(cur)}，位于 ${cur}）行动`);
-    if (!initial && this.players[cur].type === 'ai') {
-      // AI 行动由服务端驱动；此处仅真人等待
-    }
   }
 
   currentActor(): PlayerId | null {
@@ -1347,8 +1314,7 @@ export class Game implements GameLike {
         },
       });
       // 判定结束后由 completePreAction 收尾
-      this.judgeResume = null;
-      this.judgeResumeHook = null;
+      this.judgeContinuation = undefined;
       this.startNextJudge();
       return { ok: true };
     }
@@ -1404,9 +1370,7 @@ export class Game implements GameLike {
     this.roundSummary.push(`${p.name} ${label}`);
     if (this.isOver()) return { ok: true };
     // 技能内判定（马保国五连鞭等）：先暂停收拳，等判定结算完再消耗行动/推进队列
-    if (this.enterJudgeIfPending('afterAction')) return { ok: true };
-    this.actIndex++;
-    this.advanceQueue();
+    if (!this.pauseForPendingJudges(() => this.advanceAfterAction())) this.advanceAfterAction();
     return { ok: true };
   }
 
@@ -1451,9 +1415,7 @@ export class Game implements GameLike {
     if (st) st.actions++;
     this.roundSummary.push(`${this.players[pid].name} ${label}`);
     if (this.isOver()) return { ok: true };
-    if (this.enterJudgeIfPending('afterAction')) return { ok: true };
-    this.actIndex++;
-    this.advanceQueue();
+    if (!this.pauseForPendingJudges(() => this.advanceAfterAction())) this.advanceAfterAction();
     return { ok: true };
   }
 
@@ -1549,7 +1511,6 @@ export class Game implements GameLike {
     p.hp = 0;
     this.map.syncPlayers?.(this);
     // 死亡清理：行动封印与持续状态随持有者退场全部移除（生命周期要求）
-    clearActionLocks(this, pid);
     this.clearStatusEffects(pid);
     // 领域随持有者退场而消失（游戏中唯一会"自然失效"的路径；不含被覆盖）
     if (this.domainHolder === pid) {
@@ -1688,9 +1649,6 @@ export class Game implements GameLike {
     }
     this.log('phase', `第 ${this.roundNo} 回合行动结束，进入回合末结算`);
 
-    // 限时封印到期结算（当前规则为永久封印，此处为空转；保留生命周期入口）
-    for (const pid of this.aliveIds()) tickActionLocks(this, pid);
-
     // 角色回合末钩子
     for (const pid of this.aliveIds()) {
       const cd = this.charDef(pid);
@@ -1731,7 +1689,10 @@ export class Game implements GameLike {
     if (this.isOver()) return;
 
     // 回合末触发的技能判定（例：大伊万炸死马保国 → 不讲武德）：先暂停收拳，结算完再收尾
-    if (this.enterJudgeIfPending('endRound')) return;
+    if (this.pauseForPendingJudges(() => {
+      this.phase = 'roundEnd';
+      this.finishEndRound();
+    })) return;
     this.finishEndRound();
   }
 
@@ -1752,17 +1713,14 @@ export class Game implements GameLike {
     this.queue = [];
     this.actIndex = 0;
     // 二次判定（排序）交互状态：每回合重置
-    this.orderQueue = [];
+    this.ordering = new OrderingSession([]);
     this.orderGroup = [];
-    this.orderOrder = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
     // 技能判定（太极/五连鞭/不讲武德）状态：新回合不应残留
     this.judgeQueue = [];
     this.activeJudge = null;
-    this.judgeResume = null;
-    this.judgeResumeHook = null;
+    this.judgeContinuation = undefined;
     this.triggerQueue = [];
     this.triggerActor = null;
     this.triggerResume = null;

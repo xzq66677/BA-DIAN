@@ -249,7 +249,11 @@ describe('可重演对局输入', () => {
       expect(record.truncated).toBe(true);
       expect(record.frames).toHaveLength(1500);
       expect(record.frames.at(-1)).toMatchObject({ i: 1499, phase: 'over', winner: a });
-      expect(replayMatch(record.simulation!).logs).toEqual(room.game!.logs);
+      const restored = replayMatch(record.simulation!).logs;
+      const retained = room.game!.logs;
+      expect(restored[0].seq).toBe(record.simulation!.setup.logSeqOffset + 1);
+      expect(restored).toHaveLength(retained.at(-1)!.seq - restored[0].seq + 1);
+      expect(retained).toEqual(restored.slice(-retained.length));
     } finally {
       room.dispose();
     }

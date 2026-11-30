@@ -282,9 +282,15 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
     if (routeRooms && !routeRooms.has(room)) return '当前无通路';
   }, [blockedRoom, excludedRoom, routeRooms]);
 
-  const targetsFor = useCallback((hint?: string): SnapPlayer[] => {
+  const attackTargets = game.attackTargets;
+  const actionSeals = game.sealCandidates;
+  const targetsFor = useCallback((hint?: string, chooseSealedAction = false): SnapPlayer[] => {
     if (!actor || !hint) return [];
     const others = game.players.filter((p) => p.alive && p.id !== actor.id);
+    if (game.currentActor === actor.id) {
+      if (hint === 'attack' && attackTargets) return others.filter((p) => Object.hasOwn(attackTargets, p.id));
+      if (chooseSealedAction && actionSeals) return others.filter((p) => actionSeals[p.id]?.length);
+    }
     const cd = CHARACTERS[actor.charId] || CHARACTERS['default'];
     const sameRoom = (p: SnapPlayer) => p.room === actor.room && (p.char.inTower === true) === (actor.char.inTower === true);
     switch (hint) {
@@ -323,7 +329,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       case 'otherRoomPlayer': return others.filter((p) => p.room !== actor.room);
       default: return [];
     }
-  }, [game.players, actor]);
+  }, [game.players, game.currentActor, actor, attackTargets, actionSeals]);
 
   // 可选行动列表（基础 + 角色）
   const options: ActionOption[] = useMemo(() => {
@@ -338,7 +344,6 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       { key: 'hide', label: '躲藏', desc: '指向性攻击无法锁定；AOE与无视躲避攻击仍可命中', typeLabel: '基础' },
       { key: 'reveal', label: '现身', desc: '主动离开躲藏（原地现身，不换房间）', typeLabel: '基础' },
     ];
-    if (actor.charId === 'chuixiao') list[0].desc = '仅能远程攻击异房间目标（伤害1），无需瞄准；无法近战';
     if (game.ruins && !game.mapActions) {
       list.push({ key: 'openSluice', label: '开启泄水闸', desc: '排空本房积水，解除下一回合的泥潭预警。消耗本次行动。', typeLabel: '地图',
         disabledReason: canOpenSluice(game.ruins, actor.room) ? undefined : '本房间没有可排放的积水' });
@@ -353,7 +358,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       list.push({
         key: a.name, label: a.label,
         desc: a.desc,
-        sealHint: a.name === 'slotKey',
+        sealHint: a.chooseSealedAction,
         typeLabel: '技能',
         // 'none' 表示自身技能（领域展开 / 抽取今日运势 / 强化攻击等）：不选目标、不设房间，直接确认发动
         targetHint: a.targetHint && a.targetHint !== 'none' ? a.targetHint : undefined,
@@ -383,7 +388,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
         else if (cd.blockBaseActions?.includes(option.key)) reason = '该角色无法使用此行动';
       }
       if (!reason && option.targetHint) {
-        const targets = targetsFor(option.targetHint);
+        const targets = targetsFor(option.targetHint, option.sealHint);
         if (!targets.length) reason = option.key === 'seek' ? '同房间没有躲藏的玩家'
           : option.key === 'attack' && cd.rangedNeedsAim && !(cd.aimExemptWhenDomain && actor.char.domain === true)
             ? '当前没有可攻击目标，远程攻击需要先瞄准'
@@ -391,9 +396,9 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       }
       return { ...option, disabledReason: reason };
     });
-  }, [game, actor, targetsFor]);
+  }, [actor, game.currentActor, game.actionDisabledReasons, game.ruins, game.mapActions, game.extraActions, legalMoves, targetsFor]);
 
-  const validTargets = useMemo(() => targetsFor(selAction?.targetHint), [targetsFor, selAction?.targetHint]);
+  const validTargets = useMemo(() => targetsFor(selAction?.targetHint, selAction?.sealHint), [targetsFor, selAction?.targetHint, selAction?.sealHint]);
   const selectedDisabledReason = selAction && options.find(option => option.key === selAction.key)?.disabledReason;
 
   useEffect(() => {
@@ -445,11 +450,16 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       if (error) { setActMsg(`${zoneName(selRoom)} · ${error}`); return null; }
       action.room = selRoom;
     }
-    if (selAction.key === 'attack') {
-      const cd = actor ? (CHARACTERS[actor.charId] || CHARACTERS['default']) : undefined;
-      const targetRoom = validTargets.find((t) => t.id === selTarget)?.room;
-      // 异房间远程，或角色支持「远程打同房间」（如佝偻弓箭手）
-      if (targetRoom !== actor?.room || (cd?.rangedSameRoom && cd.rangedCapable)) action.ranged = true;
+    if (selAction.key === 'attack' && action.targetId) {
+      if (attackTargets) {
+        const mode = attackTargets[action.targetId];
+        if (!mode) { setActMsg('目标已不可选'); return null; }
+        action.ranged = mode === 'ranged';
+      } else {
+        const cd = actor ? (CHARACTERS[actor.charId] || CHARACTERS['default']) : undefined;
+        const targetRoom = validTargets.find((t) => t.id === selTarget)?.room;
+        if (targetRoom !== actor?.room || (cd?.rangedSameRoom && cd.rangedCapable)) action.ranged = true;
+      }
     }
     if (selAction.sealHint) {
       if (!selSeal) { setActMsg('请选择要封印的行动'); return null; }
@@ -1199,7 +1209,7 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                       {selAction.sealHint && (
                         <select aria-label="要封印的行动" value={selSeal} onChange={(e) => setSelSeal(e.target.value)}>
                           <option value="">选择要封印的行动</option>
-                          {sealCandidates(game.players.find((p) => p.id === selTarget)).map((a) => (
+                          {(actionSeals ? (actionSeals[selTarget] ?? []) : sealCandidates(game.players.find((p) => p.id === selTarget))).map((a) => (
                             <option key={a.action} value={a.action}>{a.label}</option>
                           ))}
                         </select>

@@ -139,10 +139,10 @@ function prepareAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: B
   if (ranged && sameRoom && !cd.rangedSameRoom) return '远程攻击只能针对异房间目标（同房间请用近战）';
 
   // 瞄准要求
-  if (ranged && cd.rangedNeedsAim && !(cd.aimExemptWhenDomain && game.charState(pid).domain === true)) {
+  const consumesAim = ranged && cd.rangedNeedsAim && !(cd.aimExemptWhenDomain && game.charState(pid).domain === true);
+  if (consumesAim) {
     const aim = game.charState(pid).aim;
     if (aim !== targetId) return '需要先瞄准该目标（使用「瞄准」行动）';
-    game.charState(pid).aim = undefined;
   }
 
   if (cd.validateAttack) {
@@ -155,7 +155,30 @@ function prepareAttack(game: GameLike, pid: PlayerId, req: ActionRequest, map: B
     return '目标正在躲藏/隐身，无法锁定（AOE 或无视躲避的攻击除外）';
   }
 
-  return { execute: () => resolveNormalAttack(game, pid, targetId, ranged) };
+  return {
+    execute: () => {
+      if (consumesAim) game.charState(pid).aim = undefined;
+      resolveNormalAttack(game, pid, targetId, ranged);
+    },
+  };
+}
+
+/** 投影与实际攻击共用预检，只有执行动作时才消耗瞄准。 */
+export function attackTargetModes(game: GameLike, pid: PlayerId, map: BattleMap): Record<PlayerId, 'melee' | 'ranged'> {
+  const cd = game.charDef(pid);
+  if (cd.attackRoomHint) return {};
+  const modes: [PlayerId, 'melee' | 'ranged'][] = [];
+  for (const id of game.aliveIds()) {
+    if (id === pid) continue;
+    const ranged = !game.isSameRoom(pid, id) || Boolean(cd.rangedSameRoom && cd.rangedCapable);
+    if (typeof prepareAttack(game, pid, { type: 'attack', targetId: id, ranged }, map) !== 'string') {
+      modes.push([id, ranged ? 'ranged' : 'melee']);
+    } else if (ranged && typeof prepareAttack(game, pid, { type: 'attack', targetId: id, ranged: false }, map) !== 'string'
+      && game.isSameRoom(pid, id)) {
+      modes.push([id, 'melee']);
+    }
+  }
+  return Object.fromEntries(modes);
 }
 
 function resolveNormalAttack(game: GameLike, pid: PlayerId, targetId: PlayerId, ranged: boolean): void {

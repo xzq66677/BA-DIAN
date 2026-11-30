@@ -106,6 +106,8 @@ export interface CharActionDef {
   targetHint?: 'anyPlayer' | 'sameRoomPlayer' | 'sameRoomOrTowerPlayer' | 'otherRoomPlayer' | 'none';
   /** 多目标行动：一次行动可使用 targetIds 指定多名玩家（如吸/吹） */
   multiTarget?: boolean;
+  /** 第二级选择为对方可被封印的行动。 */
+  chooseSealedAction?: boolean;
   /** 需要房间选择（如大伊万投掷） */
   roomHint?: boolean;
   /** 房间选择排除角色当前房间（如吹飞落点） */
