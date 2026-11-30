@@ -1,4 +1,5 @@
 import type { SnapPlayer } from '../../../shared/src/protocol.js';
+import { lugeBodyLabel } from '../../../shared/src/characters/luge.js';
 import { slotMachineRoomLabel, slotMachineState } from './slot-machine-state.js';
 import {
   type StatusTone,
@@ -234,6 +235,35 @@ const readSlotHero: PlayerStatusReader = (p) => {
   return items;
 };
 
+/** 小撸哥：分身数量与各自血量（快照 char 中为公开数据，Issue #2） */
+const readLuge: PlayerStatusReader = (p) => {
+  if (p.charId !== 'luge') return [];
+  const bodies = Array.isArray(p.char.bodies)
+    ? (p.char.bodies as { hp?: unknown; maxHp?: unknown }[])
+      .filter((b) => typeof b?.hp === 'number' && typeof b?.maxHp === 'number')
+      .map((b) => ({ hp: b.hp as number, maxHp: b.maxHp as number }))
+    : [];
+  if (bodies.length === 0) return [];
+  const items: PlayerStatusItem[] = [{
+    key: 'luge-bodies',
+    icon: '🪵',
+    label: '分身',
+    value: `${bodies.length} 个 · ${lugeBodyLabel(bodies)}`,
+    detail: '本体 2 伤、每个分身 1 伤，一起出手（「分身集火」可把总伤害分配给多名同房间目标）；单体攻击只打一个分身且伤害不溢出，范围伤害可一次带走多个；分裂体每次攻击后血量上限 -1。',
+    tone: bodies.length > 1 ? 'good' : 'neutral',
+  }];
+  const uses = typeof p.char.judgeUses === 'number' ? p.char.judgeUses : 0;
+  items.push({
+    key: 'luge-revive',
+    icon: '🎲',
+    label: '复活判定',
+    value: `已用 ${Math.min(uses, 3)}/3 次`,
+    detail: '最后一个小撸哥倒下时与对手三局判定，赢满 2 局扣对方 2 血并变回 1 血次级小撸哥；对同一人最多 2 次。',
+    tone: uses >= 3 ? 'warn' : 'neutral',
+  });
+  return items;
+};
+
 /** 行动封印 + 旧版通用状态投影（`statuses` 已并入 `effects`，此处仅兼容旧回放） */
 const readGenericStatuses: PlayerStatusReader = (p) => {
   if (!p.alive) return [];
@@ -263,6 +293,7 @@ export const PLAYER_STATUS_READERS = [
   readDomain,
   readCharacter,
   readSlotHero,
+  readLuge,
   readGenericStatuses,
 ] as const satisfies readonly PlayerStatusReader[];
 

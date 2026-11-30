@@ -19,6 +19,7 @@ import type { ActionRequest, PlayerId } from '../types.js';
 import { BURNING_KIND, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
 import { sealableActions } from '../action-locks.js';
 import { slotHeroAi, type SlotState } from './slot-hero.js';
+import type { LugeState } from './luge.js';
 
 export type ExpertStrategy = (ctx: CharacterAiContext) => ActionRequest | undefined;
 
@@ -161,7 +162,7 @@ function bestSeal(ctx: CharacterAiContext): ActionRequest | undefined {
   return { type: 'slotKey', targetId: target, params: { action: specials[specials.length - 1].action } };
 }
 
-// ─── 16 角色专属策略 ───────────────────────────────────────────
+// ─── 17 角色专属策略 ───────────────────────────────────────────
 
 export const characterExpertAi: Record<string, ExpertStrategy> = {
   /** 无业游民：无被动白板——比硬核更强调「孤立决斗 + 补刀」，避免 10 人局被围殴消耗（实验 10p 0 胜） */
@@ -471,6 +472,33 @@ export const characterExpertAi: Record<string, ExpertStrategy> = {
     }
     // 没塔：先造塔（2 次行动，塔壁先吸收伤害）
     return { type: 'buildTower' };
+  },
+
+  /**
+   * 小撸哥：一窝分身的输出 = 2 × 分身数，但总血量固定 4 点。
+   * 宗师打法：能补刀先补刀 → 有可见敌人且血量充足时对半分裂（总输出翻倍）→
+   * 多个目标时用「分身集火」把总伤害摊到多人（单体攻击一刀只能碎一个分身，
+   * 但分摊到多人时每个目标都可能被压进斩杀线）→ 打威胁最高者。
+   */
+  luge(ctx) {
+    const { game, pid, members } = ctx;
+    const st = ctx.st as unknown as LugeState;
+    const bodies = Array.isArray(st.bodies) ? st.bodies : [];
+    if (bodies.length === 0) return undefined;
+    // 本体 2 伤、每个分裂体 1 伤（作者 2026-12-01 口径）
+    const total = bodies.reduce((sum, b) => sum + (b.clone ? 1 : 2), 0);
+    const visible = members.filter((p) => visibleOf(game, p));
+    const kill = visible.filter((p) => game.players[p].hp <= total).sort(byThreat(ctx))[0];
+    if (kill) return { type: 'attack', targetId: kill };
+    // 整窝对半分裂：1 → 2 → 4 个，每个分身都要有血；4 个以后再对半只剩 0.5 血，宗师不吃这个亏
+    const worthSplit = bodies.length < 4 && bodies.length * 2 <= 8
+      && bodies.every((b) => b.hp > 0) && visible.length > 0;
+    if (worthSplit) return { type: 'splitBody' };
+    if (bodies.length >= 2 && visible.length >= 2) {
+      return { type: 'swarmStrike', targetIds: visible.slice(0, bodies.length).sort(byHp(game)) };
+    }
+    if (visible.length > 0) return { type: 'attack', targetId: visible.sort(byThreat(ctx))[0] };
+    return undefined;
   },
 
   /**

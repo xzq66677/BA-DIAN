@@ -50,6 +50,7 @@ export const CHAR_VISUALS: Record<string, CharVisual> = {
   ghost: { color: 0x3b4d5e, accent: 0xbfe8ff, prop: 'ghost', scale: 1.02 }, // 鬼影：雾青+幽光
   'wild-hunt': { color: 0x7a2f2f, accent: 0xd8b04a, prop: 'lance', scale: 1.02 }, // 狂猎：暗红+金枪
   'water-snake': { color: 0x2f6f7a, accent: 0x9fd8e8, prop: 'tentacle', scale: 1.04 }, // 飞天水螅：水青+触手
+  luge: { color: 0xb0662f, accent: 0xd8a86a, prop: 'stick', scale: 0.94 },        // 小撸哥：赭橙+包铁木棒
 };
 
 export function charVisual(charId: string): CharVisual {

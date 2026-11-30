@@ -17,6 +17,7 @@ import { hunchbackArcher } from './hunchback-archer.js';
 import { ghost } from './ghost.js';
 import { wildHunt } from './wild-hunt.js';
 import { waterSnake } from './water-snake.js';
+import { lugeChar } from './luge.js';
 
 export const CHARACTERS: Record<string, CharDef> = {
   default: defaultChar,
@@ -35,6 +36,7 @@ export const CHARACTERS: Record<string, CharDef> = {
   'wild-hunt': wildHunt,
   'water-snake': waterSnake,
   [slotHeroChar.id]: slotHeroChar,
+  [lugeChar.id]: lugeChar,
 };
 
 export const CHARACTER_LIST: CharDef[] = Object.values(CHARACTERS);

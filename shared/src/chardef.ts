@@ -154,6 +154,18 @@ export interface DeathHookCtx {
   cause: string;
 }
 
+/**
+ * 伤害结算后钩子：engine 已扣血并写入 damage 日志，附加效果与淘汰判定尚未执行。
+ * 供需要「按部位/分身」记账的角色使用（如小撸哥的多分身血量）——
+ * 钩子内可修改玩家 hp/maxHp，后续淘汰判定读取的是修改后的值。
+ */
+export interface DamagedHookCtx {
+  game: GameLike;
+  player: PlayerId;
+  req: DamageRequest;
+  applied: import('./types.js').AppliedDamage;
+}
+
 export interface AttackValidateCtx {
   game: GameLike;
   actor: PlayerId;
@@ -295,6 +307,8 @@ export interface CharDef {
   absorbRoomDamage?(ctx: RoomDamageHookCtx): boolean;
   /** 伤害钩子阶段：transfer=转移（先执行），defense=防御（后执行，仅对自身） */
   damageHookStage?: 'transfer' | 'defense';
+  /** 伤害结算后钩子（扣血之后、附加效果与淘汰判定之前） */
+  onDamaged?(ctx: DamagedHookCtx): void;
   /** 死亡钩子 */
   onDeath?(ctx: DeathHookCtx): void;
   /** 击杀钩子：killer 为本角色时触发（击杀后攻击提升等） */

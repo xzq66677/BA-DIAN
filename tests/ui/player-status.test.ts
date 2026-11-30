@@ -131,6 +131,24 @@ describe('角色公开状态', () => {
     expect(mounted!.tone).toBe('good');
   });
 
+  it('小撸哥：展示分身数量/各自血量与复活判定剩余次数（Issue #2）', () => {
+    const p = player({
+      charId: 'luge', charName: '小撸哥', hp: 3, maxHp: 4,
+      char: { bodies: [{ hp: 1.5, maxHp: 2, clone: true }, { hp: 1.5, maxHp: 2, clone: true }], judgeUses: 1 },
+    });
+    const items = playerStatusItems(p, [p]);
+    const bodies = items.find((item) => item.key === 'luge-bodies');
+    expect(bodies).toBeTruthy();
+    expect(bodies!.value).toBe('2 个 · 1.5/2 · 1.5/2');
+    expect(bodies!.detail).toContain('单体攻击只打一个分身');
+    expect(bodies!.tone).toBe('good');
+    const revive = items.find((item) => item.key === 'luge-revive');
+    expect(revive!.value).toBe('已用 1/3 次');
+    // 异常数据安全降级：非法 bodies 不渲染分身条目
+    const broken = player({ charId: 'luge', char: { bodies: [{ hp: 'x' }, null] } });
+    expect(playerStatusItems(broken, [broken]).map((item) => item.key)).not.toContain('luge-bodies');
+  });
+
   it('高塔/亡魂：展示塔内外隔绝、造塔进度与亡魂状态', () => {
     const inside = player({ charId: 'water-snake', char: { towerBaseRoom: 'R1', buildProgress: 2, inTower: true } });
     const insideKeys = playerStatusItems(inside, [inside]).map((item) => item.key);

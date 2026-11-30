@@ -1603,6 +1603,48 @@ export const CHARACTER_CASES: TestCase[] = [
         `keptHidden=${keptHidden}, scheduled=${scheduled}, revealIndex=${revealIndex}, chargeIndex=${chargeIndex}`, g);
     }),
   },
+  {
+    id: 'TC-C118', name: '小撸哥：受击分裂，单体一刀最多碎一个分身', category: 'character', charId: 'luge', seed: 1126,
+    desc: '4/4 挨 1 伤普攻后对半分裂为两个分身；再一次 4 伤单体攻击只打碎一个分身（伤害不溢出）',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1126);
+      winRound(g, { B: 'rock', L: 'scissors' }, { B: { type: 'attack', targetId: 'L' } });
+      const bodies = () => (g.charState('L').bodies as { hp: number; maxHp: number }[]);
+      const split = bodies().length === 2 && hpOf(g, 'L') === 3;
+      g.applyDamage({ target: 'L', amount: 4, source: 'B', dtype: 'physical', isAttack: true });
+      const ok = split && bodies().length === 1 && hpOf(g, 'L') === 1.5 && isAlive(g, 'L');
+      return check(ok, '受击分裂成 2 个；4 伤单体只碎 1 个分身，剩余 1.5 血',
+        `split=${split}, bodies=${JSON.stringify(bodies())}, hp=${hpOf(g, 'L')}`, g);
+    }),
+  },
+  {
+    id: 'TC-C119', name: '小撸哥：所有分身一起攻击（本体 2 + 每个分身 1）', category: 'character', charId: 'luge', seed: 1127,
+    desc: '主动分裂成 2 个分身后普攻：各 1 伤，对 5 血目标造成 2 伤',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1127);
+      g.players['B'].hp = 5; g.players['B'].maxHp = 5;
+      winRound(g, { L: 'rock', B: 'scissors' }, { L: { type: 'splitBody' } });
+      winRound(g, { L: 'rock', B: 'scissors' }, { L: { type: 'attack', targetId: 'B' } });
+      const ok = hpOf(g, 'B') === 3;
+      return check(ok, 'B 5 → 3（2 个分身各 1 伤）', `hp=${hpOf(g, 'B')}`, g);
+    }),
+  },
+  {
+    id: 'TC-C120', name: '小撸哥：最后一个分身倒下时的三局复活判定', category: 'character', charId: 'luge', seed: 1128,
+    desc: '判定赢满 2 局 → 扣对方 2 血并以 1 血次级小撸哥复活；失败或次数用尽即淘汰；判定次数记账 +1',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1128);
+      g.players['B'].hp = 6; g.players['B'].maxHp = 6;
+      g.applyDamage({ target: 'L', amount: 10, source: 'B', dtype: 'physical' });
+      const st = g.charState('L') as { judgeUses?: number; bodies?: { hp: number }[] };
+      const revived = g.players['L'].alive && st.bodies?.length === 1 && st.bodies[0].hp === 1;
+      const ok = revived
+        ? hpOf(g, 'B') === 4 && st.judgeUses === 1
+        : (!g.players['L'].alive && hpOf(g, 'B') === 6 && st.judgeUses === 1);
+      return check(ok, revived ? '判定成功：变回 1 血次级小撸哥，B 被扣 2 血' : '判定失败：正常淘汰且不扣血',
+        `alive=${g.players['L'].alive}, hp=${hpOf(g, 'L')}, B=${hpOf(g, 'B')}, uses=${st.judgeUses}`, g);
+    }),
+  },
 ];
 
 function insults2(g: ReturnType<typeof makeGame>): number {

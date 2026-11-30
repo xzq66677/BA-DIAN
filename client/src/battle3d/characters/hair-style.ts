@@ -41,6 +41,7 @@ export const HAIR_STYLES: Record<string, Style> = {
   'hero-today': { kind: 'short', color: 0x2c241e, knot: 0.7 },
   dajianke: { kind: 'slick', color: 0x26201d },
   dapihuai: { kind: 'kid', color: 0x241f1b },
+  luge: { kind: 'short', color: 0x241d18, knot: 0.72, hairline: true },
   default: { kind: 'short', color: 0x332c26, knot: 0.6 },
 };
 
