@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-01 · 神父 GLB 精修：硬骨相、方肩线与非圆润剪裁
+
+### 变更
+- **头骨重做**：不再用球体或 Lathe 旋转体。改为八边截面逐环叠出的自定义头骨，前脸是平切面，颧骨向两侧撑开、下颌收窄、下巴削尖；侧脸保留颧骨/下颌切面，正面和 3/4 都不再是圆球或土豆形。头部整体缩短，帽檐压到眉线附近，避免露出大片圆额头。
+- **面部收敛**：去掉耳侧方片、护目镜式眼周方块和额头横条；保留并加强灰眉压眼、深眼窝、鹰钩鼻、法令纹、右颊疤、灰白八字胡、山羊胡、雪茄和烟灰。眉毛角度改为内低外高，强化教父式压迫感。
+- **肩线变硬**：两个球体垫肩改成六边形截锥肩甲 + 薄肩章，肩披改为八边形；长袍改成八片窄摆裁片，增加前襟叠门、酒红滚边、绳带、腰结、前襟垂带和口袋盖。
+- **胸腰细化**：白衬衫收成黑马甲上的小面积白领，不再是一整块白围兜；金十字增加双层压边和红宝石中心，追加金色怀表与链；玫瑰改成两层角面花瓣、深色花心、绿叶和花茎。
+- **配件精修**：fedora 改为十二边帽檐、十边帽冠，帽带、金扣、帽针细化；手杖改为多面银球 + 金属箍 + 六边杖身；圣经增加书脊、书页线、金扣和酒红书签；增加袖口、袖扣和金图章戒指。
+- 重新生成并 meshopt 压缩 `artifacts/collab/priest/model/priest.glb`：67,408 B → **76,580 B**，9 clips，预览实测高度 **1.683 m**，sha256 `e8b2427b6dbd3404b08e8654eaf9df1346e6a88b110879484e8adab5559f8c50`。
+- 同步 `asset-spec.json`（sha256 / heightMeters / 新版视觉描述 / visualRevision=2）、`HANDOFF.md`、`evidence/priest-idle.png`、`evidence/priest-attack.png`；新增 `docs/screenshots-3d/priest-godfather-front.png`、`priest-godfather-sheet.png`，替换旧版 `priest-godfather.png` / `priest-godfather-attack.png`。
+- 清理神父临时预览文件 `client/priest-preview.*`、`client/priest-raw.html`、`client/public/priest-{preview,raw}.glb`；正式预览页仍为 `artifacts/collab/priest/preview/index.html`。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：23 assets OK；神父 9 clips 与 sha256 全对上。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：24/24 通过。
+- 全量 `npm test`：**1077 passed / 73 files**；`npm run build` 通过。
+- 独立预览：9 段动作可切换；仅 favicon 404，无页面报错。
+
+### 边界
+- 神父仍是 **asset-only**：没有 `CharDef`、入口卡面和技能规则，不能从入口选角或进入真实对局。
+- 马保国、今日勇者、大屁孩的 GLB 沿用上一提交 `46500b4` 的成品，本轮没有视觉/数值改动。
+
+---
+
 ## 2026-12-01 · 补齐三名缺失 GLB，新增神父独立资产
 
 ### 新增

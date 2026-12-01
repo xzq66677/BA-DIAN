@@ -7,7 +7,7 @@
   "status": "candidate-ready-for-review",
   "integrationStatus": "asset-only",
   "generatedAsset": "model/priest.glb",
-  "sha256": "2e733dd7d4e336dc4b639920663fd5a736010d186cd4504d5d0e6ac6ba28cc3b",
+  "sha256": "e8b2427b6dbd3404b08e8654eaf9df1346e6a88b110879484e8adab5559f8c50",
   "source": "src/generate.mjs + ../_shared/build-character-glb.mjs decoratePriest",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -16,14 +16,16 @@
     "reason": "Local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "lean, imposing stylized low-poly mob-boss priest: black floor-length cassock with burgundy trim, wide-brim fedora, white clerical collar, oversized gold cross, red lapel rose, thin cigar, black bible and silver-headed cane",
-    "silhouette": "tall black column with padded mafia-coat shoulders, wide fedora, white collar, large gold cross, red rose and a silver-topped cane; long cassock leaves shoes visible",
+    "style": "sharply tailored stylized low-poly mob-boss priest: angular faceted head with a long jaw and flat front plane, hard trapezoid shoulder caps, narrow floor-length cassock with burgundy piping, wide-brim fedora, white clerical collar over a black vest, oversized gold cross with ruby, layered red lapel rose, thin cigar, pocket watch and chain, black bible, and silver-headed cane",
+    "silhouette": "tall, narrow black column with a squared mafia shoulder line; short angular head under a wide fedora; large gold cross and red rose break up the chest; the cane cuts a second vertical line and the shoes remain visible below the cassock",
     "palette": [
       "near black",
       "burgundy",
       "ivory white",
       "brass gold",
-      "rose red"
+      "rose red",
+      "warm tan skin",
+      "silver"
     ]
   },
   "standardization": {
@@ -33,7 +35,7 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.6,
+    "heightMeters": 1.683,
     "rig": "client/src/battle3d/rig.ts Humanoid joint contract (Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back)"
   },
   "animationContract": {
@@ -114,5 +116,6 @@
       "name": "crouch",
       "seconds": 0.7
     }
-  ]
+  ],
+  "visualRevision": 2
 }

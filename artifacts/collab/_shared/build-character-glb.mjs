@@ -321,19 +321,68 @@ export function decorateMcree(h) {
   return [];
 }
 
-/** 神父体型：瘦高、窄腰、长腿，黑长袍下的压迫感。 */
+/** 神父头骨：八边截面叠出的低模长脸，前脸是平切面，避免圆球/土豆头。 */
+function priestHeadGeometry() {
+  const rings = [
+    [0.195, 0.060, 0.050],
+    [0.188, 0.125, 0.112],
+    [0.164, 0.162, 0.140],
+    [0.120, 0.179, 0.150],
+    [0.070, 0.183, 0.152],
+    [0.020, 0.181, 0.150],
+    [-0.035, 0.173, 0.145],
+    [-0.085, 0.156, 0.133],
+    [-0.130, 0.129, 0.115],
+    [-0.168, 0.094, 0.091],
+    [-0.190, 0.050, 0.058],
+  ];
+  // 前后是平切面，左右保留两个斜切面：正面像一张有颧骨和下颌的脸，而不是圆球。
+  const section = [
+    [-0.55, 1], [0.55, 1], [1, 0.55], [1, -0.55],
+    [0.55, -1], [-0.55, -1], [-1, -0.55], [-1, 0.55],
+  ];
+  const positions = [];
+  const indices = [];
+  for (const [y, rx, rz] of rings) {
+    for (const [ux, uz] of section) positions.push(ux * rx, y, uz * rz);
+  }
+  const n = section.length;
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let j = 0; j < n; j++) {
+      const a = i * n + j;
+      const b = i * n + (j + 1) % n;
+      const c = (i + 1) * n + j;
+      const d = (i + 1) * n + (j + 1) % n;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const top = positions.length / 3;
+  positions.push(0, rings[0][0], 0);
+  for (let j = 0; j < n; j++) indices.push(top, (j + 1) % n, j);
+  const bottomRing = (rings.length - 1) * n;
+  const bottom = positions.length / 3;
+  positions.push(0, rings[rings.length - 1][0], 0);
+  for (let j = 0; j < n; j++) indices.push(bottom, bottomRing + j, bottomRing + (j + 1) % n);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** 神父体型：瘦高、窄腰、长腿，脸与肩线都要更硬朗，不要圆头圆肩。 */
 function priestBody(h) {
   for (const child of h.torso.children) {
     if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BoxGeometry)) continue;
     const p = child.geometry.parameters;
     if (p.width === 0.42 && p.height === 0.5) {
-      const g = new THREE.CylinderGeometry(0.19, 0.155, 0.52, 14, 1, false);
-      g.scale(1, 1, 0.64);
+      const g = new THREE.CylinderGeometry(0.185, 0.142, 0.52, 10, 1, false);
+      g.scale(1, 1, 0.62);
       child.geometry = g;
       child.name = 'PriestChest';
     } else if (p.width === 0.4 && p.height === 0.09) {
-      const g = new THREE.CylinderGeometry(0.16, 0.17, 0.08, 14, 1, false);
-      g.scale(1, 1, 0.7);
+      const g = new THREE.CylinderGeometry(0.15, 0.16, 0.075, 10, 1, false);
+      g.scale(1, 1, 0.68);
       child.geometry = g;
       child.material = h.mats[0];
       child.name = 'PriestWaist';
@@ -342,174 +391,284 @@ function priestBody(h) {
     }
   }
   for (const limb of [h.legL, h.legR]) {
-    const g = new THREE.CylinderGeometry(0.075, 0.065, 0.56, 12);
+    const g = new THREE.CylinderGeometry(0.068, 0.058, 0.56, 8);
     g.translate(0, -0.28, 0);
     limb.mesh.geometry = g;
-    limb.pivot.position.x = limb === h.legL ? -0.105 : 0.105;
+    limb.pivot.position.x = limb === h.legL ? -0.102 : 0.102;
   }
   for (const arm of [h.armL, h.armR]) {
-    const g = new THREE.CylinderGeometry(0.052, 0.047, 0.48, 12);
+    const g = new THREE.CylinderGeometry(0.047, 0.042, 0.48, 8);
     g.translate(0, -0.24, 0);
     arm.mesh.geometry = g;
   }
   const head = h.root.getObjectByName('Head');
   if (head) {
-    head.scale.set(0.86, 1.0, 0.86);
     for (const child of head.children) {
-      if (child instanceof THREE.Mesh && child.geometry instanceof THREE.BoxGeometry
+      if (child instanceof THREE.Mesh && child.geometry instanceof THREE.SphereGeometry
+        && Math.abs(child.geometry.parameters.radius - 0.22) < 1e-6) {
+        // 用 Lathe 做成长脸、窄下巴、颧骨微撑的骨相，保留低模切面但不做圆球。
+        const g = priestHeadGeometry();
+        const headSkin = std(0xd0a084, 0.84, 0, { flatShading: false, side: THREE.DoubleSide });
+        h.mats.push(headSkin);
+        child.geometry.dispose();
+        child.geometry = g;
+        child.material = headSkin;
+        child.name = 'PriestHeadShell';
+      } else if (child instanceof THREE.Mesh && child.geometry instanceof THREE.SphereGeometry
+        && Math.abs(child.geometry.parameters.radius - 0.032) < 1e-6) {
+        // 窄眼、薄眼：去掉默认的圆豆眼。
+        child.scale.set(1.08, 0.55, 0.48);
+        child.position.y = 0.035;
+        child.position.z = 0.156;
+        child.name = child.position.x < 0 ? 'PriestEyeL' : 'PriestEyeR';
+      } else if (child instanceof THREE.Mesh && child.geometry instanceof THREE.BoxGeometry
         && child.geometry.parameters.width === 0.34 && child.geometry.parameters.height === 0.12) {
         child.visible = false;
       }
     }
   }
+  // 脖颈做成八边形，并把头抬高到胸廓之上，避免白领盖住下巴。
+  const headGroup = h.root.getObjectByName('Head');
+  if (headGroup) headGroup.position.y = 0.70;
+  mesh(h.torso, 'PriestNeck', new THREE.CylinderGeometry(0.070, 0.090, 0.10, 8), h.mats[2], [0, 0.460, 0]);
 }
-
 /** 神父外观：黑手党教父气质的牧师——黑长袍、宽檐礼帽、白领、金十字、红玫瑰、圣经与雪茄。 */
 export function decoratePriest(h) {
   priestBody(h);
-  const cassock = std(0x151515, 0.8, 0.03);
-  const cassockSoft = std(0x242124, 0.76, 0.03);
+  const cassock = std(0x141414, 0.82, 0.03, { flatShading: true });
+  const cassockSoft = std(0x242124, 0.78, 0.03, { flatShading: true });
   const burgundy = std(0x5a1f27, 0.68, 0.04);
-  const burgundyDark = std(0x3d151b, 0.78, 0.02);
-  const white = std(0xe8e2d6, 0.5, 0.02);
-  const gold = std(0xd8b04a, 0.32, 0.65);
+  const burgundyDark = std(0x35131a, 0.8, 0.02);
+  const white = std(0xe8e2d6, 0.48, 0.02);
+  const gold = std(0xd8b04a, 0.3, 0.7);
+  const goldBright = std(0xf2d37a, 0.22, 0.8);
   const silver = std(0x9aa2a8, 0.28, 0.7);
   const skin = h.mats[2];
-  const hairGray = std(0x7a746c, 0.82, 0);
+  const skinShade = std(0xa77258, 0.86, 0);
+  const hairGray = std(0x6b6259, 0.86, 0);
   const ember = new THREE.MeshStandardMaterial({ color: 0xff7a1f, emissive: 0xff4a00, emissiveIntensity: 1.2, roughness: 0.4 });
-  const rose = std(0x8f1f2a, 0.6, 0.02);
+  const rose = std(0x8f1f2a, 0.58, 0.02, { flatShading: true });
+  const roseDeep = std(0x58101a, 0.72, 0.01, { flatShading: true });
+  const leaf = std(0x2f5a3a, 0.72, 0);
 
-  // ── 及踝黑长袍：前开衩、酒红滚边、背后双燕尾 ──
-  const skirt = mesh(h.torso, 'PriestCassockSkirt', new THREE.CylinderGeometry(0.205, 0.285, 0.54, 10, 1, true), cassock,
+  // ── 及踝黑长袍：窄摆、八片裁片、前襟叠门与酒红滚边 ──
+  const skirt = mesh(h.torso, 'PriestCassockSkirt', new THREE.CylinderGeometry(0.19, 0.238, 0.55, 8, 1, true), cassock,
     [0, -0.18, 0]);
-  skirt.scale.z = 0.82;
+  skirt.scale.z = 0.78;
   for (const side of [-1, 1]) {
-    const tail = mesh(h.torso, `PriestCoatTail${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.15, 0.58, 0.035), burgundyDark,
-      [side * 0.105, -0.2, -0.145], [0.035, 0, side * 0.02]);
-    const trim = mesh(h.torso, `PriestCoatTailTrim${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.15, 0.028, 0.04), burgundy,
-      [side * 0.105, -0.49, -0.14]);
+    const panel = mesh(h.torso, `PriestCassockPanel${side < 0 ? 'L' : 'R'}`,
+      new THREE.BoxGeometry(0.105, 0.47, 0.016), cassockSoft,
+      [side * 0.05, -0.19, 0.145], [0.02, 0, side * 0.035]);
+    panel.name = `PriestCassockPanel${side < 0 ? 'L' : 'R'}`;
+    // 叠门内侧一道很细的酒红滚边，让黑裙有剪裁线而不是一整块圆筒。
+    mesh(h.torso, `PriestCassockEdge${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.012, 0.46, 0.018), burgundy,
+      [side * 0.006, -0.19, 0.154], [0.02, 0, side * 0.035]);
+  }
+  for (const side of [-1, 1]) {
+    const tail = mesh(h.torso, `PriestCoatTail${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.12, 0.58, 0.032), burgundyDark,
+      [side * 0.095, -0.2, -0.145], [0.035, 0, side * 0.02]);
+    const trim = mesh(h.torso, `PriestCoatTailTrim${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.12, 0.025, 0.038), burgundy,
+      [side * 0.095, -0.49, -0.14]);
     tail.scale.z = 0.9;
     trim.scale.z = 0.9;
   }
-  mesh(h.torso, 'PriestCassockHem', new THREE.CylinderGeometry(0.286, 0.286, 0.028, 10, 1, true), burgundy,
-    [0, -0.455, 0]).scale.z = 0.82;
-  // 前襟：一条窄酒红滚边，避免整块黑裙没有层次。
-  mesh(h.torso, 'PriestCassockFrontTrim', new THREE.BoxGeometry(0.018, 0.47, 0.018), burgundy,
-    [0, -0.18, 0.235], [0.02, 0, 0]);
-  // 肩部短披肩：教父式黑大衣的肩线。
-  const shoulderCape = mesh(h.torso, 'PriestShoulderCape', new THREE.CylinderGeometry(0.20, 0.265, 0.14, 10, 1, true), cassockSoft,
-    [0, 0.395, 0]);
+  mesh(h.torso, 'PriestCassockHem', new THREE.CylinderGeometry(0.239, 0.239, 0.026, 8, 1, true), burgundy,
+    [0, -0.455, 0]).scale.z = 0.78;
+  // 腰间绳带：教父式长袍的收腰点。
+  const cincture = mesh(h.torso, 'PriestCincture', new THREE.TorusGeometry(0.158, 0.012, 4, 12), burgundy,
+    [0, 0.035, 0], [Math.PI / 2, 0, 0]);
+  cincture.scale.z = 0.74;
+  mesh(h.torso, 'PriestCinctureKnot', new THREE.BoxGeometry(0.042, 0.058, 0.026), burgundyDark, [0.0, 0.02, 0.15]);
+  for (const side of [-1, 1]) {
+    mesh(h.torso, `PriestCinctureTail${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.016, 0.13, 0.015), burgundyDark,
+      [side * 0.025, -0.055, 0.15], [0, 0, side * 0.22]);
+  }
+
+  for (const side of [-1, 1]) {
+    mesh(h.torso, `PriestPocketFlap${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.065, 0.022, 0.016), burgundyDark,
+      [side * 0.115, -0.02, 0.145], [0.02, 0, side * 0.05]);
+  }
+
+  // ── 肩线：六边形垫肩 + 薄肩章，取代原先两个圆球 ──
+  const shoulderCape = mesh(h.torso, 'PriestShoulderCape', new THREE.CylinderGeometry(0.20, 0.248, 0.13, 8, 1, true), cassockSoft,
+    [0, 0.40, 0]);
   shoulderCape.scale.z = 0.8;
   for (const side of [-1, 1]) {
-    mesh(h.torso, `PriestShoulderPad${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.10, 9, 7), cassock,
-      [side * 0.215, 0.435, 0], [0, 0, side * 0.08]).scale.set(1.08, 0.58, 0.86);
+    const pad = mesh(h.torso, `PriestShoulderPad${side < 0 ? 'L' : 'R'}`,
+      new THREE.CylinderGeometry(0.064, 0.096, 0.075, 6), cassock,
+      [side * 0.21, 0.435, 0], [0, 0, side * 0.08]);
+    pad.scale.z = 1.35;
+    mesh(h.torso, `PriestEpaulette${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.115, 0.018, 0.11), burgundy,
+      [side * 0.21, 0.474, 0], [0, 0, side * 0.08]);
   }
-  // 白衬衫与教父式翻领：在白领下方留出 V 形层次。
-  mesh(h.torso, 'PriestShirtFront', new THREE.BoxGeometry(0.11, 0.28, 0.018), white, [0, 0.28, 0.145]);
+
+  // ── 黑马甲 + 小面积白衬衫 / 黑翻领：白领只留在领口，不做整块白围兜 ──
+  mesh(h.torso, 'PriestVestFront', new THREE.BoxGeometry(0.17, 0.28, 0.02), std(0x101010, 0.86, 0.02), [0, 0.285, 0.141]);
+  mesh(h.torso, 'PriestShirtFront', new THREE.BoxGeometry(0.085, 0.13, 0.018), white, [0, 0.385, 0.15]);
+  for (const y of [0.30, 0.24, 0.18]) {
+    mesh(h.torso, `PriestVestButton${y}`, new THREE.SphereGeometry(0.008, 5, 4), gold, [0.055, y, 0.157]);
+  }
   for (const side of [-1, 1]) {
-    mesh(h.torso, `PriestLapel${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.045, 0.34, 0.024), cassockSoft,
-      [side * 0.075, 0.28, 0.158], [0, 0, side * 0.16]);
+    mesh(h.torso, `PriestLapel${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.05, 0.30, 0.022), cassockSoft,
+      [side * 0.071, 0.29, 0.152], [0, 0, side * 0.14]);
+    mesh(h.torso, `PriestLapelEdge${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.012, 0.30, 0.024), burgundy,
+      [side * 0.047, 0.29, 0.158], [0, 0, side * 0.14]);
   }
-
-  // ── 白领 + 金十字 + 怀表链 ──
-  mesh(h.torso, 'PriestCollarBand', new THREE.CylinderGeometry(0.148, 0.158, 0.085, 10, 1, true), white,
+  mesh(h.torso, 'PriestCollarBlack', new THREE.CylinderGeometry(0.15, 0.16, 0.075, 8, 1, true), cassock,
     [0, 0.475, 0]);
-  mesh(h.torso, 'PriestCollar', new THREE.BoxGeometry(0.075, 0.12, 0.024), white,
-    [0, 0.455, 0.155]);
-  for (const y of [0.54, 0.50, 0.46]) {
-    mesh(h.torso, `PriestChainLink${y}`, new THREE.TorusGeometry(0.012, 0.0035, 5, 8), gold,
-      [0, y, 0.19], [Math.PI / 2, 0, 0]);
+  mesh(h.torso, 'PriestCollarBand', new THREE.CylinderGeometry(0.142, 0.15, 0.07, 8, 1, true), white,
+    [0, 0.482, 0]);
+  mesh(h.torso, 'PriestCollar', new THREE.BoxGeometry(0.072, 0.11, 0.024), white, [0, 0.455, 0.153]);
+  for (const side of [-1, 1]) {
+    mesh(h.torso, `PriestCollarTab${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.052, 0.074, 0.02), white,
+      [side * 0.025, 0.448, 0.16], [0, 0, side * 0.24]);
   }
-  mesh(h.torso, 'PriestCrossVertical', new THREE.BoxGeometry(0.04, 0.19, 0.024), gold, [0, 0.30, 0.205]);
-  mesh(h.torso, 'PriestCrossHorizontal', new THREE.BoxGeometry(0.115, 0.038, 0.024), gold, [0, 0.335, 0.205]);
-  mesh(h.torso, 'PriestCrossGlow', new THREE.BoxGeometry(0.016, 0.13, 0.026), std(0xf4db8a, 0.2, 0.8),
-    [0, 0.30, 0.22]);
+  mesh(h.torso, 'PriestCollarStud', new THREE.SphereGeometry(0.009, 5, 4), gold, [0, 0.412, 0.168]);
 
-  // ── 左胸红玫瑰：五瓣 + 深色花心 + 绿叶 ──
+  // ── 金十字：双层压边 + 红宝石，比一块平板更精细 ──
+  mesh(h.torso, 'PriestCrossVertical', new THREE.BoxGeometry(0.046, 0.205, 0.026), gold, [0, 0.30, 0.202]);
+  mesh(h.torso, 'PriestCrossHorizontal', new THREE.BoxGeometry(0.13, 0.042, 0.026), gold, [0, 0.337, 0.202]);
+  mesh(h.torso, 'PriestCrossInsetV', new THREE.BoxGeometry(0.018, 0.16, 0.028), goldBright, [0, 0.30, 0.206]);
+  mesh(h.torso, 'PriestCrossInsetH', new THREE.BoxGeometry(0.095, 0.016, 0.028), goldBright, [0, 0.337, 0.206]);
+  mesh(h.torso, 'PriestCrossRuby', new THREE.DodecahedronGeometry(0.016, 0), burgundy, [0, 0.337, 0.218]);
+  // 怀表链与胸前怀表。
+  for (const [x, y] of [[0.045, 0.445], [0.07, 0.405], [0.095, 0.365]]) {
+    mesh(h.torso, `PriestChainLink${y}`, new THREE.TorusGeometry(0.012, 0.0035, 5, 8), gold,
+      [x, y, 0.185], [Math.PI / 2, 0, 0]);
+  }
+  const watch = mesh(h.torso, 'PriestPocketWatch', new THREE.CylinderGeometry(0.036, 0.036, 0.014, 10), gold,
+    [0.11, 0.315, 0.18], [Math.PI / 2, 0, 0]);
+  mesh(watch, 'PriestPocketWatchFace', new THREE.CylinderGeometry(0.028, 0.028, 0.004, 10), std(0xf1e7ca, 0.5, 0),
+    [0, 0, 0.009], [Math.PI / 2, 0, 0]);
+  mesh(watch, 'PriestPocketWatchHand', new THREE.BoxGeometry(0.003, 0.02, 0.002), std(0x2a2118, 0.8, 0),
+    [0, 0.006, 0.013]);
+
+  // ── 左胸红玫瑰：两层角面花瓣 + 花萼 + 叶 ──
   const roseGroup = new THREE.Group();
   roseGroup.name = 'PriestRose';
-  roseGroup.position.set(-0.17, 0.37, 0.245);
+  roseGroup.position.set(-0.16, 0.36, 0.205);
   h.torso.add(roseGroup);
-  for (let i = 0; i < 5; i++) {
-    const a = i * Math.PI * 2 / 5;
-    const petal = mesh(roseGroup, `PriestRosePetal${i}`, new THREE.SphereGeometry(0.038, 7, 5), rose,
-      [Math.cos(a) * 0.025, Math.sin(a) * 0.018, 0.015]);
-    petal.scale.set(1.15, 0.72, 0.5);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI * 2 / 6;
+    const petal = mesh(roseGroup, `PriestRosePetal${i}`, new THREE.SphereGeometry(0.034, 5, 3), rose,
+      [Math.cos(a) * 0.028, Math.sin(a) * 0.018, 0.008], [0, 0, a]);
+    petal.scale.set(1.2, 0.66, 0.5);
   }
-  mesh(roseGroup, 'PriestRoseHeart', new THREE.SphereGeometry(0.018, 6, 5), burgundyDark, [0, 0, 0.03]);
-  mesh(roseGroup, 'PriestRoseLeaf', new THREE.BoxGeometry(0.055, 0.012, 0.018), std(0x2f5a3a, 0.72, 0), [0.052, -0.045, 0.005], [0, -0.35, -0.25]);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI * 2 / 4 + 0.4;
+    const petal = mesh(roseGroup, `PriestRoseInner${i}`, new THREE.SphereGeometry(0.024, 4, 3), roseDeep,
+      [Math.cos(a) * 0.014, Math.sin(a) * 0.010, 0.026], [0, 0, a]);
+    petal.scale.set(1.0, 0.62, 0.52);
+  }
+  mesh(roseGroup, 'PriestRoseHeart', new THREE.DodecahedronGeometry(0.016, 0), burgundyDark, [0, 0, 0.042]);
+  mesh(roseGroup, 'PriestRoseLeaf', new THREE.ConeGeometry(0.028, 0.085, 4), leaf, [0.06, -0.05, 0.004], [0, 0.5, -1.0]);
+  mesh(roseGroup, 'PriestRoseStem', new THREE.CylinderGeometry(0.005, 0.005, 0.08, 5), leaf, [0.038, -0.035, 0], [0.45, 0, -0.55]);
 
-  // ── 宽檐礼帽：教父式 fedora，酒红帽带 + 银扣 ──
+  // ── 宽檐 fedora：十二边帽檐、十边帽冠、帽带与帽针 ──
   const hat = new THREE.Group();
   hat.name = 'PriestFedora';
-  hat.position.y = -0.005;
-  hat.rotation.x = -0.08;
+  hat.position.y = -0.055;
+  hat.rotation.x = -0.06;
   h.headTop.add(hat);
-  mesh(hat, 'PriestFedoraBrim', new THREE.CylinderGeometry(0.335, 0.32, 0.03, 20), cassock, [0, 0, 0]).scale.z = 0.94;
-  mesh(hat, 'PriestFedoraCrown', new THREE.CylinderGeometry(0.135, 0.185, 0.23, 14), cassock, [0, 0.125, 0]);
-  mesh(hat, 'PriestFedoraCrease', new THREE.BoxGeometry(0.018, 0.018, 0.19), cassockSoft, [0, 0.238, 0]);
-  mesh(hat, 'PriestFedoraBand', new THREE.CylinderGeometry(0.155, 0.155, 0.045, 14, 1, true), burgundy, [0, 0.045, 0]);
+  const brim = mesh(hat, 'PriestFedoraBrim', new THREE.CylinderGeometry(0.315, 0.30, 0.026, 12), cassock, [0, 0, 0]);
+  brim.scale.z = 0.9;
+  mesh(hat, 'PriestFedoraBrimEdge', new THREE.CylinderGeometry(0.316, 0.301, 0.008, 12, 1, true), burgundy, [0, -0.013, 0]).scale.z = 0.9;
+  mesh(hat, 'PriestFedoraCrown', new THREE.CylinderGeometry(0.108, 0.172, 0.20, 10), cassock, [0, 0.115, 0]);
+  for (const side of [-1, 1]) {
+    mesh(hat, `PriestFedoraPinch${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.032, 0.095, 0.02), cassockSoft,
+      [side * 0.075, 0.185, 0], [0, 0, side * 0.18]);
+  }
+  mesh(hat, 'PriestFedoraCrease', new THREE.BoxGeometry(0.018, 0.018, 0.17), cassockSoft, [0, 0.222, 0]);
+  mesh(hat, 'PriestFedoraBand', new THREE.CylinderGeometry(0.158, 0.162, 0.045, 10, 1, true), burgundy, [0, 0.045, 0]);
   mesh(hat, 'PriestFedoraBuckle', new THREE.BoxGeometry(0.05, 0.045, 0.018), gold, [0, 0.045, 0.158]);
+  mesh(hat, 'PriestHatPin', new THREE.BoxGeometry(0.055, 0.009, 0.009), goldBright, [0.18, 0.055, 0.09], [0, 0, -0.15]);
 
-  // ── 脸：灰白鬓角/八字胡/短须，保留“老教父”的年龄感 ──
+  // ── 脸：骨相长脸、窄下颌、鹰钩鼻、深眼窝、灰须与雪茄 ──
   const head = h.root.getObjectByName('Head');
   if (head) {
     for (const side of [-1, 1]) {
-      mesh(head, `PriestBrow${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.06, 0.014, 0.018), hairGray,
-        [side * 0.07, 0.075, 0.205], [0, 0, side * -0.1]);
+      mesh(head, `PriestBrow${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.050, 0.010, 0.014), hairGray,
+        [side * 0.068, 0.060, 0.153], [0, 0, side * 0.08]);
+      // 眉间川字纹，替代原先整块发亮的眼周护目镜。
+      mesh(head, `PriestFurrow${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.007, 0.030, 0.008), skinShade,
+        [side * 0.016, 0.092, 0.148], [0, 0, side * 0.18]);
+      mesh(head, `PriestNasolabial${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.010, 0.070, 0.010), skinShade,
+        [side * 0.052, -0.075, 0.142], [0, 0, side * 0.20]);
     }
-    const mustache = mesh(head, 'PriestMustache', new THREE.BoxGeometry(0.10, 0.016, 0.02), hairGray, [0, -0.035, 0.215]);
-    mustache.rotation.z = 0.02;
     for (const side of [-1, 1]) {
-      mesh(head, `PriestCheek${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.045, 6, 5), std(0xc99c82, 0.8, 0),
-        [side * 0.11, -0.04, 0.145]).scale.set(0.7, 1.0, 0.35);
-      mesh(head, `PriestEyeSocket${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.045, 7, 5), std(0x7d5d4e, 0.9, 0),
-        [side * 0.075, 0.035, 0.165]).scale.set(0.9, 0.68, 0.3);
-      mesh(head, `PriestTemple${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.035, 6, 5), hairGray,
-        [side * 0.165, -0.005, 0.13]).scale.set(0.55, 1.1, 0.45);
+      mesh(head, `PriestEyeGlint${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.0055, 5, 4),
+        std(0xeadbc6, 0.35, 0), [side * 0.070, 0.048, 0.158]);
     }
-    // 法令纹：让脸从圆润少年感变成有年岁的教父。
+    mesh(head, 'PriestNoseBridge', new THREE.BoxGeometry(0.022, 0.078, 0.022), skinShade, [0, 0.010, 0.150], [0.10, 0, 0]);
+    const noseTip = mesh(head, 'PriestNose', new THREE.ConeGeometry(0.029, 0.070, 4), skinShade,
+      [0, -0.014, 0.160], [Math.PI / 2, 0, 0]);
+    noseTip.rotation.z = Math.PI / 4;
     for (const side of [-1, 1]) {
-      mesh(head, `PriestNasolabial${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.012, 0.075, 0.012), std(0xb48670, 0.8, 0),
-        [side * 0.052, -0.085, 0.205], [0, 0, side * 0.18]);
+      mesh(head, `PriestNostril${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.011, 0.007, 0.008), std(0x5f4134, 0.9, 0),
+        [side * 0.017, -0.036, 0.166]);
     }
-    mesh(head, 'PriestGoatee', new THREE.SphereGeometry(0.035, 7, 5), hairGray, [0, -0.145, 0.185]).scale.set(0.9, 0.75, 0.45);
-    mesh(head, 'PriestCheekScar', new THREE.BoxGeometry(0.012, 0.075, 0.01), std(0xb77a6a, 0.85, 0),
-      [0.125, -0.06, 0.19], [0, 0, 0.18]);
-    mesh(head, 'PriestNose', new THREE.SphereGeometry(0.028, 6, 5), std(0xd9a27e, 0.72, 0), [0, 0.0, 0.215]);
-    // 细雪茄：教父式道具，不抢白领的牧师识别。
-    mesh(head, 'PriestCigar', new THREE.CylinderGeometry(0.009, 0.011, 0.15, 5), std(0x4b2a18, 0.9, 0),
-      [0.07, -0.07, 0.22], [Math.PI / 2, 0, 0.12]);
-    mesh(head, 'PriestCigarEmber', new THREE.SphereGeometry(0.013, 5, 5), ember, [0.07, -0.07, 0.295]);
+    mesh(head, 'PriestLipLine', new THREE.BoxGeometry(0.048, 0.007, 0.010), std(0x6b4338, 0.85, 0), [0, -0.076, 0.147]);
+    mesh(head, 'PriestLowerLip', new THREE.BoxGeometry(0.036, 0.011, 0.012), skinShade, [0, -0.088, 0.145]);
+    for (const side of [-1, 1]) {
+      mesh(head, `PriestMustache${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.048, 0.012, 0.014), hairGray,
+        [side * 0.023, -0.038, 0.152], [0, 0, side * 0.16]);
+    }
+    const goatee = mesh(head, 'PriestGoatee', new THREE.ConeGeometry(0.028, 0.075, 5), hairGray,
+      [0, -0.145, 0.110], [0.12, 0, 0]);
+    goatee.rotation.z = Math.PI;
+    mesh(head, 'PriestGoateeTip', new THREE.ConeGeometry(0.015, 0.038, 5), std(0x3e3934, 0.88, 0),
+      [0, -0.185, 0.103], [0.12, 0, 0]).rotation.z = Math.PI;
+    mesh(head, 'PriestCheekScar', new THREE.BoxGeometry(0.008, 0.068, 0.007), std(0xb77a6a, 0.9, 0),
+      [0.113, -0.050, 0.138], [0, 0, 0.18]);
+    // 雪茄：细支、深褐、灰色烟灰，保留教父道具但不遮住嘴部。
+    mesh(head, 'PriestCigar', new THREE.CylinderGeometry(0.008, 0.010, 0.14, 5), std(0x4b2a18, 0.9, 0),
+      [0.064, -0.054, 0.152], [Math.PI / 2, 0, 0.12]);
+    mesh(head, 'PriestCigarAsh', new THREE.CylinderGeometry(0.011, 0.011, 0.016, 5), std(0x8d8b82, 0.95, 0),
+      [0.064, -0.054, 0.212], [Math.PI / 2, 0, 0.12]);
+    mesh(head, 'PriestCigarEmber', new THREE.SphereGeometry(0.011, 5, 4), ember, [0.064, -0.054, 0.223]);
   }
 
-  // ── 左手黑皮圣经 + 金十字；右手金戒指 ──
+  // ── 左手黑皮圣经：书脊、书页、金扣与酒红书签带 ──
   const bible = new THREE.Group();
   bible.name = 'PriestBible';
   h.armL.pivot.add(bible);
   bible.position.set(0, -0.53, 0.07);
   bible.rotation.set(0.08, -0.12, 0.12);
-  mesh(bible, 'PriestBibleCover', new THREE.BoxGeometry(0.13, 0.18, 0.045), std(0x1f1a17, 0.78, 0.02));
+  mesh(bible, 'PriestBibleCover', new THREE.BoxGeometry(0.13, 0.18, 0.045), std(0x1f1a17, 0.82, 0.02));
   mesh(bible, 'PriestBiblePages', new THREE.BoxGeometry(0.105, 0.155, 0.032), std(0xe1d7c5, 0.7, 0), [0.012, 0, 0.028]);
-  mesh(bible, 'PriestBibleCrossV', new THREE.BoxGeometry(0.018, 0.09, 0.012), gold, [-0.015, 0.01, 0.05]);
-  mesh(bible, 'PriestBibleCrossH', new THREE.BoxGeometry(0.055, 0.018, 0.012), gold, [-0.015, 0.025, 0.05]);
-  const ring = mesh(h.handR, 'PriestSignetRing', new THREE.TorusGeometry(0.022, 0.006, 5, 10), gold, [0.02, -0.02, 0.02], [Math.PI / 2, 0, 0]);
+  for (const y of [-0.06, -0.02, 0.02, 0.06]) {
+    mesh(bible, `PriestBiblePageLine${y}`, new THREE.BoxGeometry(0.008, 0.006, 0.034), std(0xb8ab92, 0.9, 0),
+      [0.062, y, 0.029]);
+  }
+  mesh(bible, 'PriestBibleSpine', new THREE.BoxGeometry(0.014, 0.18, 0.05), burgundyDark, [-0.064, 0, 0]);
+  mesh(bible, 'PriestBibleClasp', new THREE.BoxGeometry(0.016, 0.16, 0.012), gold, [0.062, 0, 0.05]);
+  mesh(bible, 'PriestBibleRibbon', new THREE.BoxGeometry(0.018, 0.195, 0.008), burgundy, [0.022, -0.02, 0.052]);
+  mesh(bible, 'PriestBibleCrossV', new THREE.BoxGeometry(0.018, 0.09, 0.012), gold, [-0.012, 0.01, 0.05]);
+  mesh(bible, 'PriestBibleCrossH', new THREE.BoxGeometry(0.055, 0.018, 0.012), gold, [-0.012, 0.025, 0.05]);
 
-  // ── 右手银头手杖：教父式压迫感，同时给待机/行走一个抓握点 ──
+  // ── 右手金图章戒指 + 袖口 ──
+  for (const arm of [h.armL, h.armR]) {
+    mesh(arm.pivot, 'PriestCuff', new THREE.CylinderGeometry(0.052, 0.057, 0.03, 8), cassock, [0, -0.435, 0]);
+    mesh(arm.pivot, 'PriestCuffButton', new THREE.SphereGeometry(0.008, 5, 4), gold, [0, -0.432, 0.055]);
+  }
+  const ring = mesh(h.handR, 'PriestSignetRing', new THREE.TorusGeometry(0.022, 0.006, 5, 10), gold, [0.02, -0.02, 0.02], [Math.PI / 2, 0, 0]);
+  mesh(h.handR, 'PriestSignetFace', new THREE.BoxGeometry(0.028, 0.012, 0.022), goldBright, [0.02, -0.02, 0.038]);
+
+  // ── 右手银头手杖：多面银球、金属箍、六边杖身 ──
   const cane = new THREE.Group();
   cane.name = 'PriestCane';
   h.handR.add(cane);
   cane.position.set(0.055, -0.02, 0.045);
-  mesh(cane, 'PriestCaneShaft', new THREE.CylinderGeometry(0.012, 0.016, 0.46, 7), std(0x1b1713, 0.75, 0.05), [0, -0.23, 0]);
-  mesh(cane, 'PriestCaneFerrule', new THREE.CylinderGeometry(0.018, 0.018, 0.04, 7), silver, [0, -0.46, 0]);
-  mesh(cane, 'PriestCaneKnob', new THREE.SphereGeometry(0.032, 8, 6), silver, [0, 0.01, 0]);
-  mesh(cane, 'PriestCaneBand', new THREE.CylinderGeometry(0.018, 0.018, 0.018, 7), gold, [0, -0.03, 0]);
+  mesh(cane, 'PriestCaneShaft', new THREE.CylinderGeometry(0.011, 0.015, 0.46, 6), std(0x1b1713, 0.78, 0.05), [0, -0.23, 0]);
+  mesh(cane, 'PriestCaneCollar', new THREE.CylinderGeometry(0.017, 0.017, 0.022, 6), gold, [0, -0.035, 0]);
+  mesh(cane, 'PriestCaneFerrule', new THREE.CylinderGeometry(0.018, 0.014, 0.045, 6), silver, [0, -0.46, 0]);
+  mesh(cane, 'PriestCaneKnob', new THREE.DodecahedronGeometry(0.034, 0), silver, [0, 0.012, 0]);
+  mesh(cane, 'PriestCaneKnobInset', new THREE.DodecahedronGeometry(0.019, 0), gold, [0, 0.012, 0.022]);
 
   // 让所有装饰件都能被场景淡入淡出（GLB 运行时按材质统一处理）。
-  h.mats.push(cassock, cassockSoft, burgundy, burgundyDark, white, gold, silver, hairGray, ember, rose);
+  h.mats.push(cassock, cassockSoft, burgundy, burgundyDark, white, gold, goldBright, silver, skinShade, hairGray, ember, rose, roseDeep, leaf);
   return [];
 }
-
 function applyPose(h, id, clip, t) {
   if (clip === 'idle') return h.idle(t);
   if (clip === 'walk') return h.walk(t);
