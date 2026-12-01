@@ -13,10 +13,13 @@
  *
  * 实现口径（逐条对应，未写明处列入 docs/GAME_RULES.md 的 A-33）：
  *  - 本体是「一窝分身」：每个分身有自己的当前血量与血量上限，**总血量不因分裂凭空增加**——
- *    分裂时**整窝每个分身的当前血量与上限各对半**，分身数翻倍（4/4 → 2/2 ×2 → 1/1 ×4，总量守恒）。
+ *    分裂只作用于**被击中的那一个分身**：它一分为二，当前血量与上限各对半，其余分身原地不动。
+ *    所以 4/4 挨 1 伤 → 1.5/2 ×2；再挨 1 伤只分其中一个 → 1.5/2 + 0.25/1 ×2（3 个），
+ *    把另一个 1.5 也打分裂才到 4 个（总量始终守恒，只是摊薄）。
+ *  - 每个分身最多分裂两次（0→1→2 代），场上最多 4 个；主动分裂会把还能分裂的分身各分一次。
  *  - 单体伤害只落在**一个**分身身上，超出该分身剩余血量的伤害**不溢出**（因此一次单体攻击
  *    最多杀死 1 个分身）；范围伤害由分身依次承担，可以一次带走多个分身。
- *  - 受到「普通攻击」且单次伤害 ≤4、命中后该分身仍存活时，触发整窝对半分裂。
+ *  - 受到「普通攻击」且单次伤害 ≤4、命中后该分身仍存活时，**只分裂这个分身**。
  *  - 输出按「每个分身各自出手」：**本体 2 伤、每个分身 1 伤**，总伤害 = 2 + 1 × 分身数；
  *    基础攻击打一个目标，「分身集火」可把总伤害平均分配给多名同房间目标。
  *  - **分裂出来的分身**每次攻击后血量上限 -1（最低 1，并同步压低当前血量）；本体不衰减。
@@ -40,8 +43,8 @@ const START_BODIES = 1;
 /** 单个分身的基础血量上限 */
 export const LUGE_BODY_MAX = 4;
 /**
- * 分裂次数与分身数上限（作者 2026-12-01 二次确认：**最多分裂两次**）：
- * 1 个 → 第一次 2 个 → 第二次 4 个，之后不再分裂（哪怕有分身被打碎）。
+ * 每个分身最多分裂两次（0→1→2 代）与场上分身数上限：
+ * 1 个 → 第一次 2 个 → 两个都分过才是 4 个；之后不再分裂。
  */
 export const LUGE_MAX_SPLITS = 2;
 export const LUGE_MAX_BODIES = 4;
@@ -62,14 +65,14 @@ const REVIVE_PENALTY = 2;
 export interface LugeBody {
   hp: number;
   maxHp: number;
-  /** 是否由分裂产生（分裂体攻击后会衰减血量上限；本体不衰减） */
+  /** 是否由分裂产生（分裂体攻击后会衰减血量上限；未分裂过的本体不衰减） */
   clone: boolean;
+  /** 已分裂代数：0 = 未分裂，最多 LUGE_MAX_SPLITS；旧快照缺省时按 clone 推断 */
+  gen?: number;
 }
 
 export interface LugeState {
   bodies: LugeBody[];
-  /** 已分裂次数（最多 LUGE_MAX_SPLITS = 2；复活后重置） */
-  splits: number;
   /** onBeforeDamage → onDamaged 之间传递：本次命中的分身下标（单体） */
   hitBody: number | null;
   /** 本次是范围伤害（由分身依次承担） */
@@ -107,11 +110,11 @@ function frontBody(bodies: LugeBody[]): number {
   return idx;
 }
 
-/** 能否再分裂：还没用满两次，且每个分身都还活着（整窝同分裂） */
-function canSplit(s: LugeState): boolean {
-  if (s.splits >= LUGE_MAX_SPLITS) return false;
-  if (s.bodies.length === 0 || s.bodies.length * 2 > LUGE_MAX_BODIES) return false;
-  return s.bodies.every((b) => b.hp > 0);
+const bodyGen = (b: LugeBody) => (typeof b.gen === 'number' ? b.gen : b.clone ? 1 : 0);
+
+/** 这个分身还能不能再分裂：自己没分满两次、场上还没到 4 个 */
+function canSplitBody(s: LugeState, b: LugeBody): boolean {
+  return b.hp > 0 && bodyGen(b) < LUGE_MAX_SPLITS && s.bodies.length < LUGE_MAX_BODIES;
 }
 
 /** 单个分身的出手伤害：本体 2、分裂体 1 */
@@ -123,21 +126,33 @@ function totalAttack(s: LugeState): number {
 }
 
 /**
- * 整窝分裂：每个分身各一分为二（当前血量与上限都对半，总量守恒）。
- * 对应作者口径 1 → 2 → 4 → 8 个：4/4 → 2/2 ×2 → 1/1 ×4 → 0.5 ×8。
+ * 单个分身一分为二：只有它自己的当前血量与上限各对半，其余分身不动（总量守恒）。
+ * 例：1.5/2 挨 1 伤后是 0.5/2 → 拆成 0.25/1 + 0.25/1。
  */
-function splitSwarm(s: LugeState): number {
-  s.splits++;
-  const twins: LugeBody[] = [];
-  for (const b of s.bodies) {
-    const hp = round3(b.hp / 2);
-    const maxHp = round3(b.maxHp / 2);
-    b.hp = round3(b.hp - hp);
-    b.maxHp = round3(b.maxHp - maxHp);
-    b.clone = true;
-    twins.push({ hp, maxHp, clone: true });
+function splitOne(s: LugeState, idx: number): LugeBody {
+  const b = s.bodies[idx];
+  const hp = round3(b.hp / 2);
+  const maxHp = round3(b.maxHp / 2);
+  b.hp = round3(b.hp - hp);
+  b.maxHp = round3(b.maxHp - maxHp);
+  b.gen = bodyGen(b) + 1;
+  b.clone = true;
+  const twin: LugeBody = { hp, maxHp, clone: true, gen: b.gen };
+  s.bodies.push(twin);
+  return twin;
+}
+
+/**
+ * 主动分裂：把还能分裂的分身依次各分一次，最多补到 4 个。
+ * 1 个 → 2 个；两个都还能分时再一次到 4 个；只有一个能分时只补 1 个。
+ */
+function splitAll(s: LugeState): number {
+  const order = s.bodies.map((_, i) => i).sort((a, b) => s.bodies[b].hp - s.bodies[a].hp);
+  for (const i of order) {
+    if (s.bodies.length >= LUGE_MAX_BODIES) break;
+    const b = s.bodies[i];
+    if (b && canSplitBody(s, b)) splitOne(s, i);
   }
-  s.bodies.push(...twins);
   return s.bodies.length;
 }
 
@@ -158,7 +173,7 @@ const bodySummary = (s: LugeState) => s.bodies.map((b) => `${fmtNum(b.hp)}/${fmt
 export const lugeChar: CharDef = {
   id: LUGE_CHAR_ID,
   name: '小撸哥',
-  desc: `血量4、攻击2（1 个本体）。最多分裂两次：第一次分裂成 2 个（各 2 血、攻击 1），第二次分裂成 4 个（各 1 血、攻击 1），之后不再分裂（总量始终 4，守恒）。受到普通攻击（单次≤4 伤）且命中后分身仍存活也会自动分裂，同样可主动分裂。单体攻击只打一个分身且伤害不溢出——最多同时杀死 1 个分身；范围伤害可一次带走多个。所有分身一起出手：本体 2 伤、每个分身 1 伤，基础攻击打一个目标，「分身集火」可把总伤害分配给多名同房间目标。分裂体每次攻击后血量上限 -1（最低 1 血）。最后一个分身倒下时可对任意存活玩家进行三局判定（玩家自己挑对手；赢满 2 局扣对方 2 血并变回 1 血次级小撸哥；最多 3 次，对同一人最多 2 次），判定失败即淘汰。无法主动「回复」。`,
+  desc: `血量4、攻击2（1 个本体）。分裂最多两代（每个分身最多再分一次）：受击（普通攻击、单次≤4 伤、命中后该分身还活着）时，只有被打中的那个分身一分为二（血量与上限各对半，其余分身不动）；也可消耗行动主动分裂，把还能分裂的分身各分一次。4/4 挨一下变 2 个 1.5/2，再把其中一个打分裂是 3 个，两个都分过才到 4 个；总量始终守恒。单体攻击只打一个分身且伤害不溢出——最多同时杀死 1 个分身；范围伤害可一次带走多个。所有分身一起出手：初始本体 2 伤、分裂后每个分身 1 伤，基础攻击打一个目标，「分身集火」可把总伤害分配给多名同房间目标。分裂体每次攻击后血量上限 -1（最低 1 血）。最后一个分身倒下时可对任意存活玩家进行三局判定（玩家自己挑对手；赢满 2 局扣对方 2 血并变回 1 血次级小撸哥；最多 3 次，对同一人最多 2 次），判定失败即淘汰。无法主动「回复」。`,
   hp: LUGE_BODY_MAX * START_BODIES,
   attack: LUGE_ATTACK_MAIN,
   attackType: 'melee',
@@ -168,8 +183,7 @@ export const lugeChar: CharDef = {
   blockBaseActions: ['heal'],
   traits: ['swarm'],
   init: (): LugeState => ({
-    bodies: Array.from({ length: START_BODIES }, () => ({ hp: LUGE_BODY_MAX, maxHp: LUGE_BODY_MAX, clone: false })),
-    splits: 0,
+    bodies: Array.from({ length: START_BODIES }, () => ({ hp: LUGE_BODY_MAX, maxHp: LUGE_BODY_MAX, clone: false, gen: 0 })),
     hitBody: null,
     hitAoe: false,
     splitEligible: false,
@@ -181,7 +195,8 @@ export const lugeChar: CharDef = {
     const s = st as unknown as LugeState;
     if (!Array.isArray(s.bodies) || s.bodies.length === 0) return undefined;
     const visible = members.filter((p) => !(game.players[p].hidden || game.players[p].invisible));
-    const canGrow = (s.splits ?? 0) < LUGE_MAX_SPLITS && s.bodies.every((b) => b.hp > 0);
+    const canGrow = s.bodies.length < LUGE_MAX_BODIES
+      && s.bodies.some((b) => b.hp > 0 && bodyGen(b) < LUGE_MAX_SPLITS);
     if (visible.length === 0) return canGrow ? { type: 'splitBody' } : undefined;
     const weakest = [...visible].sort((a, b) => game.players[a].hp - game.players[b].hp)[0];
     // 能一刀带走先补刀；打不死就先把分身养到 2/4 个（多一个分身多 1 伤）
@@ -261,11 +276,12 @@ export const lugeChar: CharDef = {
         { pid: player, bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp })) }, true);
     }
 
-    // 受击分裂：普通攻击、单次 ≤4 伤，命中后该分身仍活着 → 整窝对半分裂（2→4→8…）
-    if (s.splitEligible && applied.amount > 0 && !s.hitAoe && hit && hit.hp > 0 && s.bodies.includes(hit) && canSplit(s)) {
-      splitSwarm(s);
-      game.log('trigger', `🪵 ${game.getPlayer(player).name} 受击分裂！分身 ${s.bodies.length} 个：${bodySummary(s)}`,
-        { pid: player, split: true, bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp })) }, true);
+    // 受击分裂：只有被打中的那个分身一分为二（其余分身原地不动）；它得活下来，且自己没分满两次
+    if (s.splitEligible && applied.amount > 0 && !s.hitAoe && hit && hit.hp > 0
+      && s.bodies.includes(hit) && canSplitBody(s, hit)) {
+      splitOne(s, s.bodies.indexOf(hit));
+      game.log('trigger', `🪵 ${game.getPlayer(player).name} 被打中的分身分裂！场上 ${s.bodies.length} 个：${bodySummary(s)}`,
+        { pid: player, split: true, bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp, gen: bodyGen(b) })) }, true);
     }
 
     s.hitBody = null;
@@ -309,8 +325,7 @@ export const lugeChar: CharDef = {
       if (game.phase === 'over') return;
       const self = game.getPlayer(player);
       if (wins >= REVIVE_WINS) {
-        st2.bodies = [{ hp: 1, maxHp: 1, clone: true }];
-        st2.splits = 0;
+        st2.bodies = [{ hp: 1, maxHp: 1, clone: true, gen: 0 }];
         self.alive = true;
         self.hidden = false;
         self.invisible = false;
@@ -365,25 +380,24 @@ export const lugeChar: CharDef = {
     {
       name: 'splitBody',
       label: '主动分裂',
-      desc: `消耗一次行动，整窝对半分裂（每个分身的血量与上限同时减半，总量不变：4→2×2→1×4，最多分裂两次 / ${LUGE_MAX_BODIES} 个分身）。分裂体每次攻击后血量上限 -1。`,
+      desc: `消耗一次行动，让还能分裂的分身各分一次（各自血量与上限对半，总量不变，最多补到 ${LUGE_MAX_BODIES} 个；每个分身最多两代、再分一次）。分裂体每次攻击后血量上限 -1。`,
       typeLabel: '分身',
       targetHint: 'none',
       validate: (ctx) => {
         const s = state(ctx.game, ctx.actor);
         if (!Array.isArray(s.bodies) || s.bodies.length === 0) return '当前没有分身';
-        if (s.splits >= LUGE_MAX_SPLITS) return `最多分裂两次（已分裂 ${s.splits} 次）`;
-        if (s.bodies.length * 2 > LUGE_MAX_BODIES) return `分身已达上限（${LUGE_MAX_BODIES} 个）`;
-        if (!canSplit(s)) return '分身已无法再分裂（需未到上限且每个分身都还有血）';
+        if (s.bodies.length >= LUGE_MAX_BODIES) return `分身已达上限（${LUGE_MAX_BODIES} 个）`;
+        if (!s.bodies.some((b) => canSplitBody(s, b))) return `最多分裂两次（每个分身已分裂 ${LUGE_MAX_SPLITS} 次）`;
         return null;
       },
       revealOnUse: '主动分裂',
       execute: (ctx) => {
         const game = ctx.game;
         const s = state(game, ctx.actor);
-        splitSwarm(s);
+        splitAll(s);
         sync(game, ctx.actor);
-        game.log('trigger', `🪵 ${game.getPlayer(ctx.actor).name} 主动分裂！分身 ${s.bodies.length} 个：${bodySummary(s)}`,
-          { pid: ctx.actor, split: true, bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp })) }, true);
+        game.log('trigger', `🪵 ${game.getPlayer(ctx.actor).name} 主动分裂！场上 ${s.bodies.length} 个：${bodySummary(s)}`,
+          { pid: ctx.actor, split: true, bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp, gen: bodyGen(b) })) }, true);
         return { presentation: { bodies: s.bodies.map((b) => ({ hp: b.hp, maxHp: b.maxHp })) } };
       },
     },

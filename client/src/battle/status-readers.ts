@@ -249,7 +249,7 @@ const readLuge: PlayerStatusReader = (p) => {
     icon: '🪵',
     label: '分身',
     value: `${bodies.length} 个 · ${lugeBodyLabel(bodies)}`,
-    detail: '本体 2 伤、每个分身 1 伤，一起出手（「分身集火」可把总伤害分配给多名同房间目标）；最多分裂两次（4→2×2→1×4），单体攻击只打一个分身且伤害不溢出，范围伤害可一次带走多个；分裂体每次攻击后血量上限 -1。',
+    detail: '初始本体 2 伤；分裂后每个分身 1 伤，总伤 = 场上分身数（2/2/3/4），一起出手（「分身集火」可把总伤害分配给多名同房间目标）；受击只分被打中的那个（≤4 伤且命中后仍存活），主动分裂才整窝 1→2→4；每个分身两代封顶、全场最多 4 个。单体攻击只打一个分身且伤害不溢出，范围伤害可一次带走多个；分裂体每次攻击后血量上限 -1。',
     tone: bodies.length > 1 ? 'good' : 'neutral',
   }];
   const uses = typeof p.char.judgeUses === 'number' ? p.char.judgeUses : 0;
