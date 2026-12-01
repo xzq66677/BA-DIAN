@@ -30,8 +30,9 @@ export class AiDriver {
         // AI 找人判定：挑血量最低的候选（与引擎兜底同口径）
         const targetId = [...duel.candidates].sort((a, b) => game.players[a].hp - game.players[b].hp)[0];
         if (!targetId) return;
-        apply({ kind: 'duelTarget', source: 'ai', playerId: duel.owner, targetId });
+        const res = apply({ kind: 'duelTarget', source: 'ai', playerId: duel.owner, targetId });
         capture();
+        if (!res.ok) return; // 被其它流程抢先处理：交给看门狗重试，避免空转
         continue;
       }
       if (game.phase === 'trigger') {

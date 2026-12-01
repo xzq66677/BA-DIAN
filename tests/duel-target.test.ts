@@ -88,6 +88,19 @@ describe('找人判定：发起', () => {
     expect(resolve).toHaveBeenCalledWith(2, 3, 'win');
   });
 
+  it('serverRoll + rerollTie：平局不计局数，重判到有效局', () => {
+    const { game, rolls } = fakeGame({
+      players: [{ id: 'L' }, { id: 'B' }], mode: 'serverRoll',
+    });
+    rolls.push('tie', 'win', 'win');
+    const resolve = vi.fn();
+    requestDuel(game, {
+      kind: 'whip5', label: '五连鞭', owner: 'L', rounds: 2, rerollTie: true,
+      policy: {}, resolve,
+    });
+    expect(resolve).toHaveBeenCalledWith(2, 2, 'win');
+  });
+
   it('没有候选：走 onNoTarget，不创建判定', () => {
     const { game, judged } = fakeGame({ players: [{ id: 'L', type: 'human' }, { id: 'B', alive: false }] });
     const onNoTarget = vi.fn();

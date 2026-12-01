@@ -27,7 +27,7 @@
 
 ### 测试
 - 新增 `tests/character-luge.test.ts`（21 例：分裂/上限与「最多两次」、单体不溢出、AOE 碎多体、总伤 = 本体 2 + 分裂体数、分裂体衰减、集火分摊与跨房间拒绝、真人自选判定对手、三局判定的成功/失败/次数上限/同人上限、player 模式完整判定流程、禁止回复、公开快照）。
-- 新增 `tests/duel-target.test.ts`（7 例：候选人过滤、自动兜底顺序、真人/AI/serverRoll 三条发起路径、无候选回调）。
+- 新增 `tests/duel-target.test.ts`（8 例：候选人过滤、自动兜底顺序、真人/AI/serverRoll 三条发起路径、平局重判、无候选回调）。
 - `tests/ui/player-status.test.ts` 增加分身/复活判定读取器用例；`tests/ui/character-assets.test.ts` 纳入 `luge-v1` 资产契约。
 
 ### 校准

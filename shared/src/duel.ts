@@ -83,9 +83,13 @@ export function requestDuel(game: GameLike, req: DuelRequest): void {
     }
     req.onTarget?.(opponent);
     let wins = 0;
+    let judged = 0;
     let last: 'win' | 'lose' | 'tie' = 'tie';
-    for (let i = 1; i <= req.rounds; i++) {
+    // rerollTie（平局不计局数）与 requestJudge 的语义保持一致
+    for (let i = 1; judged < req.rounds && i <= 1000; i++) {
       last = game.rollJudge(req.owner, opponent, `${req.label}第${i}局`);
+      if (last === 'tie' && req.rerollTie) continue;
+      judged++;
       if (last === 'win') wins++;
     }
     req.resolve(wins, req.rounds, last);
