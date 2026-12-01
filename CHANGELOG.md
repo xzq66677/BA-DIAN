@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-01 · 三只角色 3D 外观重做（第四轮）
+
+### 变更
+- **蜜蜂侠**：不再复用 `Humanoid` 人形骨架，改为自建飞行蜜蜂模型：横向黄黑条纹蜂腹、金色胸球、黑色复眼、金色触角、双对半透明蜂翼（独立 `WingL/WingR` 高频扇动）、六条分节腿与后腿花粉篮、腹部金色尾刺。`idle/walk/cast/crouch` 均为悬停/巡航/盘旋/低空，不再出现“人形蜂侠走路”。运行时 `visualId` 升级为 `bee-hero-glb-v2`，height 1.093。
+- **麦克雷**：躯干由方胸方腰改为收腰圆截面（14 边），默认方肩块隐藏，改为左肩机械护甲 + 右肩深色皮袖，手臂略外移；方腰带改圆截面，腿/臂圆柱 8 段升 12 段，serape 由 4 边改 8 边并收窄，胡须/八字胡/鬓角改为球体缩放；默认黄色方发块隐藏，帽子下移并后仰，帽檐不遮眼。仍沿用 `Humanoid` 关节与 13 段动作，`visualId` 升为 `mcree-glb-v2`。
+- **小撸哥**：从橙衫木棒升级为梨形矮壮身材，加入红头巾/飘带、金牙、粗眉、旧疤、左耳铜环、毛领皮马甲、不对称旧皮护肩与铜钉、前臂缠布、露指手套、宽腰封与三道布带、三个分身铜钱腰牌、包铁木棒（三道铁箍/铁钉/红布条/流苏）、绑腿/护膝/草鞋头，并强化 `split` 分裂姿态。`luge.ts` 为主要改造点，GLB 仍为 10 段动作，`visualId` 升为 `luge-glb-v2`。
+- 三只 GLB 均重新生成并 meshopt 压缩，`verify-assets.mjs` 19 个资产全过；新增 `roundMcreeBody` 共享身形修正，蜜蜂生成器改为独立 `BeeBody/Head/WingL/WingR` 节点。
+
+### 资产
+| 资产 | 大小 | sha256 | 动作数 |
+| --- | ---: | --- | ---: |
+| `artifacts/collab/bee-hero/model/bee-hero.glb` | 59,876 B | `69da1611f69130031e4c3676a87f71c835b41ab9393f6589eaaf7bc4f6a47d83` | 9 |
+| `artifacts/collab/mcree/model/mcree.glb` | 90,512 B | `026154456234517f1ec703ed6516584c5830ea47f4efe7ba9c91e1307aca1815` | 13 |
+| `artifacts/collab/luge/model/luge.glb` | 118,580 B | `454dfeec961092981c3f1b96e3257eb7a78ea96e0f1c944d5c7d41586332a73f` | 10 |
+
+### 测试
+- `npm test`：**1067 passed / 73 files**；`npm run build`、`npm run typecheck:client` 均通过。
+- 浏览器运行时：三只模型全部加载成功，`presentation.play('attack'/'walk')` 均为 true，控制台错误为空。
+
+---
+
 ## 2026-12-01 · 新角色：蜜蜂侠 / 麦克雷（《拔典2》第 36 / 13 页）
 
 ### 新增

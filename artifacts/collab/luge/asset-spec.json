@@ -3,11 +3,11 @@
   "generatedOn": "2026-12-01",
   "workScope": "visual-assets-only",
   "suggestedCharId": "luge",
-  "visualId": "luge-glb-v1",
+  "visualId": "luge-glb-v2",
   "status": "candidate-ready-for-review",
   "integrationStatus": "integrated",
   "generatedAsset": "model/luge.glb",
-  "sha256": "0bf8c5156ba5e2ea673ff76fc4855d7d4c78f997b0964efd9a9e0d3504ad40e6",
+  "sha256": "454dfeec961092981c3f1b96e3257eb7a78ea96e0f1c944d5c7d41586332a73f",
   "source": "src/generate.mjs + client/src/battle3d/characters/luge.ts createLugeRig + hair-style.ts luge",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -15,16 +15,7 @@
     "used": false,
     "reason": "Local procedural workflow; no external generation service required."
   },
-  "artDirection": {
-    "style": "stylized low-poly street brawler: short stocky build, shaved head with scar, rolled-up ochre-orange shirt, dark trousers, iron-banded wooden club",
-    "silhouette": "short stocky brawler with a club in the right hand and a shaved head",
-    "palette": [
-      "ochre orange",
-      "dark leather brown",
-      "skin tone",
-      "iron gray"
-    ]
-  },
+  "artDirection": {"style":"stylized low-poly street brawler: short pear-shaped build, red headband, leather vest with fur collar, asymmetrical shoulder pad, wrapped forearms, triple clone coins, oversized iron-banded club with red tassel","silhouette":"short pear-shaped brawler with red headband, fur-collared leather vest and oversized club","palette":["ochre orange","dark leather brown","bone wrap","brass gold","red headband"]},
   "standardization": {
     "units": "meters",
     "upAxis": "+Y",
@@ -32,7 +23,7 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.131,
+    "heightMeters": 1.158,
     "rig": "client/src/battle3d/characters/kit.ts short rig (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR)"
   },
   "animationContract": {

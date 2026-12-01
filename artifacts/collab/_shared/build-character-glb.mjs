@@ -81,8 +81,79 @@ export function decorateBee(h) {
   return wings;
 }
 
+/** 麦克雷体型重塑：把人形的方胸/方肩/方腰带换成收腰的圆截面，减少“方盒子”感。 */
+function roundMcreeBody(h) {
+  for (const child of h.torso.children) {
+    if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BoxGeometry)) continue;
+    const p = child.geometry.parameters;
+    if (p.width === 0.42 && p.height === 0.5) {
+      const g = new THREE.CylinderGeometry(0.205, 0.175, 0.5, 14, 1, false);
+      g.scale(1, 1, 0.7);
+      child.geometry = g;
+      child.name = 'McreeChestRound';
+    } else if (p.width === 0.4 && p.height === 0.09) {
+      const g = new THREE.CylinderGeometry(0.218, 0.222, 0.09, 14, 1, false);
+      g.scale(1, 1, 0.74);
+      child.geometry = g;
+      child.name = 'McreeBeltRound';
+    } else if (p.width === 0.16 && p.height === 0.14) {
+      const g = new THREE.CapsuleGeometry(0.094, 0.13, 4, 9);
+      g.scale(1.0, 1.0, 0.86);
+      child.geometry = g;
+      child.position.y = 0.43;
+      child.material = h.mats[3];
+      child.name = child.position.x < 0 ? 'McreeShoulderRoundL' : 'McreeShoulderRoundR';
+      // 左肩由机械护甲替代；右肩保留深色皮袖，避免两侧红色圆球。
+      child.visible = false;
+    }
+  }
+  for (const limb of [h.legL, h.legR]) {
+    const g = new THREE.CylinderGeometry(0.092, 0.078, 0.5, 12);
+    g.translate(0, -0.25, 0);
+    limb.mesh.geometry = g;
+  }
+  for (const arm of [h.armL, h.armR]) {
+    const g = new THREE.CylinderGeometry(0.064, 0.058, 0.46, 12);
+    g.translate(0, -0.23, 0);
+    arm.mesh.geometry = g;
+  }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.12, 10), h.mats[2]);
+  neck.name = 'McreeNeck';
+  neck.position.y = 0.51;
+  h.torso.add(neck);
+  // Humanoid 的默认“帽兜/发块”是方盒；牛仔帽下会露出黄色方顶，直接隐藏。
+  const head = h.root.getObjectByName('Head');
+  if (head) for (const child of head.children) {
+    if (child instanceof THREE.Mesh && child.geometry instanceof THREE.BoxGeometry
+      && child.geometry.parameters.width === 0.34 && child.geometry.parameters.height === 0.12) {
+      child.visible = false;
+    }
+  }
+  // 左肩机械护甲：只留一侧，形成不对称剪影；右肩让 serape 自然垂落。
+  // 手臂略微外移，避免被 serape 完全吞掉
+  for (const [name, x, rz] of [['ArmL', -0.30, 0.10], ['ArmR', 0.30, -0.10]]) {
+    const arm = h.root.getObjectByName(name);
+    if (arm) {
+      arm.position.x = x;
+      arm.rotation.z = rz;
+    }
+  }
+  const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), h.mats[3]);
+  pauldron.name = 'McreeLeftPauldron';
+  pauldron.position.set(-0.255, 0.43, 0);
+  pauldron.scale.set(1.05, 0.62, 0.95);
+  h.torso.add(pauldron);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 6, 16), h.mats[1]);
+  rim.name = 'McreeLeftPauldronRim';
+  rim.position.set(-0.255, 0.43, 0);
+  rim.rotation.x = Math.PI / 2;
+  rim.scale.set(1.05, 0.62, 1);
+  h.torso.add(rim);
+}
+
 /** 麦克雷外观：西部牛仔——宽檐帽、serape 披风、子弹带、枪套、皮靴马刺、机械左臂、雪茄、左轮。 */
 export function decorateMcree(h) {
+  roundMcreeBody(h);
   const leather = std(0x4a2e1c, 0.84, 0.03);
   const leatherDark = std(0x2f1d13, 0.9, 0.02);
   const red = std(0x8f2f27, 0.72, 0.04, { side: THREE.DoubleSide });
@@ -98,7 +169,8 @@ export function decorateMcree(h) {
   // ── 帽子：宽檐、卷边、帽冠折痕、银扣 ──
   const hat = new THREE.Group();
   hat.name = 'CowboyHat';
-  hat.position.y = 0.06;
+  hat.position.y = -0.015;
+  hat.rotation.x = -0.24;
   h.headTop.add(hat);
   mesh(hat, 'CowboyHatBrim', new THREE.CylinderGeometry(0.365, 0.345, 0.035, 20), leather, [0, 0, 0]);
   const brimEdge = mesh(hat, 'CowboyHatBrimEdge', new THREE.TorusGeometry(0.35, 0.014, 6, 24), leatherDark, [0, 0.008, 0]);
@@ -120,22 +192,18 @@ export function decorateMcree(h) {
   mesh(h.torso, 'McreeBandanaTailR', new THREE.BoxGeometry(0.06, 0.13, 0.018), red, [0.04, 0.3, 0.15], [0, 0, 0.22]);
 
   // ── serape 披风：四角下垂 + 金色/黑色织带，避免圆筒裙感 ──
-  const poncho = mesh(h.torso, 'McreePoncho', new THREE.CylinderGeometry(0.29, 0.38, 0.28, 4, 1, true), red,
-    [0, 0.32, 0], [0, Math.PI / 4, 0]);
+  const poncho = mesh(h.torso, 'McreePoncho', new THREE.CylinderGeometry(0.26, 0.355, 0.26, 8, 1, true), red,
+    [0, 0.315, 0], [0, Math.PI / 8, 0]);
   poncho.scale.z = 0.82;
   for (const [y, color, height, name] of [
     [0.19, black, 0.04, 'McreeSerapeStripeBlack'],
     [0.235, gold, 0.028, 'McreeSerapeStripeGold'],
     [0.435, gold, 0.022, 'McreeSerapeCollarTrim'],
   ]) {
-    const band = mesh(h.torso, name, new THREE.CylinderGeometry(0.375, 0.378, height, 4, 1, true), color,
-      [0, y, 0], [0, Math.PI / 4, 0]);
+    const band = mesh(h.torso, name, new THREE.CylinderGeometry(0.352, 0.354, height, 8, 1, true), color,
+      [0, y, 0], [0, Math.PI / 8, 0]);
     band.scale.z = 0.82;
   }
-  // 肩部披层，让披风不是从脖子直接张开
-  const shoulderDrape = mesh(h.torso, 'McreeShoulderDrape', new THREE.CylinderGeometry(0.31, 0.4, 0.15, 8, 1, true), red,
-    [0, 0.46, 0]);
-  shoulderDrape.scale.z = 0.85;
   // 外套后摆：两片长下摆 + 金边，站立时有牛仔风衣轮廓
   for (const side of [-1, 1]) {
     mesh(h.torso, `McreeCoatTail${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.17, 0.5, 0.035), leatherDark,
@@ -209,12 +277,15 @@ export function decorateMcree(h) {
   // ── 面部：络腮胡 / 胡须 / 鼻子 / 雪茄 / 鬓角 ──
   const head = h.root.getObjectByName('Head');
   if (head) {
-    mesh(head, 'McreeBeard', new THREE.BoxGeometry(0.235, 0.13, 0.065), beard, [0, -0.105, 0.19]);
-    mesh(head, 'McreeMustache', new THREE.BoxGeometry(0.13, 0.032, 0.03), beard, [0, -0.028, 0.225]);
+    const beardMesh = mesh(head, 'McreeBeard', new THREE.SphereGeometry(0.125, 9, 7), beard, [0, -0.105, 0.195]);
+    beardMesh.scale.set(1.05, 0.56, 0.42);
+    const mustache = mesh(head, 'McreeMustache', new THREE.SphereGeometry(0.07, 8, 5), beard, [0, -0.028, 0.228]);
+    mustache.scale.set(1.35, 0.28, 0.5);
     mesh(head, 'McreeNose', new THREE.SphereGeometry(0.035, 6, 5), std(0xd9a27e, 0.75, 0), [0, 0.0, 0.215]);
     for (const side of [-1, 1]) {
-      mesh(head, `McreeSideburn${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.04, 0.11, 0.045), beard,
-        [side * 0.19, -0.015, 0.125]);
+      const sideburn = mesh(head, `McreeSideburn${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.045, 6, 5), beard,
+        [side * 0.19, -0.015, 0.13]);
+      sideburn.scale.set(0.75, 1.35, 0.8);
     }
     mesh(head, 'McreeCigar', new THREE.CylinderGeometry(0.012, 0.014, 0.17, 5), std(0x6b3b1f, 0.85, 0),
       [0.12, -0.065, 0.23], [Math.PI / 2, 0, 0.15]);

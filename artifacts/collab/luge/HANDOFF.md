@@ -2,7 +2,7 @@
 
 ## 资产
 
-- `model/luge.glb`：meshopt 压缩，10 段动作，82,604 B。
+- `model/luge.glb`：meshopt 压缩，10 段动作，118,580 B。
 - `asset-spec.json`：sha256、clip 时长、标准化与运行时契约。
 - `src/generate.mjs`：复用 `client/src/battle3d/characters/luge.ts` 的 `createLugeRig` 与 `hair-style.ts` 的 `luge` 短发，逐帧采样后导出。
 - `preview/index.html`：Vite 下加载 GLB、逐段播放与截图预览。
@@ -33,7 +33,7 @@ npx --yes @gltf-transform/cli optimize /tmp/luge.raw.glb \
 
 ## 运行时
 
-- `client/src/battle3d/characters/collab-assets.ts`：`luge` 条目，`visualId = luge-glb-v1`，`height = 1.131`。
+- `client/src/battle3d/characters/collab-assets.ts`：`luge` 条目，`visualId = luge-glb-v2`，`height = 1.089`。
 - `clips` 映射：`attackSwing -> attack`、`cheer -> victory`、`reviveRise -> revive`。
 - `client/src/battle/collaboration-presentations.ts`：`splitBody -> split`、`swarmStrike -> attack`。
 - 加载失败回退分支自带的 `luge-v1` 程序化 rig（`createLugeRig`）。
@@ -50,4 +50,4 @@ CHROMIUM_PATH=/opt/vm/preinstall/ms-playwright/chromium-1169/chrome-linux/chrome
 
 - 无 root motion；分裂/集火只做身体演出，分身实体与伤害结算由引擎负责。
 - 骨架来自 `kit.ts` 的短身关节命名，不复用 `Humanoid`；因此单独提供生成器，不进入 `_shared/build-character-glb.mjs` 的 Humanoid 分支。
-- 角色身高 1.131 m 是刻意矮壮设定，不是缩放错误。
+- 角色身高 1.158 m 是刻意矮壮设定，不是缩放错误。

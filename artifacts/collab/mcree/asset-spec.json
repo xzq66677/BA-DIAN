@@ -3,11 +3,11 @@
   "generatedOn": "2026-12-01",
   "workScope": "visual-assets-only",
   "suggestedCharId": "mcree",
-  "visualId": "mcree-glb-v1",
+  "visualId": "mcree-glb-v2",
   "status": "candidate-ready-for-review",
   "integrationStatus": "integrated",
   "generatedAsset": "model/mcree.glb",
-  "sha256": "5ae6eb921e79220adff9fdd7d35a2ec8788c1d13b49d0b3fae6f37ccede11263",
+  "sha256": "026154456234517f1ec703ed6516584c5830ea47f4efe7ba9c91e1307aca1815",
   "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -16,8 +16,8 @@
     "reason": "Explicit local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "stylized low-poly western gunslinger: curled wide-brim hat, four-corner serape with black/gold trim, stubble and cigar, bandolier and cartridge loops, mechanical left arm, brass revolver in right hand",
-    "silhouette": "compact western humanoid under a wide hat and short serape, brass revolver in right hand",
+    "style": "stylized low-poly western gunslinger with a rounded, tapered torso: curled wide-brim hat, four-corner serape with black/gold trim, stubble and cigar, bandolier and cartridge loops, mechanical left arm with asymmetric pauldron, brass revolver in right hand",
+    "silhouette": "rounded western humanoid under a wide hat and short serape; tapered chest, sloped leather shoulders and a one-sided mechanical pauldron avoid a boxy silhouette; brass revolver at the right hip",
     "palette": [
       "dark red",
       "brass gold",

@@ -3,12 +3,12 @@
   "generatedOn": "2026-12-01",
   "workScope": "visual-assets-only",
   "suggestedCharId": "bee-hero",
-  "visualId": "bee-hero-glb-v1",
+  "visualId": "bee-hero-glb-v2",
   "status": "candidate-ready-for-review",
   "integrationStatus": "integrated",
   "generatedAsset": "model/bee-hero.glb",
-  "sha256": "498c3b477f1f6c85316451d19889c4c0746b2c2cd327159ae7b06e837d46a76e",
-  "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
+  "sha256": "69da1611f69130031e4c3676a87f71c835b41ab9393f6589eaaf7bc4f6a47d83",
+  "source": "src/generate.mjs (custom flying-bee rig)",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
   "externalCredentials": {
@@ -16,12 +16,13 @@
     "reason": "Explicit local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "stylized low-poly bee-themed gunslinger/duelist: honey-gold torso with black stripes, translucent double-lobe wings, antennae, golden stinger dagger, black legs",
-    "silhouette": "compact honey-gold bee humanoid with black bands, antennae and translucent wings, stinger in right hand",
+    "style": "stylized low-poly flying honeybee: horizontal striped abdomen, golden thorax, big black compound eyes, translucent double wings, six dangling legs, gold stinger",
+    "silhouette": "small hovering bee with a fat striped abdomen and two pairs of translucent wings; no humanoid limbs",
     "palette": [
       "honey gold",
       "charcoal black",
-      "warm skin"
+      "warm amber",
+      "translucent ice blue"
     ]
   },
   "standardization": {
@@ -31,8 +32,8 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.62,
-    "rig": "client/src/battle3d/rig.ts Humanoid joint contract (Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back)"
+    "heightMeters": 1.115,
+    "rig": "custom flying-bee node rig (BeeBody/Head/WingL/WingR/Abdomen/legs); node-level AnimationClips, no skin"
   },
   "animationContract": {
     "fps": 30,
