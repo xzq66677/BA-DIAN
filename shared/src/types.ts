@@ -128,8 +128,12 @@ export interface SkillJudgeOptions {
   kind: SkillJudgeKind;
   /** 判定发起者（「己方」：太极/五连鞭/不讲武德/狂猎受击判定） */
   owner: PlayerId;
-  /** 对手（伤害来源 / 五连鞭目标 / 击杀者） */
-  opponent: PlayerId;
+  /** 对手（伤害来源 / 五连鞭目标 / 击杀者）；需要现场「找人」时省略并给 targetPolicy */
+  opponent?: PlayerId;
+  /** 找人判定：候选范围与兜底策略（小撸哥复活、不讲武德共用） */
+  targetPolicy?: DuelTargetPolicy;
+  /** 对手确定后回调（按对手记账：如小撸哥对同一人最多 2 次） */
+  onTarget?: (target: PlayerId) => void;
   /** 需要判定的局数：太极 1 局；五连鞭、不讲武德 5 局 */
   rounds: number;
   /** 日志与界面标题，如「太极判定」「五连鞭第 3 鞭」 */
@@ -140,6 +144,35 @@ export interface SkillJudgeOptions {
   lethalToOpponent?: boolean;
   /** 全部局数结算后的回调（wins = 己方获胜局数；lastResult = 最后一局结果） */
   resolve: (wins: number, rounds: number, lastResult?: 'win' | 'lose' | 'tie') => void;
+}
+
+/**
+ * 「找人判定」的对手策略：判定开始前先决定「和谁打」。
+ * 小撸哥复活（原稿「对任意人」）需要玩家自己挑；马保国不讲武德（与击杀者）用固定首选。
+ */
+export interface DuelTargetPolicy {
+  /** 候选范围（默认：全体其他存活玩家） */
+  pool?: PlayerId[];
+  /** 首选对手（伤害来源 / 击杀者）：在候选中就直接开判 */
+  preferred?: PlayerId | null;
+  /** true：真人 + `skillJudgeMode: 'player'` 时先让玩家自己挑（原稿「任意人」）；AI/超时/serverRoll 走自动兜底 */
+  ask?: boolean;
+  /** 同一对手最多被找几次（配合 usedOn 记账） */
+  perTargetLimit?: number;
+  /** 已用次数（按发起者记账，如小撸哥的 judgeUsedOn） */
+  usedOn?: Record<string, number>;
+  /** 自动兜底顺序：preferred（首选优先，缺省）/ lowestHp / seatOrder */
+  auto?: 'preferred' | 'lowestHp' | 'seatOrder';
+}
+
+/** 等待发起者「找判定对手」的视图（快照下发） */
+export interface DuelTargetView {
+  kind: SkillJudgeKind;
+  label: string;
+  owner: PlayerId;
+  rounds: number;
+  /** 可选对手（已按存活 / 次数上限过滤） */
+  candidates: PlayerId[];
 }
 
 /** 进行中的判定（快照下发，供客户端渲染出拳面板） */

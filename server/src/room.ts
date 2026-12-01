@@ -284,6 +284,14 @@ export class Room {
     return r;
   }
 
+  /** 找人判定：发起者挑选判定对手（小撸哥复活 / 不讲武德等） */
+  submitDuelTarget(playerId: PlayerId, targetId: PlayerId): { ok: boolean; error?: string } {
+    const r = this.applyMatchInput({ kind: 'duelTarget', source: 'player', playerId, targetId });
+    if (!r.ok) return r;
+    this.afterGameMutation();
+    return r;
+  }
+
   private applyMatchInput(input: MatchInput) {
     this.snapshotCache = undefined;
     return this.replay.apply(input);

@@ -524,6 +524,8 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
       case 'rps2': return `行动排序出拳 · 子轮 ${(game.orderSub ?? 0) + 1} · 已提交 ${(game.orderSubmittedIds ?? []).length}/${(game.orderGroup ?? []).length}`;
       case 'judge': {
         const j = game.judge;
+        const d = game.duel;
+        if (d) return `${d.label} · ${namesOf(game, [d.owner])} 选择判定对手`;
         return j ? `${j.label} · 第 ${j.round}/${j.rounds} 局 · 已出拳 ${j.submittedIds.length}/${j.submittedIds.length + j.waitingIds.length}` : '技能判定';
       }
       case 'act': return '行动阶段';
@@ -543,6 +545,8 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
   // 技能内判定（马保国太极/五连鞭/不讲武德）：只有当前在等出拳的本机身份需要出拳
   const judge = game.judge ?? null;
   const judgePendingLocalIds = judge ? myIds.filter((i) => judge.waitingIds.includes(i.playerId)) : [];
+  // 找人判定（小撸哥复活 / 不讲武德等）：本机身份是否为发起者、可选对手
+  const duel = game.duel ?? null;
   // 暴走触发（回合最前）：本机身份是否为当前暴走权持有者（持有者必须能选目标，Issue #110）
   const triggerLocalActor = game.phase === 'trigger' && !!game.trigger
     && myIds.some((i) => i.playerId === game.trigger!.actor);
@@ -1038,6 +1042,40 @@ function GameInner({ lobby, game, session, logs, announces, resync, onExit, onBa
                   <span className="js-hint">{judgeStreakHint(me.judgeStreak)}</span>
                 </div>
               )}
+
+              {game.phase === 'judge' && duel && (() => {
+                const mine = myIds.find((i) => i.playerId === duel.owner);
+                const targets = duel.candidates
+                  .map((id) => game.players.find((p) => p.id === id))
+                  .filter((p): p is NonNullable<typeof p> => !!p);
+                return (
+                  <div className="privacy-veil">
+                    <p>⚡ {duel.label} · {namesOf(game, [duel.owner])} 选择判定对手（{duel.rounds} 局）</p>
+                    {mine ? (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
+                        {targets.map((p) => (
+                          <button
+                            key={p.id}
+                            className="tcg-btn"
+                            onClick={async () => {
+                              setBerserkMsg('');
+                              const r = await net.submitDuelTarget(lobby.code, mine.playerId, mine.token, p.id) as { ok: boolean; error?: string };
+                              if (!r.ok) setBerserkMsg(r.error || '选择判定对手失败');
+                            }}
+                          >
+                            {p.name}（{p.charName} · {fmtHp(p.hp)} HP · {zoneName(p.room)}）
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="pv-hint tcg-chip" style={{ display: 'inline-block', marginTop: 8 }}>
+                        ⏳ 等待 {namesOf(game, [duel.owner])} 选择判定对手…
+                      </p>
+                    )}
+                    {berserkMsg && <div className="error-text">{berserkMsg}</div>}
+                  </div>
+                );
+              })()}
 
               {game.phase === 'judge' && judge && (
                 judgePendingLocalIds.length > 0

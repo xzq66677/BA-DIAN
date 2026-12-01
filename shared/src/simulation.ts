@@ -19,11 +19,17 @@ function applyInput(game: Game, input: MatchInput): ActionResult {
     case 'berserk':
       // 回合前触发选目标（历史输入名保留以兼容回放；引擎入口已泛化为 submitTrigger）
       return game.submitTrigger(input.playerId, input.targetId);
+    case 'duelTarget':
+      // 找人判定：发起者指定判定对手（小撸哥复活 / 不讲武德）
+      return game.submitDuelTarget(input.playerId, input.targetId);
     case 'throwTimeout':
       if (game.phase === 'rps1') game.forceFillThrows();
       else if (game.phase === 'rps2') game.forceFillOrderThrows();
-      else if (game.phase === 'judge') game.forceFillJudgeThrows();
-      else return { ok: false };
+      else if (game.phase === 'judge') {
+        // 判定阶段的超时：先处理「还没选对手」，再代掷出拳
+        if (game.duelView()) game.forceDuelTarget();
+        else game.forceFillJudgeThrows();
+      } else return { ok: false };
       return { ok: true };
     case 'actionTimeout':
       return game.forceSkipAction(input.playerId);

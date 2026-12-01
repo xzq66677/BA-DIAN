@@ -3,13 +3,13 @@
  *
  * 覆盖：
  *  - 一窝分身：初始 1 个 4/4，total hp/maxHp 同步；
- *  - 受击分裂：普通攻击单次 ≤4 伤、命中后仍存活 → 一分为二（血量与上限对半，总量守恒）；
+ *  - 受击分裂：普通攻击单次 ≤4 伤、命中后仍存活 → 整窝对半（血量与上限对半，总量守恒），最多两次；
  *  - 单体伤害不溢出：一次单体攻击最多杀死 1 个分身；
  *  - 范围伤害：可一次带走多个分身；
  *  - 所有分身一起攻击：本体 2 伤 + 每个分身 1 伤（1 个＝2、2 个＝2、4 个＝4）；
  *    分裂体攻击后血量上限 -1（本体不衰减）；
  *  - 分身集火：总伤害平均分配给多名同房间目标；
- *  - 最后一个分身倒下：三局判定（赢满 2 局扣对方 2 血、变回 1 血次级小撸哥）；
+ *  - 最后一个分身倒下：三局判定（玩家自选对手；赢满 2 局扣对方 2 血、变回 1 血次级小撸哥）；
  *    判定失败 = 淘汰；全局最多 3 次、对同一人最多 2 次；
  *  - 不能主动「回复」。
  */
@@ -21,12 +21,16 @@ import { LUGE_MAX_BODIES } from '../shared/src/characters/luge.js';
 import { serializeSnapshot } from '../shared/src/snapshot.js';
 import type { Throw } from '../shared/src/types.js';
 
-function makeGame(specs: { id: string; char?: string; room?: string }[], seed = 202, mode: 'serverRoll' | 'player' = 'serverRoll'): Game {
+function makeGame(
+  specs: { id: string; char?: string; room?: string; type?: 'human' | 'local' | 'ai' }[],
+  seed = 202,
+  mode: 'serverRoll' | 'player' = 'serverRoll',
+): Game {
   const g = new Game({
     seed,
     chars: CHARACTERS,
     rules: { skillJudgeMode: mode, secondJudgeMode: 'serverRoll' } as never,
-    players: specs.map((s) => ({ id: s.id, name: s.id, charId: s.char ?? 'default', type: 'local' as const })),
+    players: specs.map((s) => ({ id: s.id, name: s.id, charId: s.char ?? 'default', type: s.type ?? 'local' as const })),
   });
   for (const s of specs) if (s.room) g.players[s.id].room = s.room;
   return g;
@@ -76,7 +80,7 @@ describe('小撸哥：分身分裂', () => {
     expect(g.players.L.alive).toBe(true);
   });
 
-  it('主动分裂：4→2/2 两个→1/1 四个→0.5 八个，达上限后拒绝', () => {
+  it('主动分裂：最多两次（4→2/2 两个→1/1 四个），之后再分裂被拒绝', () => {
     const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 204);
     qualify(g, 'L');
     expect(g.submitAction('L', { type: 'splitBody' }).ok).toBe(true);
@@ -84,33 +88,31 @@ describe('小撸哥：分身分裂', () => {
     qualify(g, 'L');
     expect(g.submitAction('L', { type: 'splitBody' }).ok).toBe(true);
     expect(summary(g, 'L')).toBe('1/1,1/1,1/1,1/1');
-    qualify(g, 'L');
-    expect(g.submitAction('L', { type: 'splitBody' }).ok).toBe(true);
-    expect(summary(g, 'L')).toBe('0.5/0.5,0.5/0.5,0.5/0.5,0.5/0.5,0.5/0.5,0.5/0.5,0.5/0.5,0.5/0.5');
     expect(g.players.L.maxHp).toBe(4); // 分裂不凭空增加总血量上限
     qualify(g, 'L');
     const res = g.submitAction('L', { type: 'splitBody' });
     expect(res.ok).toBe(false);
-    expect(res.error).toContain('上限');
+    expect(res.error).toContain('两次');
     expect(bodiesOf(g, 'L').length).toBe(LUGE_MAX_BODIES);
   });
 
-  it('已经到 4 个（各 1 血）后再受击：继续对半分裂到 0.5 血 ×8', () => {
+  it('已经分裂两次后：受击也不再分裂（即使有分身被打碎）', () => {
     const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 214);
-    const st = g.charState('L') as { bodies: { hp: number; maxHp: number; clone: boolean }[] };
+    const st = g.charState('L') as { bodies: { hp: number; maxHp: number; clone: boolean }[]; splits: number };
     st.bodies = [
       { hp: 1, maxHp: 1, clone: true }, { hp: 1, maxHp: 1, clone: true },
       { hp: 1, maxHp: 1, clone: true }, { hp: 1, maxHp: 1, clone: true },
     ];
+    st.splits = 2;
     g.players.L.hp = 4; g.players.L.maxHp = 4;
-    // 0.5 伤普攻（≤4）命中后存活 → 整窝对半：4 个 1/1 → 8 个 0.5/0.5
+    // 0.5 伤普攻命中后仍存活，但已经用满两次分裂 → 不分裂
     g.applyDamage({ target: 'L', amount: 0.5, source: 'B', dtype: 'physical', isAttack: true });
-    expect(bodiesOf(g, 'L').length).toBe(8);
-    // 被打的那个分身剩 0.5 血，对半后是 0.25/0.5；其余 7 个 0.5/0.5
-    expect(summary(g, 'L')).toBe('0.25/0.5,0.5/0.5,0.5/0.5,0.5/0.5,0.25/0.5,0.5/0.5,0.5/0.5,0.5/0.5');
-    expect(bodiesOf(g, 'L').every((b) => b.maxHp === 0.5)).toBe(true);
+    expect(bodiesOf(g, 'L').length).toBe(4);
     expect(g.players.L.hp).toBe(3.5);
-    expect(g.players.L.maxHp).toBe(4);
+    // 打碎一个后只剩 3 个，也不能再分裂补回来
+    g.applyDamage({ target: 'L', amount: 1, source: 'B', dtype: 'physical', isAttack: true });
+    expect(bodiesOf(g, 'L').length).toBe(3);
+    expect(g.submitAction('L', { type: 'splitBody' }).ok).toBe(false);
   });
 });
 
@@ -291,6 +293,52 @@ describe('小撸哥：最后一个小撸哥的复活判定', () => {
     const used = (game!.charState('L') as { judgeUsedOn: Record<string, number> }).judgeUsedOn;
     expect(used.B).toBe(2);
     expect(used.C).toBe(1);
+  });
+
+  it('player 模式：真人自己挑判定对手（原稿「对任意人」，通用找人判定接口）', () => {
+    const g = makeGame([
+      { id: 'L', char: 'luge', room: 'R1', type: 'human' }, { id: 'B', room: 'R1' }, { id: 'C', room: 'R1' },
+    ], 711, 'player');
+    const st = g.charState('L') as { bodies: { hp: number; maxHp: number; clone: boolean }[] };
+    st.bodies = [{ hp: 0.5, maxHp: 0.5, clone: true }];
+    g.players.L.hp = 0.5; g.players.L.maxHp = 0.5;
+    qualify(g, 'B');
+    expect(g.submitAction('B', { type: 'attack', targetId: 'L' }).ok).toBe(true);
+
+    // 先进入「选对手」：候选是除自己外的全部存活玩家（B、C），还没开始出拳
+    const duel = g.duelView();
+    expect(duel).not.toBeNull();
+    expect(duel!.owner).toBe('L');
+    expect(duel!.kind).toBe('luge');
+    expect([...duel!.candidates].sort()).toEqual(['B', 'C']);
+    expect(g.skillJudgeView()).toBeNull();
+    expect(g.submitDuelTarget('B', 'C').ok).toBe(false); // 只有发起者能选
+
+    // 选 C（原稿「任意人」，不是必须打伤害来源 B）
+    expect(g.submitDuelTarget('L', 'C').ok).toBe(true);
+    expect(g.duelView()).toBeNull();
+    const view = g.skillJudgeView();
+    expect(view!.opponent).toBe('C');
+
+    for (let i = 0; i < 3; i++) {
+      const v = g.skillJudgeView();
+      if (!v) break;
+      for (const pid of v.waitingIds) g.submitJudgeThrow(pid, pid === 'L' ? 'rock' : 'scissors');
+    }
+    expect(g.players.L.alive).toBe(true);
+    expect(summary(g, 'L')).toBe('1/1');
+    expect((g.charState('L') as { judgeUsedOn: Record<string, number> }).judgeUsedOn.C).toBe(1);
+    expect((g.charState('L') as { judgeUsedOn: Record<string, number> }).judgeUsedOn.B).toBeUndefined();
+  });
+
+  it('同一对手已用满 2 次且无其他存活敌人：直接淘汰（找人判定没有候选）', () => {
+    const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 800);
+    const st = g.charState('L') as { judgeUses: number; judgeUsedOn: Record<string, number> };
+    st.judgeUses = 2;
+    st.judgeUsedOn = { B: 2 };
+    g.applyDamage({ target: 'L', amount: 10, source: 'B', dtype: 'physical' });
+    expect(g.players.L.alive).toBe(false);
+    expect(st.judgeUses).toBe(2); // 没有可判定对手，不占用次数
   });
 
   it('player 模式：进入 judge 阶段等待双方出拳，出拳结果决定复活', () => {

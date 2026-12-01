@@ -23,6 +23,17 @@ export class AiDriver {
   ): void {
     const seatOf = (id: PlayerId) => seats.find((seat) => seat.playerId === id);
     for (let steps = 0; steps < 800 && !game.isOver(); steps++) {
+      const duel = game.duelView();
+      if (duel) {
+        const seat = seatOf(duel.owner);
+        if (seat && seat.type !== 'ai') return;
+        // AI 找人判定：挑血量最低的候选（与引擎兜底同口径）
+        const targetId = [...duel.candidates].sort((a, b) => game.players[a].hp - game.players[b].hp)[0];
+        if (!targetId) return;
+        apply({ kind: 'duelTarget', source: 'ai', playerId: duel.owner, targetId });
+        capture();
+        continue;
+      }
       if (game.phase === 'trigger') {
         const trigger = game.triggerView();
         if (!trigger) return;
@@ -84,14 +95,17 @@ export class AiDriver {
         const triggerSeat = trigger && seats.find((seat) => seat.playerId === trigger.actor);
         const aiTurn = actor && seats.some((seat) => seat.playerId === actor && seat.type === 'ai');
         const aiTrigger = trigger && (!triggerSeat || triggerSeat.type === 'ai');
+        const duel = game.duelView();
+        const duelSeat = duel && seats.find((seat) => seat.playerId === duel.owner);
+        const aiDuel = duel && (!duelSeat || duelSeat.type === 'ai');
         const throws = this.waitingThrows(game, seats);
-        if (!aiTurn && !aiTrigger && !throws.length) {
+        if (!aiTurn && !aiTrigger && !aiDuel && !throws.length) {
           this.attempts = 0;
           return;
         }
         const signature = [
           game.phase, game.roundNo, game.subRound, game.orderSub, game.skillJudgeView()?.round,
-          game.actIndex, actor, trigger?.actor, throws.join(','),
+          game.actIndex, actor, trigger?.actor, duel?.owner, throws.join(','),
         ].join('|');
         if (signature !== this.lastAttempt) {
           this.lastAttempt = signature;
