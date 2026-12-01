@@ -1604,20 +1604,20 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C118', name: '蜜蜂侠：振翅突袭跨房间自动位移 2 伤', category: 'character', charId: 'bee-hero', seed: 1180,
-    desc: '攻击任意房间目标：自动飞抵其房间并造成 2 伤',
+    id: 'TC-C118', name: '蜜蜂侠：振翅突袭跨房间自动位移 1 伤', category: 'character', charId: 'bee-hero', seed: 1180,
+    desc: '攻击任意房间目标：自动飞抵其房间并造成 1 伤（血量4/攻击1）',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'bee-hero', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1180);
       playThrows(g, [{ A: 'rock', B: 'scissors' }]);
       const r = g.submitAction('A', { type: 'attack', targetId: 'B' });
-      const ok = r.ok && hpOf(g, 'B') === 18 && g.players.A.room === 'R2';
-      return check(ok, 'B 受到 2 伤（20→18），A 飞抵 R2',
+      const ok = r.ok && hpOf(g, 'B') === 19 && g.players.A.room === 'R2';
+      return check(ok, 'B 受到 1 伤（20→19），A 飞抵 R2',
         `ok=${r.ok}, hpB=${hpOf(g, 'B')}, roomA=${g.players.A.room}`, g);
     }),
   },
   {
-    id: 'TC-C119', name: '蜜蜂侠：受击判定胜 → 闪避 + 尖刺 2 伤 + 麻痹 + 永久 -1 上限', category: 'character', charId: 'bee-hero', seed: 1181,
-    desc: '受击判定成功：本次伤害完全闪避，反击 2 伤、眩晕 1 回合、血量上限永久 -1',
+    id: 'TC-C119', name: '蜜蜂侠：受击判定胜 → 闪避 + 尖刺 2 伤 + 眩晕 + 永久 -1 上限', category: 'character', charId: 'bee-hero', seed: 1181,
+    desc: '受击判定成功：本次伤害完全闪避，反击 2 伤、眩晕到下一次可行动回合、血量上限永久 -1',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'bee-hero', room: 'R1' }, { id: 'B', char: 'hero-today', room: 'R1' }], 1181);
       playThrows(g, [{ B: 'rock', A: 'scissors' }]); // B 获得行动资格
@@ -1626,31 +1626,27 @@ export const CHARACTER_CASES: TestCase[] = [
       const original = g.rng.int.bind(g.rng);
       (g.rng as unknown as { int: (n: number) => number }).int = (n: number) => (i < seq.length ? Math.min(seq[i++], n - 1) : original(n));
       const r = g.submitAction('B', { type: 'attack', targetId: 'A' });
-      const ok = r.ok && hpOf(g, 'A') === 3 && hpOf(g, 'B') === 1
+      const ok = r.ok && hpOf(g, 'A') === 4 && hpOf(g, 'B') === 1
         && g.players.B.maxHp === 2 && g.hasStatus('B', 'stunned');
       return check(ok, 'A 无伤，B 1 血 / 上限 2 / 眩晕',
         `ok=${r.ok}, hpA=${hpOf(g, 'A')}, hpB=${hpOf(g, 'B')}, maxB=${g.players.B.maxHp}, stun=${g.hasStatus('B', 'stunned')}`, g);
     }),
   },
   {
-    id: 'TC-C120', name: '麦克雷：弹巢初始空，装弹后远程 2 伤', category: 'character', charId: 'mcree', seed: 1182,
-    desc: '空仓攻击被拒绝；装弹装满 3 格；远程命中 2 伤并消耗 1 发攻击弹',
+    id: 'TC-C120', name: '麦克雷：6 发初始满弹，远程 2 伤消耗 2 发', category: 'character', charId: 'mcree', seed: 1182,
+    desc: '左轮 6 发初始满弹；跨房间命中 2 伤；每次消耗 2 发，普攻不限次数',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1182);
       playThrows(g, [{ A: 'rock', B: 'scissors' }]);
-      const empty = g.submitAction('A', { type: 'attack', targetId: 'B' });
-      const reload = g.submitAction('A', { type: 'reload' });
-      const loaded = (g.charState('A').chamber as string[]).length === 3;
-      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      const loaded = g.charState('A').bullets === 6;
       const shot = g.submitAction('A', { type: 'attack', targetId: 'B' });
-      const ok = !empty.ok && reload.ok && loaded && shot.ok && hpOf(g, 'B') === 18
-        && (g.charState('A').chamber as string[]).length === 2 && g.charState('A').attacksUsed === 1;
-      return check(ok, '空仓拒绝 → 装弹 3 格 → 开枪 2 伤并剩 2 格',
-        `empty=${empty.ok}, reload=${reload.ok}, loaded=${loaded}, shot=${shot.ok}, hpB=${hpOf(g, 'B')}, chamber=${(g.charState('A').chamber as string[]).length}`, g);
+      const ok = loaded && shot.ok && hpOf(g, 'B') === 18 && g.charState('A').bullets === 4;
+      return check(ok, '初始 6 发 → 开枪 2 伤并剩 4 发',
+        `loaded=${loaded}, shot=${shot.ok}, hpB=${hpOf(g, 'B')}, bullets=${g.charState('A').bullets}`, g);
     }),
   },
   {
-    id: 'TC-C121', name: '麦克雷：敌人进入房间被眩晕，下回合无法行动', category: 'character', charId: 'mcree', seed: 1183,
+    id: 'TC-C121', name: '麦克雷：敌人进入房间被眩晕，下一次能行动时跳过', category: 'character', charId: 'mcree', seed: 1183,
     desc: '敌人移动进麦克雷房间 → 获得眩晕；下回合赢了判定也被整回合跳过',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2' }], 1183);
@@ -1659,13 +1655,13 @@ export const CHARACTER_CASES: TestCase[] = [
       const stunned = g.hasStatus('B', 'stunned');
       playThrows(g, [{ B: 'rock', A: 'scissors' }]); // 第 2 回合 B 仍赢，但被眩晕跳过
       const ok = move.ok && stunned && g.roundNo === 3 && hpOf(g, 'A') === 3 && !g.hasStatus('B', 'stunned');
-      return check(ok, '靠近后眩晕；第 2 回合被跳过、A 未受伤、回合末解除',
+      return check(ok, '靠近后眩晕；第 2 回合被跳过、A 未受伤、跳过可行动回合后解除',
         `move=${move.ok}, stunned=${stunned}, round=${g.roundNo}, hpA=${hpOf(g, 'A')}`, g);
     }),
   },
   {
     id: 'TC-C122', name: '麦克雷：连胜 2 回合后午时已到，3 回合末必杀', category: 'character', charId: 'mcree', seed: 1184,
-    desc: '连续赢 2 回合 → 锁定目标 → 3 个回合末后开枪秒杀',
+    desc: '连续赢 2 回合 → 锁定目标 → 再过 3 个回合末开枪秒杀',
     run: () => run(() => {
       const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1184);
       playThrows(g, [{ A: 'rock', B: 'scissors' }]);

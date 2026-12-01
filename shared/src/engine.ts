@@ -31,7 +31,7 @@ import { availableSealActions, sealedAction } from './action-locks.js';
 import { deferredHandler, deferredMeta, deferredPriority } from './deferred-registry.js';
 import { roundTriggers, roundTrigger, pendingTriggerOf, type RoundTriggerDef } from './round-triggers.js';
 import { serializeSnapshot } from './snapshot.js';
-import { acceptsStatusEffect, clearDefeatStatusEffects, statusBlockingAction, statusSkipsAction, STATUS_REGISTRY, statusDef, STUNNED_KIND } from './statuses.js';
+import { acceptsStatusEffect, clearDefeatStatusEffects, consumeSkipStatusEffects, statusBlockingAction, statusSkipsAction, STATUS_REGISTRY, statusDef, STUNNED_KIND } from './statuses.js';
 import { OrderingSession, resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
 import type { CharDef, GameLike, CharActionContext, CharActionDef, RoomDamageHookCtx, PreActionDescribe } from './chardef.js';
 
@@ -1344,9 +1344,11 @@ export class Game implements GameLike {
         this.actIndex++;
         continue;
       }
-      const stun = statusSkipsAction(p.effects, this.roundNo);
+      const stun = statusSkipsAction(p.effects);
       if (stun) {
         this.log('phase', `💫 ${p.name} 处于「${stun}」，本回合无法行动，行动跳过`, { pid, effect: STUNNED_KIND }, true);
+        // 只有真正跳过了一次可行动机会才消耗眩晕；没轮到/本来不能动时保留
+        consumeSkipStatusEffects(this, pid);
         this.actIndex++;
         continue;
       }
@@ -1425,7 +1427,7 @@ export class Game implements GameLike {
     const lock = forced ? undefined : sealedAction(this, pid, req.type);
     if (lock) return `「${lock.label}」已被封印`;
     if (cd.skipsAction?.({ game: this, player: pid })) return `${p.name} 当前无法行动`;
-    const stun = statusSkipsAction(p.effects, this.roundNo);
+    const stun = statusSkipsAction(p.effects);
     if (stun) return `${stun}中无法行动`;
     const error = cd.validateAction?.({ game: this, player: pid, action: req });
     if (error) return error;

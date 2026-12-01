@@ -6,17 +6,17 @@ import { fmtNum, type PlayerId } from '../types.js';
  * 17. 蜜蜂侠（原作者：陆俞睿；《拔典2》第 36 页）
  *
  * 规则要点：
- * - 血量 3、攻击 2（原稿只给攻击 2，血量按默认 3 处理，A-33）；
+ * - 血量 4、攻击 1（2026-12-01 用户确认：血量 4，基础攻击 1；尖刺反击仍为 2）；
  * - 攻击时**自动位移**：可锁定任意房间的敌人，振翅飞抵其所在房间再出手；
  *   若目标正在躲藏/隐身，则「找不到目标」，本次攻击无效（仍消耗行动）；
  * - 受到伤害时与来源判定（双方亲自出拳，平局再来一把）：
- *   赢 → 完全闪避本次伤害，并用尖刺刺击来源：2 伤 + 麻痹来源 1 回合（下回合无法行动）
+ *   赢 → 完全闪避本次伤害，并用尖刺刺击来源：2 伤 + 麻痹来源到其下一次真正能行动的回合
  *   + **永久扣除来源 1 点血量上限**（下限 0.5，A-34）；
  *   输 → 正常受伤；
  * - **只剩 1 血时无法使用闪避反击**（当前血量 ≤ 1 时不触发判定）。
  *
  * 假设（见 docs/GAME_RULES.md）：
- * - A-33 原稿未给血量 → 默认 3 血；
+ * - A-33 用户确认为 4 血；基础攻击 1；尖刺反击 2；
  * - A-34 血量上限扣除下限 0.5，且当前血量同步压到新上限；
  * - A-35 闪避反击只响应「有存活来源、可被闪避」的伤害：爆炸/燃烧等环境伤害（noReflect）
  *   与精神秒杀不触发；尖刺属于技能伤害，不触发太极等受伤反弹。
@@ -41,11 +41,11 @@ function drainMaxHp(game: GameLike, target: PlayerId, amount: number): number {
 export const beeHero: CharDef = {
   id: 'bee-hero',
   name: '蜜蜂侠',
-  desc: '血量3、攻击2。攻击时自动位移：可锁定任意房间的敌人，振翅飞抵其所在房间再出手（2 伤）；若目标正在躲藏/隐身则找不到目标，本次攻击无效（仍消耗行动）。受到伤害时与来源判定（双方亲自出拳，平局再来一把）：赢则完全闪避本次伤害，并用尖刺刺击来源——2 伤、麻痹来源 1 回合（下回合无法行动）、永久扣除来源 1 点血量上限（最低 0.5）；输则正常受伤。只剩 1 血时无法使用闪避反击。',
-  hp: 3,
-  attack: 2,
+  desc: '血量4、攻击1。攻击时自动位移：可锁定任意房间的敌人，振翅飞抵其所在房间再出手（1 伤）；若目标正在躲藏/隐身则找不到目标，本次攻击无效（仍消耗行动）。受到伤害时与来源判定（双方亲自出拳，平局再来一把）：赢则完全闪避本次伤害，并用尖刺刺击来源——2 伤、麻痹来源到其下一次真正能行动的回合、永久扣除来源 1 点血量上限（最低 0.5）；输则正常受伤。只剩 1 血时无法使用闪避反击。',
+  hp: 4,
+  attack: 1,
   attackType: 'melee',
-  attackDesc: '振翅突袭：锁定任意房间的一名敌人，自动飞抵其所在房间并造成 2 伤；目标躲藏/隐身时找不到目标，攻击无效（仍消耗行动）',
+  attackDesc: '振翅突袭：锁定任意房间的一名敌人，自动飞抵其所在房间并造成 1 伤；目标躲藏/隐身时找不到目标，攻击无效（仍消耗行动）',
   init: () => ({ stings: 0 }),
   attackOverride: {
     validate: ({ game, actor, target }) => {
@@ -104,7 +104,7 @@ export const beeHero: CharDef = {
     if (!source || source === self || !game.players[source]?.alive) return;
     const throwName = (t: string) => (t === 'rock' ? '石头' : t === 'scissors' ? '剪刀' : '布');
 
-    /** 判定成功：取消本次伤害 + 尖刺反击（2 伤 / 麻痹 1 回合 / 永久 -1 血量上限） */
+    /** 判定成功：取消本次伤害 + 尖刺反击（2 伤 / 眩晕到下一次可行动 / 永久 -1 血量上限） */
     const sting = (detail: string, ties: number) => {
       const sp = game.players[source];
       const st = game.charState(self);
@@ -140,12 +140,11 @@ export const beeHero: CharDef = {
         game.addStatus(source, {
           kind: STUNNED_KIND,
           severity: 0,
-          // 2 = 本回合末先扣 1，下回合生效并跳过，下回合末移除
-          remainingRounds: 2,
+          // 保留到来源下一次真正能行动的回合，跳过该回合后由引擎移除
           source: self,
         });
         if (game.hasStatus(source, STUNNED_KIND)) {
-          game.log('trigger', `💫 ${sp.name} 被尖刺麻痹——下回合无法行动`, { pid: source, effect: STUNNED_KIND }, true);
+          game.log('trigger', `💫 ${sp.name} 被尖刺麻痹——下一次能行动时无法行动`, { pid: source, effect: STUNNED_KIND }, true);
         }
       }
     };

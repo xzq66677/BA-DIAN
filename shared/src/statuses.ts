@@ -49,10 +49,13 @@ export interface StatusDef {
   announceOnApply?: boolean;
   /**
    * 硬控：持有者整个回合无法行动。
-   * 统一语义为「下回合无法行动」：施加当回合不生效（`appliedRound` 保护），
-   * 由引擎在行动队列推进与行动合法性校验两处统一跳过。施加时 `remainingRounds` 至少为 2。
+   * 眩晕类状态使用「下一次可行动回合」语义：若目标本回合本来就不能行动
+   *（未获得行动资格、已经行动过、被其他效果跳过），状态保留到它下一次真正能行动时，
+   * 由引擎在行动队列推进处跳过并消耗（`consumeOnSkip`）。
    */
   skipsAction?: boolean;
+  /** 因该状态实际跳过一整次行动后，由引擎移除（用于「保留到下次可行动」的眩晕） */
+  consumeOnSkip?: boolean;
   roomFollower?(game: GameLike, owner: PlayerId, effect: ActiveStatusEffect): PlayerId | undefined;
   /** 回合末结算（所有回合，含平局回合）；引擎在每个回合的回合末调用 */
   tick?(ctx: StatusTickCtx): void;
@@ -88,15 +91,21 @@ export function statusBlockingAction(effects: readonly Pick<PublicStatusEffect, 
 }
 
 /**
- * 硬控（眩晕等）：持有者本回合能否行动。施加当回合不生效（统一为「下回合无法行动」），
- * 返回状态标签供日志/校验文案使用。
+ * 硬控（眩晕等）：持有者本回合能否行动。眩晕采用「下一次真正能行动的回合」语义，
+ * 不按自然回合数消耗；返回状态标签供日志/校验文案使用。
  */
-export function statusSkipsAction(effects: readonly ActiveStatusEffect[] | undefined, roundNo: number): string | undefined {
+export function statusSkipsAction(effects: readonly ActiveStatusEffect[] | undefined): string | undefined {
   for (const effect of effects ?? []) {
     const def = statusDef(effect.kind);
     if (!def?.skipsAction) continue;
-    if (effect.appliedRound >= roundNo) continue;
     return def.label;
+  }
+}
+
+/** 实际跳过行动后，移除所有「跳过即消耗」的硬控（如眩晕）。 */
+export function consumeSkipStatusEffects(game: GameLike, player: PlayerId): void {
+  for (const effect of [...(game.players[player]?.effects ?? [])]) {
+    if (statusDef(effect.kind)?.consumeOnSkip) game.removeStatus(player, effect.kind);
   }
 }
 
@@ -389,8 +398,9 @@ const mounted: StatusDef = {
 
 /**
  * 眩晕（麦克雷靠近被动 / 蜜蜂侠尖刺麻痹等通用硬控）：
- * **下回合无法行动**，持续 1 个回合；施加时 `remainingRounds` 传 2（当回合末先扣 1），
- * 目标下回合被行动队列整回合跳过，回合末自动移除。
+ * **保留下一次真正可行动的回合**，到那一刻被行动队列整回合跳过，然后移除。
+ * 如果目标本回合本来就不能行动（没赢下判定、已经行动过、被其他效果跳过），
+ * 状态不会在回合末白白消耗，而是继续保留到下一次能行动时。
  */
 const stunned: StatusDef = {
   kind: STUNNED_KIND,
@@ -398,6 +408,7 @@ const stunned: StatusDef = {
   icon: '💫',
   endsOnDefeat: true,
   skipsAction: true,
+  consumeOnSkip: true,
 };
 
 /** 午时已到·锁定（麦克雷）：公开标记，仅展示与清理；真正的开枪由延迟事件结算 */

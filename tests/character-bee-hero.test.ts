@@ -2,9 +2,9 @@
  * 蜜蜂侠（《拔典2》第 36 页）规则回归
  *
  * 覆盖：
- *  - 血 3 / 攻 2；攻击自动位移到任意房间的目标处；
+ *  - 血 4 / 攻 1；攻击自动位移到任意房间的目标处；
  *  - 目标躲藏/隐身时「找不到目标」——攻击无效但仍消耗行动；
- *  - 受击判定（平局重掷）：赢 → 完全闪避 + 尖刺 2 伤 + 麻痹 1 回合（下回合无法行动）
+ *  - 受击判定（平局重掷）：赢 → 完全闪避 + 尖刺 2 伤 + 麻痹到下一次可行动回合
  *    + 永久扣除来源 1 点血量上限；输 → 正常受伤；
  *  - 只剩 1 血时无法闪避反击；精神秒杀/环境伤害（noReflect）不触发；
  *  - player 模式的双方亲自出拳。
@@ -52,13 +52,13 @@ function setBAboutToAttackA(g: Game): void {
 }
 
 describe('蜜蜂侠：面板与振翅突袭', () => {
-  it('血 3 / 攻 2', () => {
+  it('血 4 / 攻 1', () => {
     const g = makeGame([{ id: 'A', char: 'bee-hero' }, { id: 'B', char: 'hero-today' }]);
-    expect(g.players.A.maxHp).toBe(3);
-    expect(g.charDef('A').attack).toBe(2);
+    expect(g.players.A.maxHp).toBe(4);
+    expect(g.charDef('A').attack).toBe(1);
   });
 
-  it('攻击自动位移到任意房间的目标处并造成 2 伤', () => {
+  it('攻击自动位移到任意房间的目标处并造成 1 伤', () => {
     const g = makeGame([{ id: 'A', char: 'bee-hero' }, { id: 'B', char: 'hero-today' }]);
     g.players.A.room = 'R1';
     g.players.B.room = 'R2';
@@ -66,7 +66,7 @@ describe('蜜蜂侠：面板与振翅突袭', () => {
     expect(g.phase).toBe('act');
     const r = g.submitAction('A', { type: 'attack', targetId: 'B' });
     expect(r.ok).toBe(true);
-    expect(g.players.B.hp).toBe(1); // 3 - 2
+    expect(g.players.B.hp).toBe(2); // 3 - 1
     expect(g.players.A.room).toBe('R2'); // 自动位移到目标房间
   });
 
@@ -91,7 +91,7 @@ describe('蜜蜂侠：受击闪避与尖刺反击', () => {
     forceThrows(g, [0, 1]); // 蜜蜂侠石头 vs B 剪刀 → 蜜蜂侠胜
     const r = g.submitAction('B', { type: 'attack', targetId: 'A' });
     expect(r.ok).toBe(true);
-    expect(g.players.A.hp).toBe(3); // 伤害被完全闪避
+    expect(g.players.A.hp).toBe(4); // 伤害被完全闪避
     expect(g.players.B.hp).toBe(1); // 尖刺 2 伤
     expect(g.players.B.maxHp).toBe(2); // 永久 -1 上限
     expect(g.hasStatus('B', 'stunned')).toBe(true);
@@ -102,7 +102,7 @@ describe('蜜蜂侠：受击闪避与尖刺反击', () => {
     setBAboutToAttackA(g);
     forceThrows(g, [1, 0]); // 蜜蜂侠剪刀 vs B 石头 → 蜜蜂侠败
     g.submitAction('B', { type: 'attack', targetId: 'A' });
-    expect(g.players.A.hp).toBe(2);
+    expect(g.players.A.hp).toBe(3);
     expect(g.players.B.hp).toBe(3);
     expect(g.players.B.maxHp).toBe(3);
     expect(g.hasStatus('B', 'stunned')).toBe(false);
@@ -124,7 +124,7 @@ describe('蜜蜂侠：受击闪避与尖刺反击', () => {
     g.players.B.room = 'R1';
     forceThrows(g, [0, 1]);
     g.applyDamage({ target: 'A', amount: 1, source: 'B', dtype: 'special', noReflect: true, tag: 'test-env' });
-    expect(g.players.A.hp).toBe(2);
+    expect(g.players.A.hp).toBe(3);
     expect(g.players.B.hp).toBe(3);
   });
 
@@ -137,7 +137,7 @@ describe('蜜蜂侠：受击闪避与尖刺反击', () => {
     expect(g.players.B.hp).toBe(3);
   });
 
-  it('麻痹持续到下回合：目标下回合整回合无法行动，回合末自动解除', () => {
+  it('麻痹保留到下一次可行动：目标该回合整回合无法行动，跳过时解除', () => {
     const g = makeGame([{ id: 'A', char: 'bee-hero' }, { id: 'B', char: 'hero-today' }]);
     setBAboutToAttackA(g);
     forceThrows(g, [0, 1]);
@@ -152,7 +152,7 @@ describe('蜜蜂侠：受击闪避与尖刺反击', () => {
     expect(g.currentActor()).toBeNull();
     expect(g.logs.map((l) => l.text).join('\n')).toContain('眩晕');
     expect(g.players.A.hp).toBe(beforeHp); // 没能出手
-    expect(g.hasStatus('B', 'stunned')).toBe(false); // 回合末解除
+    expect(g.hasStatus('B', 'stunned')).toBe(false); // 跳过可行动回合后解除
   });
 });
 
@@ -165,7 +165,7 @@ describe('蜜蜂侠：双方亲自出拳（player 模式）', () => {
     expect(g.skillJudgeView()?.label).toBe('蜜蜂侠闪避判定');
     g.submitJudgeThrow('A', 'rock');
     g.submitJudgeThrow('B', 'scissors');
-    expect(g.players.A.hp).toBe(3);
+    expect(g.players.A.hp).toBe(4);
     expect(g.players.B.hp).toBe(1);
     expect(g.players.B.maxHp).toBe(2);
     expect(g.hasStatus('B', 'stunned')).toBe(true);
@@ -181,7 +181,7 @@ describe('蜜蜂侠：双方亲自出拳（player 模式）', () => {
     expect(g.skillJudgeView()?.round).toBe(1);
     g.submitJudgeThrow('A', 'rock');
     g.submitJudgeThrow('B', 'scissors');
-    expect(g.players.A.hp).toBe(3);
+    expect(g.players.A.hp).toBe(4);
     expect(g.players.B.hp).toBe(1);
   });
 });

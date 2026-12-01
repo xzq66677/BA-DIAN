@@ -108,7 +108,7 @@ const GENERIC_EFFECT_PRESENTATION: Record<string, { icon: string; label: string;
   stunned: {
     icon: '💫',
     label: '眩晕',
-    detail: '下回合整回合无法行动（可正常参与猜拳）；回合末自动解除。',
+    detail: '保留到下一次真正能行动的回合，整回合无法行动（仍可参与猜拳）；若本回合本来不能行动则继续保留。',
     tone: 'bad',
   },
   'high-noon-mark': {
@@ -210,29 +210,28 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
   return items;
 };
 
-/** 麦克雷：弹巢 / 本局普攻次数 / 连胜 / 午时已到（快照 char 中为公开数据） */
+/** 麦克雷：弹夹 / 翻滚装弹次数 / 连胜 / 午时已到（快照 char 中为公开数据） */
 const readMcree: PlayerStatusReader = (p, context) => {
   if (!p.alive || p.charId !== 'mcree') return [];
   const c = p.char as Record<string, unknown>;
-  const chamber = Array.isArray(c.chamber) ? c.chamber as string[] : [];
-  const attacks = Math.min(typeof c.attacksUsed === 'number' ? c.attacksUsed : 0, 2);
+  const bullets = Math.max(0, Math.min(typeof c.bullets === 'number' ? c.bullets : 0, 6));
+  const reloads = Math.max(0, Math.min(typeof c.reloadsUsed === 'number' ? c.reloadsUsed : 0, 2));
   const streak = Math.min(typeof c.winStreak === 'number' ? c.winStreak : 0, 2);
-  const attackRounds = chamber.filter((r) => r === 'attack').length;
-  const healRounds = chamber.filter((r) => r === 'heal').length;
+  const shotsLeft = Math.floor(bullets / 2);
   const items: PlayerStatusItem[] = [{
-    key: 'mcree-chamber', icon: '🌵', label: '左轮弹巢', inventory: true,
-    value: `${chamber.length}/3 发（攻击 ${attackRounds} · 治疗 ${healRounds}）`,
-    detail: '装弹一次装满 2 发攻击弹 + 1 发治疗弹；普攻每局最多 2 次，治疗子弹回复至满血。',
-    tone: chamber.length > 0 ? 'good' : 'warn',
+    key: 'mcree-chamber', icon: '🌵', label: '左轮弹夹', inventory: true,
+    value: `${bullets}/6 发（还能行动 ${shotsLeft} 次）`,
+    detail: '每次射击或治疗消耗2发；射击远程2伤、治疗回满。翻滚装弹每局最多2次，装填6发。',
+    tone: bullets >= 2 ? 'good' : bullets > 0 ? 'warn' : 'warn',
   }, {
-    key: 'mcree-attacks', icon: '🎯', label: '本局普攻', inventory: true,
-    value: `${attacks}/2 次`,
-    detail: '普攻为远程 2 伤（可打同房间），消耗 1 发攻击弹。',
-    tone: attacks < 2 ? 'neutral' : 'warn',
+    key: 'mcree-reloads', icon: '🔄', label: '翻滚装弹', inventory: true,
+    value: `${reloads}/2 次`,
+    detail: '翻滚换到其他房间并装满6发；每局只能装弹2次。',
+    tone: reloads < 2 ? 'neutral' : 'warn',
   }, {
     key: 'mcree-streak', icon: '🌇', label: '连胜回合', inventory: true,
     value: `${streak}/2`,
-    detail: '连续赢下 2 个回合判定后可发动「午时已到」（每局一次）。',
+    detail: '连续赢下2个回合判定后可发动「午时已到」（每局一次）。',
     tone: streak >= 2 ? 'good' : 'neutral',
   }];
   if (c.highNoonUsed === true) items.push({
@@ -245,7 +244,7 @@ const readMcree: PlayerStatusReader = (p, context) => {
     items.push({
       key: 'mcree-highnoon', icon: '🌇', label: '午时已到·瞄准',
       value: `${target?.name ?? '目标'} · 第 ${highNoon.fireRound ?? '?'} 回合末开枪`,
-      detail: '3 个回合末后开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+      detail: '再过3个回合末开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
       tone: 'bad',
     });
   }
