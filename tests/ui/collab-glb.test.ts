@@ -30,6 +30,8 @@ const ASSETS: readonly [string, string][] = [
   ['laodaye', 'laodaye'],
   ['nobody', 'nobody'],
   ['gojo', 'gojo'],
+  ['bee-hero', 'bee-hero'],
+  ['mcree', 'mcree'],
 ];
 
 /** 压缩后体积上限（宽松值；只要重新导出成未压缩资产就会超标报警） */
@@ -49,6 +51,8 @@ const SIZE_CAP_BYTES: Record<string, number> = {
   laodaye: 1_000_000,
   nobody: 900_000,
   gojo: 450_000,
+  'bee-hero': 120_000,
+  mcree: 120_000,
 };
 
 interface GlbJson {

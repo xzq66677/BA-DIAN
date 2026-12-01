@@ -20,6 +20,8 @@ const ivanGirlUrl = new URL('../../../../artifacts/collab/ivan-girl/model/ivan-g
 const dajiankeUrl = new URL('../../../../artifacts/collab/dajianke/model/dajianke.glb', import.meta.url).href;
 const laodayeUrl = new URL('../../../../artifacts/collab/laodaye/model/laodaye.glb', import.meta.url).href;
 const nobodyUrl = new URL('../../../../artifacts/collab/nobody/model/nobody.glb', import.meta.url).href;
+const beeHeroUrl = new URL('../../../../artifacts/collab/bee-hero/model/bee-hero.glb', import.meta.url).href;
+const mcreeUrl = new URL('../../../../artifacts/collab/mcree/model/mcree.glb', import.meta.url).href;
 
 type VisualState = Pick<SnapPlayer, 'alive' | 'char' | 'effects'>;
 export interface RoomDecoration {
@@ -68,6 +70,9 @@ const characters: Readonly<Record<string, Options>> = {
   dajianke: { url: dajiankeUrl, id: 'dajianke-glb-v1', height: 2.21, clips: { attackSwing: 'swing', cheer: 'victory' } },
   laodaye: { url: laodayeUrl, id: 'laodaye-glb-v1', height: 2.048, clips: { attackSwing: 'swing', cheer: 'victory' } },
   default: { url: nobodyUrl, id: 'nobody-glb-v1', height: 1.935, clips: { attackSwing: 'swing', cheer: 'victory' } },
+  // Issue #117 后续：蜜蜂侠/麦克雷复用程序化 Humanoid 关节契约烘焙的 GLB，保留 legacy 程序化 rig 作为加载失败兜底。
+  'bee-hero': { url: beeHeroUrl, id: 'bee-hero-glb-v1', height: 1.62, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  mcree: { url: mcreeUrl, id: 'mcree-glb-v1', height: 1.7, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
 };
 const urls: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),

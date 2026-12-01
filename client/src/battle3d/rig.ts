@@ -126,7 +126,7 @@ export class Humanoid {
     const eyeR = new THREE.Mesh(eyeGeo.clone(), eyeMat);
     eyeR.position.set(0.08, 0.03, 0.185);
     this.headGrp.add(this.headMesh, eyeL, eyeR);
-    this.headGrp.position.y = 1.04;
+    this.headGrp.position.y = 0.64;
     this.headTop.position.y = 0.2;
     this.headGrp.add(this.headTop);
     this.torso.add(this.headGrp);
@@ -139,6 +139,19 @@ export class Humanoid {
     this.hips.add(this.legL.pivot, this.legR.pivot, this.torso);
     this.root.add(this.hips);
     this.root.scale.setScalar(scale);
+
+    // 稳定节点名：GLB 导出/动画轨道与运行时共用同一套关节契约。
+    this.root.name = 'Root';
+    this.hips.name = 'Hips';
+    this.torso.name = 'Torso';
+    this.headGrp.name = 'Head';
+    this.legL.pivot.name = 'LegL';
+    this.legR.pivot.name = 'LegR';
+    this.armL.pivot.name = 'ArmL';
+    this.armR.pivot.name = 'ArmR';
+    this.handR.name = 'HandR';
+    this.headTop.name = 'HeadTop';
+    this.back.name = 'Back';
   }
 
   /** 所有材质（死亡灰化/透明度控制用） */
@@ -155,7 +168,7 @@ export class Humanoid {
 
   /** 头顶高度（名牌定位用） */
   headHeight(): number {
-    return 1.28 * this.root.scale.x;
+    return 1.46 * this.root.scale.x;
   }
 
   // ── 程序化动作（每帧调用；phase 为全局时间，walkSpeed 0..1） ──
@@ -205,6 +218,84 @@ export class Humanoid {
     this.hips.position.y = 0.06 * lift * (1 - swing);
     this.legL.pivot.rotation.x = 0.3 * lift - 0.3 * swing;
     this.legR.pivot.rotation.x = -0.2 * lift + 0.3 * swing;
+  }
+
+  /** 蜜蜂侠突刺：右臂向前下方刺出，身体前倾（t: 0..1 单次） */
+  attackSting(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.45 * k;
+    this.armR.pivot.rotation.z = -0.18 * k;
+    this.armL.pivot.rotation.x = 0.55 * k;
+    this.torso.rotation.x = 0.2 * k;
+    this.hips.position.y = -0.02 * k;
+    this.legL.pivot.rotation.x = 0.22 * k;
+    this.legR.pivot.rotation.x = -0.14 * k;
+    this.headGrp.rotation.x = 0.08 * k;
+  }
+
+  /** 麦克雷拔枪射击：右臂前平举，后坐力带动躯干（t: 0..1 单次） */
+  attackShoot(t: number): void {
+    const raise = Math.min(1, t / 0.28);
+    const recoil = t < 0.3 ? 0 : Math.min(1, (t - 0.3) / 0.18);
+    const settle = t < 0.55 ? 0 : Math.min(1, (t - 0.55) / 0.45);
+    const aim = raise * (1 - settle);
+    this.armR.pivot.rotation.x = -1.58 * aim - 0.18 * recoil * (1 - settle);
+    this.armR.pivot.rotation.z = -0.06;
+    this.armL.pivot.rotation.x = -0.35 * aim;
+    this.torso.rotation.x = -0.08 * aim + 0.12 * recoil * (1 - settle);
+    this.torso.rotation.z = 0.06 * recoil * (1 - settle);
+    this.headGrp.rotation.x = -0.04 * aim;
+    this.hips.position.y = 0.012 * aim;
+  }
+
+  /** 麦克雷装弹：左手压弹、右手转轮，躯干侧转（t: 0..1 单次） */
+  reload(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -0.85 * k;
+    this.armR.pivot.rotation.z = -0.55 * k;
+    this.armL.pivot.rotation.x = -1.05 * k;
+    this.armL.pivot.rotation.z = 0.42 * k;
+    this.torso.rotation.y = 0.24 * k;
+    this.headGrp.rotation.y = -0.2 * k;
+    this.hips.position.y = -0.015 * k;
+  }
+
+  /** 麦克雷翻滚：下蹲团身、侧肩前滚再起身（t: 0..1 单次） */
+  roll(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.hips.position.y = -0.16 * k;
+    this.hips.rotation.z = -0.32 * k;
+    this.torso.rotation.x = 0.32 * k;
+    this.torso.rotation.z = 0.18 * k;
+    this.headGrp.rotation.x = 0.2 * k;
+    this.armL.pivot.rotation.x = 0.95 * k;
+    this.armR.pivot.rotation.x = 1.05 * k;
+    this.armL.pivot.rotation.z = 0.45 * k;
+    this.armR.pivot.rotation.z = -0.45 * k;
+    this.legL.pivot.rotation.x = 0.7 * k;
+    this.legR.pivot.rotation.x = 0.9 * k;
+  }
+
+  /** 麦克雷治疗子弹：抬手按向胸前（t: 0..1 单次） */
+  healBullet(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.7 * k;
+    this.armR.pivot.rotation.z = -0.42 * k;
+    this.armL.pivot.rotation.x = -1.15 * k;
+    this.armL.pivot.rotation.z = 0.3 * k;
+    this.torso.rotation.x = 0.08 * k;
+    this.headGrp.rotation.x = 0.22 * k;
+  }
+
+  /** 麦克雷「午时已到」：右臂平举瞄准，披风与重心后压（t: 0..1 单次） */
+  highNoon(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.66 * k;
+    this.armR.pivot.rotation.z = 0.02;
+    this.armL.pivot.rotation.x = -0.28 * k;
+    this.torso.rotation.x = -0.1 * k;
+    this.headGrp.rotation.x = -0.06 * k;
+    this.hips.position.y = 0.015 * k;
   }
 
   /** 受击后仰（t: 0..1 单次） */

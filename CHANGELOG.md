@@ -16,11 +16,18 @@
 - **AI**：宗师策略注册表补齐两角色；麦克雷新增全难度 `aiPriorityAction`（空仓先装弹，避免 AI 卡壳）。
 - **测试**：新增 `tests/character-bee-hero.test.ts`（12 例）、`tests/character-mcree.test.ts`（10 例）；机制测试场新增 TC-C118~C122（共 157 例）。
 
+### 3D 资产（GLB）
+- 新增 `artifacts/collab/bee-hero/model/bee-hero.glb`（9 段动作，61,988 B）与 `artifacts/collab/mcree/model/mcree.glb`（13 段动作，59,980 B），均经 `@gltf-transform/cli optimize --compress meshopt` 压缩，保留 `EXT_meshopt_compression` / `KHR_mesh_quantization`。
+- 复用 `client/src/battle3d/rig.ts` 的 `Humanoid` 关节契约烘焙 AnimationClip：蜜蜂侠 `idle/walk/attack/cast/flinch/dead/revive/victory/crouch`；麦克雷另含 `reload/roll/heal/highNoon/crouch`。新增 `attackSting`、`attackShoot`、`reload`、`roll`、`healBullet`、`highNoon` 程序化姿态，并给关节稳定命名（Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back）。
+- 运行时接入 `client/src/battle3d/characters/collab-assets.ts`：`bee-hero-glb-v1`（height 1.62）、`mcree-glb-v1`（height 1.70）；`attackSwing/cheer/reviveRise` 映射到 GLB clip。`collaboration-presentations.ts` 的麦克雷 `reload` / `highNoon` 改播同名 clip。
+- 资产包附 `asset-spec.json`、`HANDOFF.md`、Vite 预览页；`verify-assets.mjs` 纳入两资产，`collab-glb.test.ts` 增加 meshopt + 体积上限断言。
+- **修复**：legacy `Humanoid` 头部相对躯干高度由 1.04 改为 0.64（`headHeight` 1.28 → 1.46），消除默认人形头部悬空；所有 GLB 与新角色共享该骨骼契约。
+
 ### 文档
 - README 角色表（18 名）、`docs/GAME_RULES.md` 角色条目与假设 **A-33~A-38**、本 CHANGELOG 同步。
 
 ### 测试
-- **1015 用例 / 71 文件全过**（含 E2E 14 例、机制测试场 157 例）；生产构建通过。
+- **1017 用例 / 71 文件全过**（含 E2E 14 例、机制测试场 157 例、GLB 资产验收 18 项）；生产构建通过。
 
 ---
 

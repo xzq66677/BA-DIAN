@@ -20,7 +20,7 @@ const assets = [
   // Issue #117 批次：chuixiao/wuliuqi 带 skeletonContract；第二批（含 slot-hero/gojo 补派生 clips）clips 为数组、无锚点契约
   ...regular('chuixiao', s => [{ file: s.generatedAsset, sha256: s.sha256, clips: Object.entries(s.animationContract.durationsSeconds), anchors: s.skeletonContract.importantBones }]),
   ...regular('wuliuqi', s => [{ file: s.generatedAsset, sha256: s.sha256, clips: Object.entries(s.animationContract.durationsSeconds), anchors: s.skeletonContract.importantBones }]),
-  ...['slot-hero', 'bagun', 'ivan-girl', 'dajianke', 'laodaye', 'nobody', 'gojo'].map(folder =>
+  ...['slot-hero', 'bagun', 'ivan-girl', 'dajianke', 'laodaye', 'nobody', 'gojo', 'bee-hero', 'mcree'].map(folder =>
     regular(folder, s => [{ file: s.generatedAsset, sha256: s.sha256, clips: (s.clips ?? []).map(c => [c.name, c.seconds]), anchors: [] }])).flat(),
 ];
 let checked = 0;

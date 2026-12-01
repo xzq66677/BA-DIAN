@@ -94,6 +94,7 @@ client/src/     React 前端（入口 / 大厅 / 游戏页 / 回放 / 测试场�
   battle/       事件解析 + 演出队列 + 音效 + 播报视图
   battle3d/     3D 战场（场景 / 人形 rig / 布局 / 特效 / 镜头）
 tests/          自动化测试（引擎 / socket 集成 / AI / UI / battle3d / E2E）
+artifacts/collab/ 协作角色 GLB 资产（生成器 / 预览 / asset-spec / HANDOFF）
 docs/           规则、架构、部署、测试报告、角色视觉记录与截图取证
 scripts/        地图采样、对局验收、视觉取证等工具脚本
 ```

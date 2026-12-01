@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "bee-hero",
+  "visualId": "bee-hero-glb-v1",
+  "status": "candidate-ready-for-review",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/bee-hero.glb",
+  "sha256": "498c3b477f1f6c85316451d19889c4c0746b2c2cd327159ae7b06e837d46a76e",
+  "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Explicit local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "stylized low-poly bee-themed gunslinger/duelist: honey-gold torso with black stripes, translucent double-lobe wings, antennae, golden stinger dagger, black legs",
+    "silhouette": "compact honey-gold bee humanoid with black bands, antennae and translucent wings, stinger in right hand",
+    "palette": [
+      "honey gold",
+      "charcoal black",
+      "warm skin"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.62,
+    "rig": "client/src/battle3d/rig.ts Humanoid joint contract (Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back)"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.85
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.85
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ],
+  "runtime": {
+    "module": "client/src/battle3d/characters/collab-assets.ts",
+    "characterKey": "bee-hero",
+    "url": "artifacts/collab/bee-hero/model/bee-hero.glb",
+    "compression": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization"
+    ]
+  }
+}

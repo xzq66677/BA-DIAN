@@ -13,7 +13,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
 });
 
-const IDS = ['ghost', 'wild-hunt', 'hunchback-archer', 'water-snake', 'slot-hero', 'chuixiao', 'wuliuqi', 'bagun', 'ivan-girl', 'dajianke', 'laodaye', 'default'];
+const IDS = ['ghost', 'wild-hunt', 'hunchback-archer', 'water-snake', 'slot-hero', 'chuixiao', 'wuliuqi', 'bagun', 'ivan-girl', 'dajianke', 'laodaye', 'default', 'bee-hero', 'mcree'];
 // 道具资产随 water-snake 的 props 链一起加载；loadedCollaborationVisualId 只覆盖 characters 表，
 // 道具加载失败会以 glb 请求失败 / preload 错误的形式暴露，不在此单独断言。
 const PROP_IDS = ['basalt-tower', 'wind-vortex'];
@@ -34,7 +34,7 @@ try {
     await m.preloadCollaborationAssets(ids).catch((e) => errors.push(`preload: ${e?.message ?? e}`));
     const loaded = Object.fromEntries(ids.map((id) => [id, m.loadedCollaborationVisualId(id) ?? null]));
     // 克隆代表性角色并校验网格可解析、蒙皮/动画齐全（压缩损坏在此暴露）
-    const CLONE_IDS = ['slot-hero', 'chuixiao'];
+    const CLONE_IDS = ['slot-hero', 'chuixiao', 'bee-hero', 'mcree'];
     const clones = {};
     for (const cloneId of CLONE_IDS) {
       try {
@@ -68,7 +68,7 @@ try {
   for (const id of IDS) assert.notEqual(result.loaded[id], null, `${id} GLB 未加载成功（MeshoptDecoder 失败或 404）`);
   const propFailures = failures.filter((f) => PROP_IDS.some((p) => f.includes(p)));
   assert.deepEqual(propFailures, [], `道具 GLB 请求失败: ${JSON.stringify(propFailures)}`);
-  for (const cloneId of ['slot-hero', 'chuixiao']) {
+  for (const cloneId of ['slot-hero', 'chuixiao', 'bee-hero', 'mcree']) {
     const stats = result.clones[cloneId];
     assert.ok(stats, `${cloneId} 克隆应成功`);
     assert.ok(stats.meshes > 0, `${cloneId} 克隆场景应包含网格`);
