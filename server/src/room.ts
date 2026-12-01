@@ -9,8 +9,8 @@
  *  3. 对局回放：按状态变化录制帧，对局结束归档最近若干局。
  */
 
-import { REPLAY_FORMAT_VERSION, type ChatMessage, type LobbyState, type RoomListEntry, type RoomState } from '../../shared/src/protocol.js';
-import { MatchRecorder } from '../../shared/src/simulation.js';
+import { randomBytes } from 'node:crypto';
+import type { ChatMessage, GameSnapshot, LobbyState, RoomListEntry, RoomState } from '../../shared/src/protocol.js';
 import type { MatchInput, MatchSetup } from '../../shared/src/simulation-types.js';
 import { Game } from '../../shared/src/engine.js';
 import { CHARACTERS } from '../../shared/src/characters/index.js';
@@ -19,12 +19,16 @@ import { MAX_ROOM_SEATS } from '../../shared/src/room-limits.js';
 import { parseMapConfig, type MapConfig } from '../../shared/src/map-config.js';
 import type {
   PlayerId, ActionRequest, Throw, GamePlayerConfig, RuleConfig, AiDifficulty,
-  InteractionEvent, InteractionKind, ReplayFrame, ReplayRecord, ReplaySummary, ReplayPlayer,
+  InteractionEvent, InteractionKind, ReplayRecord, ReplaySummary,
   LogEntry,
 } from '../../shared/src/types.js';
-import { randomThrow } from '../../shared/src/rng.js';
+import { firstIndexAfter } from './log-cursor.js';
+import { ReplayRecorder } from './replay-recorder.js';
+import { AI_WATCHDOG_INTERVAL_MS, AiDriver } from './ai-driver.js';
+import { TurnTimeouts } from './turn-timeouts.js';
 
-import { aiDecideActions, aiThrow, aiBerserkTarget } from './ai.js';
+export { firstIndexAfter } from './log-cursor.js';
+export { MAX_REPLAYS, MAX_REPLAY_FRAMES } from './replay-recorder.js';
 export type { ChatMessage, RoomState } from '../../shared/src/protocol.js';
 export { aiDecideAction, aiDecideActions, aiThrow, aiBerserkTarget } from './ai.js';
 
@@ -39,6 +43,7 @@ export interface Seat {
   /** 原始主座位标识，断线后仍可找回同一设备上的本地席位。 */
   deviceHostId?: PlayerId;
   connected: boolean;
+  lastChatAt?: number;
 }
 
 export interface RoomConfig {
@@ -52,10 +57,6 @@ export interface RoomConfig {
 
 /** 互动冷却（毫秒）：防止刷屏 */
 export const INTERACT_COOLDOWN_MS = 2200;
-/** 每个房间保留的回放局数 */
-export const MAX_REPLAYS = 5;
-/** 单局最多录制帧数（保护内存） */
-export const MAX_REPLAY_FRAMES = 1500;
 
 const AI_DIFFICULTIES: AiDifficulty[] = ['easy', 'normal', 'hard', 'expert'];
 
@@ -66,7 +67,19 @@ export class Room {
   state: RoomState = 'lobby';
   config: RoomConfig;
   game: Game | null = null;
+  private snapshotCache?: { game: Game; value: GameSnapshot };
   createdAt = Date.now();
+  /**
+   * 最近一次「有真人在线」的时刻（全部真人离线的瞬间也记一次）。
+   * 服务端据此回收无人房间：超过 IDLE_TTL_MS 仍无真人在线即解散，避免僵尸房常驻内存
+   * （每房最多 5 局 × 1500 帧回放 + 整局日志，不会自行释放）。
+   */
+  lastHumanSeenAt = Date.now();
+  private humansOnline = false;
+  /** 无真人在线超过该时长即可回收（服务端定时扫描） */
+  static readonly IDLE_TTL_MS = 10 * 60 * 1000;
+  /** AI 看门狗轮询间隔：流水线各步已隔离异常，这里只做低频兜底 */
+  static readonly AI_WATCHDOG_INTERVAL_MS = AI_WATCHDOG_INTERVAL_MS;
   /** 房间聊天记录（等待界面交流用） */
   chat: ChatMessage[] = [];
   /** AI 难度（房主可调，整局统一） */
@@ -75,27 +88,18 @@ export class Room {
   interactions: InteractionEvent[] = [];
   /** 互动计数（给 / 收），用于座位角标与战绩面板 */
   interactionCounts: Record<PlayerId, { given: number; got: number }> = {};
-  /** 已完成对局回放（最新在前） */
-  replays: ReplayRecord[] = [];
-  /** 出拳/行动超时定时器 */
-  private submitTimer: ReturnType<typeof setTimeout> | null = null;
-  private actTimer: ReturnType<typeof setTimeout> | null = null;
-  /** AI 看门狗（进行中才运行，结束时清理） */
-  private aiWatchdog: ReturnType<typeof setInterval> | null = null;
-  /** 看门狗：上一次尝试的现场签名与连续无效次数（防止同一现场无限重试刷广播） */
-  private aiWatchdogSig = '';
-  private aiWatchdogTries = 0;
+  private readonly ai = new AiDriver();
+  private readonly timeouts = new TurnTimeouts((game, input) => {
+    if (this.game !== game || this.state !== 'playing') return;
+    const result = this.applyMatchInput(input);
+    if (result.ok || input.kind === 'actionTimeout') this.afterGameMutation();
+  });
   /** 事件回调（由 ServerHost 注入） */
   onBroadcast: (room: Room) => void = () => {};
   onGameOver: (room: Room) => void = () => {};
   private interactSeq = 0;
   private lastInteractAt: Record<PlayerId, number> = {};
-  private replaySeq = 0;
-  /** 正在录制的对局 */
-  private recording: ReplayRecord | null = null;
-  private matchRecorder: MatchRecorder | null = null;
-  private lastFrameSig = '';
-  private lastFrameLogSeq = 0;
+  private readonly replay: ReplayRecorder;
   /**
    * 房间内日志序号游标（跨局单调递增）。
    *
@@ -118,9 +122,12 @@ export class Room {
   static readonly MAX_BROADCAST_LOGS = 300;
   /** 断线重连时补发的最近日志条数 */
   static readonly RECONNECT_CATCHUP_LOGS = 300;
+  /** 实时日志只供同步与重连使用，历史由回放保存。分批裁剪以避免每次输入搬移数组。 */
+  static readonly MAX_LIVE_LOGS = 2400;
 
   constructor(code: string, config?: Partial<RoomConfig>) {
     this.code = code;
+    this.replay = new ReplayRecorder(code);
     this.config = {
       turnTimeoutMs: 45000,
       submitTimeoutMs: 30000,
@@ -135,11 +142,11 @@ export class Room {
   }
 
   genToken(): string {
-    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+    return randomBytes(16).toString('base64url');
   }
 
   addSeat(name: string, charId: string, type: 'human' | 'ai' | 'local'): Seat {
-    const playerId = `P${this.seats.length + 1}-${Math.random().toString(36).slice(2, 6)}`;
+    const playerId = `P${this.seats.length + 1}-${randomBytes(8).toString('hex')}`;
     const seat: Seat = {
       playerId,
       name,
@@ -153,11 +160,26 @@ export class Room {
     return seat;
   }
 
+  /**
+   * 出入房或重连后刷新在线状态。从最后一名真人离线起计时。
+   */
+  updateHumanPresence(): void {
+    const online = this.seats.some((s) => s.type !== 'ai' && s.connected && !!s.socketId);
+    if (this.humansOnline && !online) this.lastHumanSeenAt = Date.now();
+    this.humansOnline = online;
+  }
+
+  /** 无真人在线是否已超过 IDLE_TTL_MS（服务端房间回收依据） */
+  isIdle(now: number = Date.now()): boolean {
+    return !this.humansOnline && now - this.lastHumanSeenAt >= Room.IDLE_TTL_MS;
+  }
+
   removeSeat(playerId: PlayerId): void {
     this.seats = this.seats.filter((s) => s.playerId !== playerId);
     if (this.hostSeat === playerId) {
       this.hostSeat = this.seats.find((s) => s.type === 'human')?.playerId ?? null;
     }
+    this.updateHumanPresence();
   }
 
   seatOf(playerId: PlayerId): Seat | undefined {
@@ -173,6 +195,7 @@ export class Room {
       member.socketId = socketId;
       member.connected = true;
     }
+    this.updateHumanPresence();
     return previous;
   }
 
@@ -193,11 +216,11 @@ export class Room {
     return this.seats.length < MAX_ROOM_SEATS;
   }
 
-  /** 设置 AI 难度（房主） */
-  setAiDifficulty(level: string): { ok: boolean; error?: string } {
+  /** 设置 AI 难度（房主）。`broadcast=false` 时由调用方统一广播（如 room:addAI 加完座位再发一份） */
+  setAiDifficulty(level: string, broadcast = true): { ok: boolean; error?: string } {
     if (!AI_DIFFICULTIES.includes(level as AiDifficulty)) return { ok: false, error: '未知难度' };
     this.aiDifficulty = level as AiDifficulty;
-    this.onBroadcast(this);
+    if (broadcast) this.onBroadcast(this);
     return { ok: true };
   }
 
@@ -219,15 +242,19 @@ export class Room {
       logSeqOffset: this.logSeqCursor,
     };
     this.game = new Game({ ...setup, chars: CHARACTERS });
-    this.matchRecorder = new MatchRecorder(this.game, setup);
+    this.replay.start(this.game, setup);
     this.state = 'playing';
     this.interactions = [];
     this.interactionCounts = {};
     this.lastInteractAt = {};
-    this.startRecording();
     // 捕捉 AI 首次提交前的开局状态，随后与其它输入复用同一条推进链。
-    this.captureFrame();
-    if (this.seats.some((s) => s.type === 'ai')) this.startAIWatchdog();
+    this.replay.captureFrame(this.game);
+    const game = this.game;
+    if (this.seats.some((seat) => seat.type === 'ai')) {
+      this.ai.startWatchdog(game, () => this.seats, () => {
+        if (this.game === game && this.state === 'playing') this.afterGameMutation();
+      });
+    }
     this.afterGameMutation();
     return { ok: true };
   }
@@ -236,7 +263,7 @@ export class Room {
   submitThrow(playerId: PlayerId, t: Throw): { ok: boolean; error?: string } {
     const r = this.applyMatchInput({ kind: 'throw', source: 'player', playerId, value: t });
     if (!r.ok) return r;
-    this.disarmSubmitTimeout();
+    this.timeouts.clearSubmit();
     this.afterGameMutation();
     return r;
   }
@@ -244,7 +271,7 @@ export class Room {
   submitAction(playerId: PlayerId, req: ActionRequest): { ok: boolean; error?: string } {
     const r = this.applyMatchInput({ kind: 'action', source: 'player', playerId, action: req });
     if (!r.ok) return r;
-    this.disarmActTimeout();
+    this.timeouts.clearAction();
     this.afterGameMutation();
     return r;
   }
@@ -258,7 +285,16 @@ export class Room {
   }
 
   private applyMatchInput(input: MatchInput) {
-    return this.matchRecorder?.apply(input) ?? { ok: false, error: '游戏未开始' };
+    this.snapshotCache = undefined;
+    return this.replay.apply(input);
+  }
+
+  gameSnapshot(refresh = false): GameSnapshot | null {
+    if (!this.game) return null;
+    if (refresh || this.snapshotCache?.game !== this.game) {
+      this.snapshotCache = { game: this.game, value: this.game.snapshot() };
+    }
+    return this.snapshotCache.value;
   }
 
   /** 删除座位并移出对局。调用方负责连接解绑与房间解散。 */
@@ -267,8 +303,8 @@ export class Room {
     if (this.state !== 'playing' || !this.game || ids.length === 0) return false;
     this.applyMatchInput({ kind: 'remove', ids, reason, host });
     if (this.humanSeats().length > 0) {
-      this.disarmSubmitTimeout();
-      this.disarmActTimeout();
+      this.timeouts.clearSubmit();
+      this.timeouts.clearAction();
       this.afterGameMutation();
       return true;
     }
@@ -278,20 +314,37 @@ export class Room {
   /** 游戏状态变化后的统一处理：AI 驱动、录像、超时布防、广播 */
   private afterGameMutation(): void {
     if (!this.game) return;
-    this.kickAI();
+    // 各步「尽力而为」：AI 驱动 / 录帧 / 广播任一步抛错都继续往后走（超时布防、终局收尾、广播）。
+    // 否则一次异常就会把对局永久卡在当前阶段，只能靠看门狗低频兜底（单人 vs AI 房间甚至没有超时兜底）。
+    this.runSafely('AI 驱动', () => this.kickAI());
     this.syncLogSeqCursor();
-    this.captureFrame();
+    this.replay.captureFrame(this.game);
+    const logs = this.game.logs;
+    if (logs.length > Room.MAX_LIVE_LOGS) {
+      logs.splice(0, logs.length - Room.MAX_LIVE_LOGS + Room.RECONNECT_CATCHUP_LOGS);
+      this.replay.markLogsPruned(logs[0].seq);
+    }
     if (this.game.isOver()) {
       this.state = 'over';
       this.disarmAll();
-      this.finishRecording();
-      this.onBroadcast(this);
-      this.onGameOver(this);
+      const game = this.game;
+      this.runSafely('收尾录像', () => this.replay.finish(game));
+      this.runSafely('广播', () => this.onBroadcast(this));
+      this.runSafely('终局通知', () => this.onGameOver(this));
       return;
     }
-    if (this.game.phase === 'rps1' || this.game.phase === 'rps2' || this.game.phase === 'judge') this.armSubmitTimeout();
-    if (this.game.phase === 'act') this.armActTimeout();
-    this.onBroadcast(this);
+    const multiplayer = this.seats.filter((seat) => seat.type === 'human').length >= 2;
+    this.timeouts.schedule(this.game, multiplayer, this.config);
+    this.runSafely('广播', () => this.onBroadcast(this));
+  }
+
+  /** 执行流水线中的一步：异常只记日志、不冒泡 */
+  private runSafely(step: string, fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      console.error(`[room ${this.code}] ${step}异常（已跳过，对局继续）：`, e);
+    }
   }
 
   /** 把游标推到本局当前最大日志序号（只增不减），供下一局续接 */
@@ -308,11 +361,10 @@ export class Room {
    */
   takeNewLogs(): LogEntry[] {
     const logs = this.game?.logs ?? [];
-    const fresh = logs.filter((l) => l.seq > this.broadcastLogSeq);
-    if (logs.length > 0) {
-      this.broadcastLogSeq = Math.max(this.broadcastLogSeq, logs[logs.length - 1].seq);
-    }
-    return fresh.slice(-Room.MAX_BROADCAST_LOGS);
+    if (logs.length === 0) return [];
+    const start = Math.max(firstIndexAfter(logs, this.broadcastLogSeq), logs.length - Room.MAX_BROADCAST_LOGS);
+    this.broadcastLogSeq = Math.max(this.broadcastLogSeq, logs[logs.length - 1].seq);
+    return logs.slice(start);
   }
 
   /**
@@ -350,179 +402,17 @@ export class Room {
     return this.toAnnouncements(this.catchUpLogs(limit));
   }
 
-  /** AI 行动驱动（AI 与真人使用同一引擎接口，难度决定决策质量） */
+  /** 房间编排调用统一 AI 推进，输入照常进入回放。 */
   kickAI(): void {
-    if (!this.game || this.game.isOver()) return;
-    let guard = 0;
-    while (guard++ < 800) {
-      const g = this.game;
-      if (g.isOver()) break;
-      if (g.phase === 'rps1') {
-        const aiSeats = this.seats.filter((s) => s.type === 'ai' && g.players[s.playerId]?.alive);
-        const pending = aiSeats.filter((s) => !g.submittedIds.includes(s.playerId));
-        if (pending.length === 0) break;
-        for (const s of pending) {
-          const t = aiThrow(g, s.playerId, this.aiDifficulty);
-          this.applyMatchInput({ kind: 'throw', source: 'ai', playerId: s.playerId, value: t });
-          this.captureFrame();
-        }
-        continue;
-      }
-      if (g.phase === 'rps2') {
-        // 二次判定（行动排序）：只有「当前子轮参与组」里的 AI 需要出拳
-        const group = g.currentOrderGroup();
-        const pending = group.filter((pid) => !g.orderSubmittedIds.includes(pid) && this.seatOf(pid)?.type === 'ai');
-        if (pending.length === 0) break;
-        for (const pid of pending) {
-          const t = aiThrow(g, pid, this.aiDifficulty);
-          this.applyMatchInput({ kind: 'throw', source: 'ai', playerId: pid, value: t });
-          this.captureFrame();
-        }
-        continue;
-      }
-      if (g.phase === 'trigger') {
-        // 大屁孩暴走：AI 自动选目标（默认血量最低，宗师档选全场威胁最高者），真人自己选
-        const view = g.triggerView();
-        if (!view) break;
-        const seat = this.seatOf(view.actor);
-        if (seat && seat.type !== 'ai') break;
-        const target = aiBerserkTarget(g, view.actor, this.aiDifficulty);
-        if (!target) break;
-        this.applyMatchInput({ kind: 'berserk', source: 'ai', playerId: view.actor, targetId: target });
-        this.captureFrame();
-        continue;
-      }
-      if (g.phase === 'judge') {
-        // 技能内判定（太极/五连鞭/不讲武德）：只补 AI 那一份，绝不替真人出拳
-        const view = g.skillJudgeView();
-        if (!view) break;
-        const pending = view.waitingIds.filter((pid) => this.seatOf(pid)?.type === 'ai' || !this.seatOf(pid));
-        if (pending.length === 0) break;
-        for (const pid of pending) {
-          const seat = this.seatOf(pid);
-          const value = seat ? aiThrow(g, pid, this.aiDifficulty) : randomThrow(g.rng);
-          this.applyMatchInput({ kind: 'throw', source: seat ? 'ai' : 'departure', playerId: pid, value });
-          this.captureFrame();
-        }
-        continue;
-      }
-      if (g.phase === 'act') {
-        const cur = g.currentActor();
-        if (!cur) break;
-        const seat = this.seatOf(cur);
-        if (!seat || seat.type !== 'ai') break;
-        // 依次尝试候选行动，保证 AI 永远不会因非法决策卡住对局
-        let done = false;
-        for (const act of aiDecideActions(g, cur, this.aiDifficulty)) {
-          if (this.applyMatchInput({ kind: 'action', source: 'ai', playerId: cur, action: act }).ok) { done = true; break; }
-        }
-        if (!done) this.applyMatchInput({ kind: 'action', source: 'ai', playerId: cur, action: { type: 'skip' } });
-        this.captureFrame();
-        continue;
-      }
-      break;
-    }
-  }
-
-  /**
-   * AI 看门狗：房间进行中每 1.2s 检查一次「是否仍在等 AI 决策」。
-   *
-   * 正常情况下 kickAI 在每次状态变更后已经把 AI 走完，这里永远是空转。
-   * 但只要有一次驱动被异常打断（广播/录像抛错、极端重入），旧行为就会靠 30s/45s 超时兜底；
-   * 而单人 vs AI 房间不再布防超时（见 needsTimeout），一旦卡住就永久卡住。
-   * 因此加一层只驱动 AI、绝不替真人行动的兜底泵。
-   */
-  private startAIWatchdog(): void {
-    if (this.aiWatchdog) return;
-    this.aiWatchdog = setInterval(() => {
-      try {
-        const g = this.game;
-        if (!g || this.state !== 'playing' || g.isOver()) return;
-        const pendingAIThrow = g.phase === 'rps1'
-          ? this.seats.some((s) => s.type === 'ai' && g.players[s.playerId]?.alive && !g.submittedIds.includes(s.playerId))
-          : g.phase === 'rps2'
-            ? g.currentOrderGroup().some((pid) => this.seatOf(pid)?.type === 'ai' && !g.orderSubmittedIds.includes(pid))
-            : g.phase === 'judge'
-              ? (g.skillJudgeView()?.waitingIds ?? []).some((pid) => this.seatOf(pid)?.type === 'ai' || !this.seatOf(pid))
-              : false;
-        const cur = g.currentActor();
-        const aiTurn = g.phase === 'act' && !!cur && this.seatOf(cur)?.type === 'ai';
-        // 现场签名：同一现场连续 3 次驱动都推不动就不再重试，避免刷广播
-        const sig = `${g.phase}|${g.roundNo}|${g.subRound}|${g.submittedIds.length}|${g.orderSubmittedIds.length}|${g.skillJudgeView()?.submittedIds.length ?? 0}|${g.actIndex}|${g.queue.length}`;
-        if (!pendingAIThrow && !aiTurn) {
-          this.aiWatchdogSig = sig;
-          this.aiWatchdogTries = 0;
-          return;
-        }
-        if (sig === this.aiWatchdogSig) {
-          if (this.aiWatchdogTries >= 3) return;
-          this.aiWatchdogTries++;
-        } else {
-          this.aiWatchdogSig = sig;
-          this.aiWatchdogTries = 1;
-        }
-        // 复用统一变更收口：kickAI + 录帧 + 终局判定 + 超时布防 + 广播
-        this.afterGameMutation();
-      } catch (e) {
-        console.error('[room] AI 看门狗异常：', e);
-      }
-    }, 1200);
-    (this.aiWatchdog as unknown as { unref?: () => void }).unref?.();
-  }
-
-  private stopAIWatchdog(): void {
-    if (this.aiWatchdog) { clearInterval(this.aiWatchdog); this.aiWatchdog = null; }
-  }
-
-  /**
-   * 是否布防「出拳/行动超时」。
-   *
-   * 超时的存在意义只有一个：别让别人干等你。所以只在**房间里还有别人在等**时才布防：
-   * - ≥2 名真人 → 布防（一人挂机会拖死全桌）
-   * - 单人 vs AI（1 真人 + N AI）→ 不布防。AI 是即时应答的，没有任何人在等你，
-   *   超时代掷 / 自动跳过只会打断你自己的思考（用户确认 2026-11-20）
-   * - 单设备多人（type: 'local'）→ 不布防，所有人都在同一块屏幕上，不存在网络等待
-   */
-  private needsTimeout(): boolean {
-    return this.seats.filter((s) => s.type === 'human').length >= 2;
-  }
-
-  /** 出拳超时：系统代掷（rps1 回合判定 / rps2 行动排序 共用同一超时配置） */
-  private armSubmitTimeout(): void {
-    this.disarmSubmitTimeout();
-    if (this.config.submitTimeoutMs <= 0 || !this.needsTimeout()) return;
-    this.submitTimer = setTimeout(() => {
-      if (this.applyMatchInput({ kind: 'throwTimeout' }).ok) this.afterGameMutation();
-    }, this.config.submitTimeoutMs);
-  }
-
-  private disarmSubmitTimeout(): void {
-    if (this.submitTimer) { clearTimeout(this.submitTimer); this.submitTimer = null; }
-  }
-
-  /** 行动超时：自动跳过（同样只在有人等的时候布防） */
-  private armActTimeout(): void {
-    this.disarmActTimeout();
-    if (this.config.turnTimeoutMs <= 0 || !this.needsTimeout()) return;
-    this.actTimer = setTimeout(() => {
-      if (this.game && this.game.phase === 'act') {
-        const cur = this.game.currentActor();
-        if (cur) {
-          this.applyMatchInput({ kind: 'actionTimeout', playerId: cur });
-          this.afterGameMutation();
-        }
-      }
-    }, this.config.turnTimeoutMs);
-  }
-
-  private disarmActTimeout(): void {
-    if (this.actTimer) { clearTimeout(this.actTimer); this.actTimer = null; }
+    const game = this.game;
+    if (!game) return;
+    this.ai.run(game, this.seats, this.aiDifficulty, (input) => this.applyMatchInput(input),
+      () => this.replay.captureFrame(game));
   }
 
   private disarmAll(): void {
-    this.disarmSubmitTimeout();
-    this.disarmActTimeout();
-    this.stopAIWatchdog();
+    this.timeouts.clear();
+    this.ai.stopWatchdog();
   }
 
   /**
@@ -536,16 +426,15 @@ export class Room {
     this.broadcastLogSeq = this.logSeqCursor;
     this.state = 'lobby';
     this.game = null;
-    this.matchRecorder = null;
-    this.recording = null;
-    this.lastFrameSig = '';
-    this.lastFrameLogSeq = 0;
+    this.snapshotCache = undefined;
+    this.replay.reset();
     this.interactions = [];
     this.interactionCounts = {};
     this.disarmAll();
     if (opts?.autoStart) {
       const started = this.start();
-      return started.ok ? { ok: true } : started;
+      if (!started.ok) this.onBroadcast(this);
+      return started;
     }
     this.onBroadcast(this);
     return { ok: true };
@@ -586,125 +475,13 @@ export class Room {
     return { ok: true };
   }
 
-  // ═══════════════ 对局回放（状态帧录制） ═══════════════
+  currentReplay(): ReplayRecord | null { return this.replay.currentReplay(); }
 
-  private startRecording(): void {
-    if (!this.game) return;
-    this.recording = {
-      v: REPLAY_FORMAT_VERSION,
-      id: `RP${Date.now().toString(36)}-${++this.replaySeq}`,
-      ts: Date.now(),
-      seed: this.game.seed,
-      winner: null,
-      winnerName: null,
-      rounds: 1,
-      frameCount: 0,
-      players: this.game.playerIds.map((pid) => ({
-        id: pid,
-        name: this.game!.players[pid].name,
-        charId: this.game!.players[pid].charId,
-        charName: this.game!.charName(pid),
-      })),
-      frames: [],
-    };
-    this.lastFrameSig = '';
-    this.lastFrameLogSeq = 0;
-  }
+  replayList(): ReplaySummary[] { return this.replay.replayList(); }
 
-  /** 未结束的对局也能看（回放进行中） */
-  currentReplay(): ReplayRecord | null {
-    return this.recording;
-  }
+  replayGet(id: string): ReplayRecord | null { return this.replay.replayGet(id); }
 
-  /** 录制一帧（状态无变化则跳过，避免重复帧） */
-  private captureFrame(): void {
-    const g = this.game;
-    const rec = this.recording;
-    if (!g || !rec) return;
-    const atCapacity = rec.frames.length >= MAX_REPLAY_FRAMES;
-    if (atCapacity) {
-      rec.truncated = true;
-      if (!g.isOver()) return;
-    }
-    const players: ReplayPlayer[] = g.playerIds.map((pid) => {
-      const p = g.players[pid];
-      return {
-        id: p.id, name: p.name, charId: p.charId, charName: g.charName(pid),
-        hp: p.hp, maxHp: p.maxHp, room: p.room, alive: p.alive,
-        hidden: p.hidden, invisible: p.invisible, type: p.type,
-        stats: { ...g.stats[pid] },
-      };
-    });
-    const reveal = g.revealInfo();
-    const submitted = g.submittedIds.filter((pid) => g.players[pid]?.alive);
-    const winner = g.winner ?? null;
-    const map = g.mapSnapshot();
-    const sig = [
-      g.roundNo, g.subRound, g.phase, g.currentActor() ?? '-', g.actIndex, winner ?? '-',
-      submitted.length, reveal ? `${reveal.sub}/${reveal.outcome}` : '-',
-      players.map((p) => `${p.id}:${p.hp}:${p.room}:${p.alive ? 1 : 0}:${p.hidden ? 1 : 0}:${p.invisible ? 1 : 0}`).join(','),
-      JSON.stringify(map),
-    ].join('|');
-    if (sig === this.lastFrameSig) return;
-    this.lastFrameSig = sig;
-    const logs = g.logs.filter((l) => l.seq > this.lastFrameLogSeq).map((l) => ({
-      seq: l.seq, type: l.type, text: l.text, important: l.important,
-      ...(l.data ? { data: structuredClone(l.data) } : {}),
-    }));
-    if (g.logs.length > 0) this.lastFrameLogSeq = g.logs[g.logs.length - 1].seq;
-    const frame: ReplayFrame = {
-      i: atCapacity ? rec.frames.length - 1 : rec.frames.length,
-      roundNo: g.roundNo,
-      phase: g.phase,
-      subRound: g.subRound,
-      players,
-      roomIds: [...g.roomIds],
-      ...map,
-      reveal,
-      currentActor: g.currentActor(),
-      queue: [...g.queue],
-      actIndex: g.actIndex,
-      aliveCount: g.aliveIds().length,
-      winner,
-      logs,
-    };
-    if (atCapacity) rec.frames[frame.i] = frame;
-    else rec.frames.push(frame);
-    rec.rounds = g.roundNo;
-    rec.winner = winner;
-    rec.frameCount = rec.frames.length;
-  }
-
-  private finishRecording(): void {
-    const rec = this.recording;
-    if (!rec) return;
-    this.captureFrame();
-    rec.rounds = this.game?.roundNo ?? rec.rounds;
-    rec.frameCount = rec.frames.length;
-    rec.winner = this.game?.winner ?? null;
-    rec.simulation = this.matchRecorder?.transcript;
-    this.matchRecorder = null;
-    const w = rec.winner;
-    rec.winnerName = w ? (rec.players.find((p) => p.id === w)?.name ?? null) : null;
-    this.replays.unshift(rec);
-    if (this.replays.length > MAX_REPLAYS) this.replays = this.replays.slice(0, MAX_REPLAYS);
-    this.recording = null;
-  }
-
-  replayList(): ReplaySummary[] {
-    const list: ReplaySummary[] = this.replays.map((r) => ({
-      id: r.id, ts: r.ts, seed: r.seed, winner: r.winner, winnerName: r.winnerName,
-      rounds: r.rounds, frameCount: r.frameCount, players: r.players,
-    }));
-    return list;
-  }
-
-  replayGet(id: string): ReplayRecord | null {
-    const done = this.replays.find((r) => r.id === id);
-    if (done) return done;
-    if (this.recording && this.recording.id === id) return this.recording;
-    return null;
-  }
+  get replays(): ReplayRecord[] { return this.replay.replays; }
 
   /** 大厅快照（不含令牌） */
   lobbySnapshot(): LobbyState {
@@ -740,8 +517,10 @@ export class Room {
     };
   }
 
-  addChat(name: string, text: string): void {
-    this.chat.push({ name, text: text.slice(0, 200), ts: Date.now() });
+  addChat(name: string, text: string): ChatMessage {
+    const message = { name, text: text.slice(0, 200), ts: Date.now() };
+    this.chat.push(message);
     if (this.chat.length > 50) this.chat = this.chat.slice(-50);
+    return message;
   }
 }

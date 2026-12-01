@@ -106,6 +106,8 @@ export interface CharActionDef {
   targetHint?: 'anyPlayer' | 'sameRoomPlayer' | 'sameRoomOrTowerPlayer' | 'otherRoomPlayer' | 'none';
   /** 多目标行动：一次行动可使用 targetIds 指定多名玩家（如吸/吹） */
   multiTarget?: boolean;
+  /** 第二级选择为对方可被封印的行动。 */
+  chooseSealedAction?: boolean;
   /** 需要房间选择（如大伊万投掷） */
   roomHint?: boolean;
   /** 房间选择排除角色当前房间（如吹飞落点） */
@@ -194,18 +196,26 @@ export interface PreActionJudgeSpec {
   rerollTie?: boolean;
 }
 
+/** 行动前压制钩子各结果的日志文案（由角色提供，引擎不写死「高塔」等业务文案） */
+export type PreActionVerdict = 'block' | 'selfAttack';
+export type PreActionDescribe = (verdict: PreActionVerdict, game: GameLike, player: PlayerId) => string;
+
 /**
  * 行动前压制钩子的返回值：
  * - 'block'：本次行动无效（仍消耗行动）
  * - 'selfAttack'：该玩家改为攻击自己（仍消耗行动）
- * - `{ judge, onResult }`：进入双方亲自出拳的判定（player 模式），判定后由 onResult 决定结果
+ * - `{ verdict, describe }`：同上，但附带本角色的结果文案
+ * - `{ judge, onResult, describe }`：进入双方亲自出拳的判定（player 模式），判定后由 onResult 决定结果，
+ *   describe 提供判定结束后的结果文案
  */
 export type BeforeActionHookResult =
   | 'block'
   | 'selfAttack'
+  | { verdict: PreActionVerdict; describe: PreActionDescribe }
   | {
     judge: PreActionJudgeSpec;
     onResult?: (result: 'win' | 'lose' | 'tie') => 'normal' | 'block' | 'selfAttack';
+    describe?: PreActionDescribe;
   }
   | void;
 

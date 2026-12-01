@@ -17,7 +17,8 @@ function applyInput(game: Game, input: MatchInput): ActionResult {
     case 'action':
       return game.submitAction(input.playerId, input.action);
     case 'berserk':
-      return game.submitBerserk(input.playerId, input.targetId);
+      // 回合前触发选目标（历史输入名保留以兼容回放；引擎入口已泛化为 submitTrigger）
+      return game.submitTrigger(input.playerId, input.targetId);
     case 'throwTimeout':
       if (game.phase === 'rps1') game.forceFillThrows();
       else if (game.phase === 'rps2') game.forceFillOrderThrows();

@@ -2,7 +2,7 @@
  * 状态效果注册表（持续效果统一入口）。
  *
  * 新增负面状态（燃烧 / 中毒 / 减速…）时：
- *  1. 在本文件注册 `StatusDef`（回合末结算、可提供的行动、清理）；
+ *  1. 在本文件注册 `StatusDef`（回合末结算、判定钩子、可提供的行动、清理）；
  *  2. 引擎负责生命周期：施加（`Game.addStatus`）、回合末推进（`tickStatuses`）、
  *     到期移除、死亡清理；
  *  3. `snapshot.ts` 只下发公开字段（`publicStatusEffects`），客户端通过
@@ -10,9 +10,14 @@
  *
  * 约束：引擎与 UI 主流程不得为具体状态名写分支；状态差异只允许出现在本注册表
  * 与客户端读取器注册表里。
+ *
+ * 历史：此前另有一套 `PlayerState.statuses` / `player-statuses.ts`（判定处理器注册），
+ * 只服务「废人弱」一个状态；已并入本注册表（`onJudgeAppend`），`statuses` 字段不再下发。
  */
 
 import type { CharActionDef, GameLike } from './chardef.js';
+import { armRoundTrigger } from './round-triggers.js';
+import type { ActionLock, JudgeStep } from './types.js';
 import { fmtNum, type ActiveStatusEffect, type PlayerId, type PublicStatusEffect } from './types.js';
 
 export interface StatusTickCtx {
@@ -27,6 +32,13 @@ export interface StatusActionCtx {
   effect: ActiveStatusEffect;
 }
 
+/** 判定历史追加后的上下文（与 `CharDef.onJudgeAppend` 同一时机，在角色钩子之后分发） */
+export interface StatusJudgeCtx extends StatusTickCtx {
+  step: JudgeStep;
+  stage: 'rps1' | 'rps2';
+  sub: number;
+}
+
 export interface StatusDef {
   kind: string;
   label: string;
@@ -34,11 +46,14 @@ export interface StatusDef {
   immuneTraits?: readonly string[];
   blockedActions?: readonly string[];
   endsOnDefeat?: boolean;
+  announceOnApply?: boolean;
   roomFollower?(game: GameLike, owner: PlayerId, effect: ActiveStatusEffect): PlayerId | undefined;
   /** 回合末结算（所有回合，含平局回合）；引擎在每个回合的回合末调用 */
   tick?(ctx: StatusTickCtx): void;
   /** 状态拥有者可用的附加行动 */
   actions?(ctx: StatusActionCtx): CharActionDef[];
+  /** 该玩家判定历史被追加时触发（不绑定角色，任何持有者都生效） */
+  onJudgeAppend?(ctx: StatusJudgeCtx): void;
   /** 状态移除/持有者淘汰时的清理（引擎调用；`effect` 在移除前传入，仍含 source/data） */
   cleanup?(ctx: { game: GameLike; owner: PlayerId; effect: ActiveStatusEffect }): void;
 }
@@ -48,6 +63,13 @@ export const POSSESSED_KIND = 'possessed';
 export const POSSESSING_KIND = 'possessing';
 export const MOUNTED_KIND = 'mounted';
 export const INSULTED_KIND = 'insulted';
+export const CRIPPLED_KIND = 'crippled';
+export const SEAL_KIND = 'seal';
+
+export function sealEntries(effect?: ActiveStatusEffect): ActionLock[] {
+  const locks = effect?.data?.locks;
+  return Array.isArray(locks) ? locks : [];
+}
 
 export function statusBlockingAction(effects: readonly Pick<PublicStatusEffect, 'kind'>[] | undefined, action: string): string | undefined {
   for (const { kind } of effects ?? []) {
@@ -351,12 +373,52 @@ const insulted: StatusDef = {
   icon: '🗯',
 };
 
+/**
+ * 废人弱（老虎机侠「四把钥匙」施加，任何角色中了都生效）：
+ * 初次判定（rps1）判负 → 当回合立即自爆。永久持续；持有者退场时随 `endsOnDefeat` 清理。
+ * 通过 `onJudgeAppend` 实现，引擎只在判定历史追加后统一分发，不认识「废人弱」这个名字。
+ */
+const crippled: StatusDef = {
+  kind: CRIPPLED_KIND,
+  label: '废人弱',
+  icon: '💀',
+  endsOnDefeat: true,
+  onJudgeAppend: ({ game, owner, step, stage }) => {
+    if (stage !== 'rps1' || step !== 'lose') return;
+    if (!game.players[owner]?.alive) return;
+    // 挂起「自爆」回合前触发（注册表 round-triggers.ts）；已有挂起则不覆盖
+    if (!armRoundTrigger(game, owner, 'selfdestruct')) return;
+    game.log('trigger', `💥 ${game.getPlayer(owner).name} 处于「废人弱」且本回合判定输 → 立即自爆！`, { pid: owner, trigger: 'selfdestruct' }, true);
+  },
+};
+
+const seal: StatusDef = {
+  kind: SEAL_KIND,
+  label: '封印',
+  icon: '🔒',
+  announceOnApply: false,
+  tick: ({ game, owner, effect }) => {
+    const entries = sealEntries(effect);
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const lock = entries[i];
+      if (lock.remainingRounds === undefined) continue;
+      lock.remainingRounds--;
+      if (lock.remainingRounds > 0) continue;
+      entries.splice(i, 1);
+      game.log('state', `${game.getPlayer(owner).name} 的「${lock.label}」封印已到期解除`, undefined, true);
+    }
+    if (entries.length === 0) game.removeStatus(owner, SEAL_KIND);
+  },
+};
+
 export const STATUS_REGISTRY: Record<string, StatusDef> = {
   [BURNING_KIND]: burning,
   [POSSESSED_KIND]: possessed,
   [POSSESSING_KIND]: possessing,
   [MOUNTED_KIND]: mounted,
   [INSULTED_KIND]: insulted,
+  [CRIPPLED_KIND]: crippled,
+  [SEAL_KIND]: seal,
 };
 
 export function statusDef(kind: string): StatusDef | undefined {

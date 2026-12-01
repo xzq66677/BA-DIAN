@@ -140,11 +140,43 @@ export function appendHistoryForRound(
   recordRound(sink, outcome, entrants, stage, sub);
 }
 
-/**
- * 二次判定：确定行动顺序（递归分组排序）。
- * roll：为指定玩家集合代掷一轮出拳（服务端种子随机）。
- * 返回最终行动顺序（输者先、赢者后，子组递归）与判定记录。
- */
+/** 玩家提交和服务端代掷共用的分组、平局重试与计数逻辑。 */
+export class OrderingSession {
+  private pending: PlayerId[][];
+  private groupSubRounds = 0;
+  readonly order: PlayerId[] = [];
+  sub = 0;
+
+  constructor(players: PlayerId[], private readonly limitPerGroup = false) {
+    this.pending = [[...players]];
+  }
+
+  nextGroup(isAlive: (pid: PlayerId) => boolean = () => true): PlayerId[] | undefined {
+    while (this.pending.length > 0) {
+      const group = this.pending.shift()!.filter(isAlive);
+      if (group.length > 1) return group;
+      this.order.push(...group);
+    }
+  }
+
+  resolve(group: PlayerId[], throws: Partial<Record<PlayerId, Throw>>, drawActor?: DrawActorFn): SubRoundOutcome {
+    this.sub++;
+    this.groupSubRounds++;
+    if ((this.limitPerGroup ? this.groupSubRounds : this.sub) > 10_000) {
+      throw new Error('二次判定子轮数超出安全上限');
+    }
+    const outcome = resolveSubRound(throws, group, drawActor);
+    if (outcome.status === 'cycle' || outcome.status === 'alltie') {
+      this.pending.unshift(group);
+    } else {
+      this.groupSubRounds = 0;
+      this.pending.unshift(outcome.losers, outcome.winners);
+    }
+    return outcome;
+  }
+}
+
+/** 服务端代掷适配器：同步推进分组并收集各子轮的结果。 */
 export function resolveActionOrder(
   winners: PlayerId[],
   roll: (pids: PlayerId[]) => Partial<Record<PlayerId, Throw>>,
@@ -153,26 +185,15 @@ export function resolveActionOrder(
   stage: 'rps1' | 'rps2' = 'rps2',
 ): { order: PlayerId[]; rounds: JudgeRoundRecord[] } {
   const rounds: JudgeRoundRecord[] = [];
-  let sub = 0;
-  const MAX_SUBROUNDS = 10000;
-
-  function orderGroup(group: PlayerId[]): PlayerId[] {
-    if (group.length <= 1) return group;
-    for (let guard = 0; guard < MAX_SUBROUNDS; guard++) {
-      sub++;
-      const throws = roll(group);
-      const outcome = resolveSubRound(throws, group, drawActor);
-      rounds.push({ stage, sub, throws: { ...throws }, outcome: outcome.status, winners: outcome.winners, losers: outcome.losers });
-      if (sink) appendHistoryForRound(sink, outcome, group, stage, sub);
-      if (outcome.status === 'cycle' || outcome.status === 'alltie') continue; // 重新判定
-      const losersLeft = orderGroup(outcome.losers); // 输者优先行动
-      const winnersRight = orderGroup(outcome.winners); // 赢者靠后
-      return [...losersLeft, ...winnersRight];
-    }
-    throw new Error('二次判定子轮数超出安全上限');
+  const session = new OrderingSession(winners, true);
+  for (let group = session.nextGroup(); group; group = session.nextGroup()) {
+    const throws = roll(group);
+    const outcome = session.resolve(group, throws, drawActor);
+    const sub = session.sub;
+    rounds.push({ stage, sub, throws: { ...throws }, outcome: outcome.status, winners: outcome.winners, losers: outcome.losers });
+    if (sink) appendHistoryForRound(sink, outcome, group, stage, sub);
   }
-
-  return { order: orderGroup(winners), rounds };
+  return { order: session.order, rounds };
 }
 
 /** 便捷：为一批玩家按种子代掷出拳 */

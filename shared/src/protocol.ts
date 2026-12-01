@@ -2,8 +2,8 @@ import type { AnnounceItem } from './announce.js';
 import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
 import type {
-  AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
-  LogEntry, PlayerState, PlayerStats, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
+  ActionLock, AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
+  LogEntry, PlayerState, PlayerStats, PlayerStatus, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
 } from './types.js';
 
 /** Missing version fields identify the legacy wire format. Version 1 is additive. */
@@ -26,6 +26,10 @@ export type SnapPlayer = Omit<PlayerState, 'effects'> & {
   charName: string;
   /** 公开的持续状态（仅公开字段） */
   effects?: PublicStatusEffect[];
+  /** 从封印状态派生的公开行动列表，兼容旧客户端。 */
+  actionLocks?: ActionLock[];
+  /** @deprecated 旧版通用状态投影；已并入 `effects`，新快照不再下发，仅为旧回放保留 */
+  statuses?: PlayerStatus[];
   /**
    * 公开的「连判」进度：该玩家最近至多 3 次已结算的回合判定结果（赢/平/输）。
    * 只来自已经揭示的判定历史，不含任何未结算的出拳或私有状态。
@@ -104,18 +108,23 @@ export interface GameSnapshot extends MapSnapshotFields {
   extraActions?: ExtraActionView[];
   /** 当前行动者被禁用的行动及公开原因。 */
   actionDisabledReasons?: Record<string, string>;
+  /** 当前行动者的攻击目标与提交所用的远近模式。 */
+  attackTargets?: Record<string, 'melee' | 'ranged'>;
+  /** 当前行动者可为目标选择的封印项。 */
+  sealCandidates?: Record<string, { action: string; label: string }[]>;
   /** 二次判定（rps2）：当前子轮等待出拳的玩家 / 已提交玩家 / 已确定顺序前缀 / 子轮号 */
   orderGroup?: string[];
   orderSubmittedIds?: string[];
   orderResult?: string[];
   orderSub?: number;
-  /** 二次判定用途：行动排序（默认）/ 暴走权排序（多名大屁孩同时暴走） */
+  /** 二次判定用途：行动排序（默认）/ 暴走权排序（多名大屁孩同时暴走）；由触发注册表的 orderPurpose 决定 */
   orderPurpose?: 'act' | 'berserk';
   /**
    * 回合前触发（大屁孩）：当前等待谁指定暴走目标、后面还有哪些持有者。
    * null/缺省表示当前没有待结算的回合前触发。
    */
-  trigger?: { kind: 'berserk'; actor: string; queue: string[] } | null;
+  /** 回合前触发视图（等待持有者指定目标）；kind/label/icon 来自回合前触发注册表 */
+  trigger?: { kind: string; label?: string; icon?: string; actor: string; queue: string[] } | null;
   /** 局内战绩（每人一份） */
   stats?: Record<string, PlayerStats>;
   /** 领域持有者（全场唯一；null 表示当前无领域生效） */

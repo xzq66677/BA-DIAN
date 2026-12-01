@@ -18,6 +18,9 @@ export interface SessionInfo {
   identities: { playerId: string; name: string; token: string }[];
 }
 
+type DisplayLog = { seq: number; text: string; important?: boolean; type?: string; data?: Record<string, unknown> };
+const MAX_DISPLAY_LOGS = 800;
+
 let logsSeq = 0;
 
 export default function App() {
@@ -25,7 +28,7 @@ export default function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const [game, setGame] = useState<GameSnapshot | null>(null);
-  const [logs, setLogs] = useState<{ seq: number; text: string; important?: boolean; type?: string; data?: Record<string, unknown> }[]>([]);
+  const [logs, setLogs] = useState<DisplayLog[]>([]);
   /** 全局播报（服务端权威，增量累积；新局/换房清空） */
   const [announces, setAnnounces] = useState<AnnounceItem[]>([]);
   const [resync, setResync] = useState<{ cursor: number }>();
@@ -46,12 +49,17 @@ export default function App() {
       if (gNo !== null) gameNoRef.current = gNo;
       if (newGame) { setLogs([]); setAnnounces([]); }
       if (u.newLogs && u.newLogs.length > 0) {
+        const incoming = u.newLogs.map((l) => ({
+          seq: l.seq, text: `[R${l.round}] ${l.text}`, important: l.important === true, type: l.type, data: l.data,
+        }));
         setLogs((prev) => {
-          const have = new Set(prev.map((l) => l.seq));
-          const add = u.newLogs.filter((l) => !have.has(l.seq)).map((l) => ({ seq: l.seq, text: `[R${l.round}] ${l.text}`, important: l.important === true, type: l.type, data: l.data }));
-          if (add.length === 0) return prev;
-          const merged = [...prev, ...add];
-          return merged.slice(-800);
+          const cursor = prev.at(-1)?.seq ?? 0;
+          if (incoming[0].seq > cursor) return [...prev, ...incoming].slice(-MAX_DISPLAY_LOGS);
+          // 重连补发可能填补已经收到的增量之前的空档。
+          const bySeq = new Map(prev.map((log) => [log.seq, log]));
+          for (const log of incoming) if (!bySeq.has(log.seq)) bySeq.set(log.seq, log);
+          if (bySeq.size === prev.length) return prev;
+          return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-MAX_DISPLAY_LOGS);
         });
       }
       // 全局播报：与日志同批增量；seq 去重、保序、保留最近 200 条（广播层已限 80/批）
@@ -65,8 +73,13 @@ export default function App() {
         return p;
       });
     });
+    const offChat = net.onChat((code, message) => {
+      setLobby((prev) => prev?.code === code
+        ? { ...prev, chat: [...prev.chat, message].slice(-50) }
+        : prev);
+    });
     void net.connect().catch((error) => { if (active) setErr(String(error)); });
-    return () => { active = false; off(); };
+    return () => { active = false; off(); offChat(); };
   }, []);
 
   // 刷新页面时用主座位凭证恢复同一台设备的席位。

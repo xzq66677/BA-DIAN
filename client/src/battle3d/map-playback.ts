@@ -1,6 +1,8 @@
 import { presentationMoves, type BattleEvent } from '../battle/events.js';
-import type { BattleScene3D, SnapLite } from './scene.js';
-import { playActionPresenter } from './action-presenters.js';
+import type { SnapLite } from './scene.js';
+import { eventPresentation, type MapPlaybackScene } from '../battle/presentation-registry.js';
+
+export type { MapPlaybackScene } from '../battle/presentation-registry.js';
 
 type Deferred = NonNullable<SnapLite['deferred']>[number];
 
@@ -92,62 +94,6 @@ export function projectMapSnapshot(
   };
 }
 
-export type MapPlaybackScene = Pick<BattleScene3D,
-  'playAction' | 'playAttackDecl' | 'playAreaAlert' | 'playHit' | 'playHeal' | 'playMiss' |
-  'playWalk' | 'playEliminate' | 'playRevive' | 'playIvanThrow' | 'playIvanBoom' | 'playTowerHit' |
-  'playTowerCollapse' | 'playDomain' | 'playTrigger'>;
-
 export function playMapEvent(scene: MapPlaybackScene, event: BattleEvent, durationMs: number): void {
-  switch (event.kind) {
-    case 'action':
-      if (event.pid && event.fx && event.fx !== 'move'
-          && !playActionPresenter(scene, event, durationMs)) {
-        scene.playAction(event.pid, event.fx, event.targetId);
-      }
-      break;
-    case 'attackDecl':
-      if (event.sourceId && event.targetId) {
-        if (event.presentation) scene.playAttackDecl(event.sourceId, event.targetId, event.presentation);
-        else scene.playAttackDecl(event.sourceId, event.targetId);
-      }
-      break;
-    case 'area': scene.playAreaAlert(event.areaRooms ?? []); break;
-    case 'damage':
-      if (event.targetId) scene.playHit(event.targetId, { ...event, amount: event.amount ?? 0 });
-      break;
-    case 'heal':
-      if (event.targetId) scene.playHeal(event.targetId, event);
-      break;
-    case 'miss':
-      if (event.targetId) scene.playMiss(event.targetId);
-      break;
-    case 'move':
-      if (event.pid && event.fromRoom && event.toRoom) scene.playWalk(event.pid, event.fromRoom, event.toRoom);
-      break;
-    case 'eliminate':
-      // cause 决定死亡演出（如自爆 → 爆炸，见 death-presentation 注册表）
-      if (event.targetId) scene.playEliminate(event.targetId, event.cause);
-      break;
-    case 'revive':
-      if (event.targetId) scene.playRevive(event.targetId, event.livesLeft ?? 1);
-      break;
-    case 'ivanThrow':
-      if (event.pid && event.room) scene.playIvanThrow(event.pid, event.room, Math.max(0.12, durationMs * 0.00097));
-      break;
-    case 'ivanBoom':
-      if (event.room) scene.playIvanBoom(event.room);
-      break;
-    case 'towerHit':
-      if (event.room) scene.playTowerHit(event.room, event.amount ?? 0, event.hpAfter ?? 0);
-      break;
-    case 'towerCollapse':
-      if (event.room) scene.playTowerCollapse(event.room);
-      break;
-    case 'domain':
-      if (event.targetId) scene.playDomain(event.targetId);
-      break;
-    case 'fortune':
-      if (event.targetId) scene.playTrigger(event.targetId);
-      break;
-  }
+  eventPresentation(event.kind)?.play3D?.(scene, event, durationMs);
 }

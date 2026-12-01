@@ -11,82 +11,21 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BattleEventQueue, DEFAULT_PACE, paceFromLocation, type PaceProfile, type QueueState, type Speed } from './queue.js';
-import { presentationMoves, type BattleEvent, type LogLike, type PresentationData, type PresentationMove } from './events.js';
-import { sfx, type SfxKind } from '../audio/sfx.js';
+import type { BattleEvent, LogLike } from './events.js';
+import { sfx } from '../audio/sfx.js';
 import { condenseAnnounceQueue, type AnnounceItem } from '../../../shared/src/announce.js';
-import { actionPresentationDuration } from './action-presentation.js';
 import { isOverlayFx } from './fx-overlays.js';
-import { isExplosionDeath } from './death-presentation.js';
+import {
+  EMPTY_PRESENTATION, eventPresentation, presentationEffects, updatePresentation,
+  type PresentationEffect, type PresentationState,
+} from './presentation-registry.js';
 
-/** 行动者卡 fx（⚔️/💊/🚶/✨ 弹出动画）；targetId 供 3D 场景确定动作朝向（2D 不使用） */
-export interface FxView { kind: string; key: number; pid?: string; targetId?: string; room?: string; durationMs?: number; presentation?: PresentationData }
+export { EMPTY_PRESENTATION } from './presentation-registry.js';
+export type {
+  DeathView, DeclView, FxView, HealView, HitView, IvanBoomView, IvanThrowView,
+  MoveBannerView, PresentationState, ReviveView, ZoneAlertView,
+} from './presentation-registry.js';
 
-/** 攻击宣告（出手意向：来源 → 目标）；2D 不使用，3D 场景据此画预警光束 */
-export interface DeclView { key: number; targetId: string; amount?: number; room?: string }
-
-/** 受击斩击演出（伤害数字与 HP 流程全部来自服务端结构化字段） */
-export interface HitView {
-  key: number;
-  amount: number;
-  hpBefore?: number;
-  hpAfter?: number;
-  lethal?: boolean;
-  dtype?: string;
-  tag?: string;
-  segment?: { index: number; total: number };
-  sourceId?: string;
-}
-
-export interface HealView { key: number; amount?: number; hpBefore?: number; hpAfter?: number }
-export interface DeathView { key: number; cause?: string }
-export interface ReviveView { key: number; livesLeft: number }
-export interface ZoneAlertView { key: number; groupId?: string; room: string; kind: 'aoe' | 'ivan' }
-export interface MoveBannerView { key: number; pid: string; from: string; to: string; moves: PresentationMove[] }
-/** 大伊万投掷（V3）：投掷者 → 目标房间的飞行演出 */
-export interface IvanThrowView { key: number; pid: string; room: string }
-/** 大伊万爆炸落点（V3）：房间冲击波 */
-export interface IvanBoomView { key: number; room: string }
-
-export interface PresentationState {
-  fx: Record<string, FxView>;
-  /** 攻击宣告（来源卡 → 目标）；随 3D 战场新增，2D 忽略 */
-  decls: Record<string, DeclView>;
-  hits: Record<string, HitView>;
-  heals: Record<string, HealView>;
-  misses: Record<string, { key: number; sourceId?: string }>;
-  deaths: Record<string, DeathView>;
-  revives: Record<string, ReviveView>;
-  zoneAlert: ZoneAlertView | null;
-  moveBanner: MoveBannerView | null;
-  ivanThrow: IvanThrowView | null;
-  ivanBoom: IvanBoomView | null;
-  /** 领域展开（重大事件）：爆发 + 聚焦（3D 场景穹顶由快照 domainHolder 驱动） */
-  domainDecl: { key: number; pid: string } | null;
-  /**
-   * 全局播报横幅（服务端权威的 `AnnounceItem`，一次一条、按序播放）。
-   * 覆盖全部公开动作（攻击/技能/移动/回复/喝牛奶/运势/淘汰/复活/领域/终局…），
-   * 不再只为 milk / fortune 特判 —— 新增动作只要服务端产出播报即可显示。
-   */
-  globalAnnounce: AnnounceItem | null;
-}
-
-export const EMPTY_PRESENTATION: PresentationState = {
-  fx: {}, decls: {}, hits: {}, heals: {}, misses: {}, deaths: {}, revives: {}, zoneAlert: null, moveBanner: null,
-  ivanThrow: null, ivanBoom: null, domainDecl: null, globalAnnounce: null,
-};
-
-/** 叠加层展示时长（ms，覆盖 CSS 动画全长）；reduced-motion 时缩短 */
-const FX_MS = 1400;
-const HIT_MS = 1250;
-const HEAL_MS = 1200;
-const MISS_MS = 900;
-const DEATH_MS = 1400;
-const REVIVE_MS = 1400;
-const ZONE_MS = 1000;
-const BANNER_MS = 1300;
-const IVAN_THROW_MS = 1150;
-const IVAN_BOOM_MS = 1250;
-const DOMAIN_MS = 1100;
 /** 横幅队列上限：拥堵时只保留最新的若干条，避免播报积压拖慢对局节奏 */
 const ANNOUNCE_QUEUE_MAX = 6;
 
@@ -197,23 +136,10 @@ export function useBattlePresentation(
 
   /** 演出事件 → 音效（拥堵时只保留重大事件；reduced-motion 只留关键反馈） */
   function playSfx(e: BattleEvent): void {
-    const map: Partial<Record<BattleEvent['kind'], { kind: SfxKind; major?: boolean }>> = {
-      attackDecl: { kind: 'decl' },
-      damage: { kind: 'hit', major: true },
-      heal: { kind: 'heal' },
-      move: { kind: 'move' },
-      eliminate: { kind: 'eliminate', major: true },
-      revive: { kind: 'revive' },
-      miss: { kind: 'decl' },
-      domain: { kind: 'decl', major: true },
-      ivanThrow: { kind: 'throw', major: true },
-      ivanBoom: { kind: 'boom', major: true },
-    };
-    const m = map[e.kind];
-    if (!m) return;
-    // 爆炸类死因（自爆等，death-presentation 注册表）用爆炸音效而非普通淘汰音
-    const kind: SfxKind = e.kind === 'eliminate' && isExplosionDeath(e.cause) ? 'boom' : m.kind;
-    sfx.play(kind, { major: m.major, congestion: modeRef.current === 'fast', reduced: reducedRef.current });
+    const sound = eventPresentation(e.kind)?.sound;
+    if (!sound) return;
+    const kind = typeof sound.kind === 'function' ? sound.kind(e) : sound.kind;
+    sfx.play(kind, { major: sound.major, congestion: modeRef.current === 'fast', reduced: reducedRef.current });
   }
 
   function clearAllTimers(): void {
@@ -261,135 +187,27 @@ export function useBattlePresentation(
     setPres(next);
   }
 
-  function scheduleExpiry(key: keyof PresentationState, id: string, ms: number): void {
-    const singleton = key === 'zoneAlert' || key === 'moveBanner' || key === 'ivanThrow'
-      || key === 'ivanBoom' || key === 'domainDecl' || key === 'globalAnnounce';
-    const clockKey = singleton ? key : `${key}:${id}`;
+  /** 演出覆盖同一位置时替换旧的退场计时器。 */
+  function scheduleExpiry(effect: PresentationEffect): void {
+    const clockKey = 'id' in effect ? `${effect.bucket}:${effect.id}` : effect.bucket;
     clearTimeout(timersRef.current.get(clockKey));
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       timersRef.current.delete(clockKey);
-      const prev = presRef.current;
-      if (singleton) {
-        publish({ ...prev, [key]: null });
-      } else {
-        const bucket = { ...prev[key] };
-        delete bucket[id];
-        publish({ ...prev, [key]: bucket });
-      }
-      // 演出退场后恢复横幅泵（overlay 期间挂起的播报此刻放行；空队列/横幅播放中自然早退）
+      publish(updatePresentation(presRef.current, effect, true));
       pumpAnnounce();
-    }, ms);
-    timersRef.current.set(clockKey, t);
+    }, effect.ttlMs);
+    timersRef.current.set(clockKey, timer);
   }
 
-  /** 事件 → 演出叠加状态（key=seq，幂等；同类新事件覆盖旧事件并重播动画） */
-  function applyEvent(e: BattleEvent, durationMs: number): void {
-    playSfx(e);
-    const prev = presRef.current;
-    const next = { ...prev };
-    switch (e.kind) {
-      case 'action':
-      case 'attackDecl': {
-        const pid = e.pid ?? e.sourceId;
-        if (!pid) break;
-        next.fx = { ...prev.fx, [pid]: {
-          kind: e.fx ?? (e.kind === 'attackDecl' ? 'attack' : 'skill'),
-          key: e.seq,
-          pid,
-          targetId: e.targetId,
-          room: e.room,
-          presentation: e.presentation,
-          durationMs,
-        } };
-        scheduleExpiry('fx', pid, e.kind === 'attackDecl' ? 420 : Math.max(FX_MS, actionPresentationDuration(e.fx) ?? 0, durationMs));
-        if (e.kind === 'attackDecl' && e.targetId) {
-          next.decls = { ...prev.decls, [pid]: { key: e.seq, targetId: e.targetId, amount: e.amount, room: e.room } };
-          scheduleExpiry('decls', pid, 520);
-        }
-        break;
-      }
-      case 'damage': {
-        const t = e.targetId!;
-        next.hits = { ...prev.hits, [t]: {
-          key: e.seq, amount: e.amount ?? 0, hpBefore: e.hpBefore, hpAfter: e.hpAfter,
-          lethal: e.lethal, dtype: e.dtype, tag: e.tag,
-          segment: e.segment, sourceId: e.sourceId,
-        } };
-        scheduleExpiry('hits', t, e.lethal ? HIT_MS + 400 : HIT_MS);
-        break;
-      }
-      case 'area': {
-        const room = e.areaRooms?.[0];
-        if (room) {
-          next.zoneAlert = { key: e.seq, room, kind: 'aoe' };
-          scheduleExpiry('zoneAlert', 'zone', ZONE_MS);
-        }
-        break;
-      }
-      case 'heal': {
-        const t = e.targetId!;
-        next.heals = { ...prev.heals, [t]: { key: e.seq, amount: e.amount, hpBefore: e.hpBefore, hpAfter: e.hpAfter } };
-        scheduleExpiry('heals', t, HEAL_MS);
-        break;
-      }
-      case 'miss': {
-        const t = e.targetId!;
-        next.misses = { ...prev.misses, [t]: { key: e.seq, sourceId: e.sourceId } };
-        scheduleExpiry('misses', t, MISS_MS);
-        break;
-      }
-      case 'move': break;
-      case 'ivanThrow': {
-        const pid = e.pid!;
-        const room = e.room;
-        if (!room) break;
-        next.ivanThrow = { key: e.seq, pid, room };
-        scheduleExpiry('ivanThrow', String(e.seq), IVAN_THROW_MS);
-        break;
-      }
-      case 'ivanBoom': {
-        const room = e.room;
-        if (!room) break;
-        next.ivanBoom = { key: e.seq, room };
-        scheduleExpiry('ivanBoom', String(e.seq), IVAN_BOOM_MS);
-        break;
-      }
-      case 'eliminate': {
-        const t = e.targetId!;
-        next.deaths = { ...prev.deaths, [t]: { key: e.seq, cause: e.cause } };
-        scheduleExpiry('deaths', t, DEATH_MS);
-        break;
-      }
-      case 'revive': {
-        const t = e.targetId!;
-        next.revives = { ...prev.revives, [t]: { key: e.seq, livesLeft: e.livesLeft ?? 1 } };
-        scheduleExpiry('revives', t, REVIVE_MS);
-        break;
-      }
-      case 'domain': {
-        const t = e.targetId!;
-        next.domainDecl = { key: e.seq, pid: t };
-        scheduleExpiry('domainDecl', 'decl', DOMAIN_MS);
-        break;
-      }
-      case 'fortune':
-        // 今日运势的横幅由全局播报流（announce 规则表）负责，这里不再单独演一次
-        break;
-      case 'trigger':
-        // 触发：日志面板有完整信息，战场层不额外阻挡
-        break;
+  function applyEvent(event: BattleEvent, durationMs: number): void {
+    playSfx(event);
+    let next = presRef.current;
+    for (const effect of presentationEffects(event, durationMs)) {
+      next = updatePresentation(next, effect);
+      scheduleExpiry(effect);
     }
-    const moves = presentationMoves(e.presentation);
-    if (!moves.length && e.kind === 'move' && e.pid && e.fromRoom && e.toRoom) {
-      moves.push({ pid: e.pid, fromRoom: e.fromRoom, toRoom: e.toRoom });
-    }
-    if (moves.length) {
-      const [first] = moves;
-      next.moveBanner = { key: e.seq, pid: first.pid, from: first.fromRoom, to: first.toRoom, moves };
-      scheduleExpiry('moveBanner', 'banner', BANNER_MS);
-    }
-    publish(next);
-    for (const listen of listenersRef.current) listen({ event: e, durationMs });
+    if (next !== presRef.current) publish(next);
+    for (const listen of listenersRef.current) listen({ event, durationMs });
   }
 
   applyEventRef.current = applyEvent;
@@ -465,7 +283,7 @@ export function useBattlePresentation(
       queue.initFromLogs(logs);
       bootstrappedRef.current = logs.length > 0;
     } else {
-      queue.pushLogs(logs);
+      queue.pushLogs(logs, true);
     }
   }, [logs, queue, resync, gameNo]);
 

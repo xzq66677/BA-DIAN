@@ -57,7 +57,8 @@ describe('大屁孩：回合前触发（暴走 / 自爆）', () => {
     throws(g, { P: 'rock', A: 'rock' });
     const snap = serializeSnapshot(g);
     expect(snap.phase).toBe('trigger');
-    expect(snap.trigger).toEqual({ kind: 'berserk', actor: 'P', queue: [] });
+    // kind/label/icon 来自回合前触发注册表（引擎不认识具体触发名）
+    expect(snap.trigger).toMatchObject({ kind: 'berserk', label: '暴走', actor: 'P', queue: [] });
     // 判定已结算 → 揭示是公开信息；但内部 pendingThrows 不应出现
     expect(JSON.stringify(snap)).not.toContain('pendingThrows');
   });

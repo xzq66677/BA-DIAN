@@ -24,16 +24,15 @@ import type { RuinsConditions } from './floating-ruins.js';
 import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
 import { createBattleMap, mapMovementError, type BattleMap, type MapId } from './maps.js';
-import { BASE_ACTIONS } from './base-actions.js';
+import { BASE_ACTIONS, attackTargetModes } from './base-actions.js';
 import { resolveDamage } from './damage.js';
-import { mentalKill } from './mental.js';
-import { sealedAction, clearActionLocks, tickActionLocks } from './effects.js';
-import { deferredHandler, deferredPriority } from './deferred-registry.js';
-import { dispatchStatusJudge, clearStatuses as clearPlayerStatuses, tickStatuses as tickPlayerStatuses } from './player-statuses.js';
+import { availableSealActions, sealedAction } from './action-locks.js';
+import { deferredHandler, deferredMeta, deferredPriority } from './deferred-registry.js';
+import { roundTriggers, roundTrigger, pendingTriggerOf, type RoundTriggerDef } from './round-triggers.js';
 import { serializeSnapshot } from './snapshot.js';
 import { acceptsStatusEffect, clearDefeatStatusEffects, statusBlockingAction, STATUS_REGISTRY, statusDef } from './statuses.js';
-import { resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
-import type { CharDef, GameLike, CharActionContext, CharActionDef, RoomDamageHookCtx } from './chardef.js';
+import { OrderingSession, resolveSubRound, resolveActionOrder, appendHistoryForRound, rollThrows, beats, type SubRoundOutcome } from './judge.js';
+import type { CharDef, GameLike, CharActionContext, CharActionDef, RoomDamageHookCtx, PreActionDescribe } from './chardef.js';
 
 /** 引擎内部的「进行中判定」状态（带逐局进度） */
 interface ActiveJudge extends SkillJudgeOptions {
@@ -89,46 +88,42 @@ export class Game implements GameLike {
   actIndex = 0;
   entrantOrder: PlayerId[] = [];
   // ─── 二次判定（行动排序）交互状态（player 模式；每回合重置） ───
-  /** 待排序组的队列：队首即当前子轮的参与组（递归排序用迭代方式实现） */
-  orderQueue: PlayerId[][] = [];
+  private ordering = new OrderingSession([]);
   /** 当前子轮的参与组（空数组表示当前不在出拳等待中） */
   orderGroup: PlayerId[] = [];
   /** 已经确定的顺序前缀（完整排序由 finishOrdering 落成 action queue） */
-  orderOrder: PlayerId[] = [];
+  get orderOrder(): readonly PlayerId[] { return this.ordering.order; }
   /** 当前子轮已提交的出拳（结算前不外泄，与 rps1 的 pendingThrows 同语义） */
   orderPending: Partial<Record<PlayerId, Throw>> = {};
   /** 当前子轮已提交的玩家（公开信息：用于「已出拳 x/y」展示） */
   orderSubmittedIds: PlayerId[] = [];
   /** 二次判定子轮计数（每回合重置，写入 JudgeRoundRecord.sub） */
-  orderSub = 0;
+  get orderSub(): number { return this.ordering.sub; }
   // ─── 技能内判定（player 模式：马保国太极 / 五连鞭 / 不讲武德） ───
   /** 待处理的技能判定队列（按触发顺序结算） */
   private judgeQueue: SkillJudgeOptions[] = [];
   /** 正在进行的判定（含逐局进度） */
   private activeJudge: ActiveJudge | null = null;
-  /** 判定结束后从哪里继续（行动后 / 回合末） */
-  private judgeResume: 'afterAction' | 'endRound' | null = null;
-  /**
-   * 判定中断恢复钩子：判定结算途中（判定历史入史 → 暴走 → 伤害 → 太极挂起 / 不讲武德排队）
-   * 可能排入新的技能判定，此时把「当前流程的收尾」存成闭包，等判定全部结束后再执行。
-   */
-  private judgeResumeHook: (() => void) | null = null;
-  /** 行动前判定（如塔内压制）挂起的待执行行动：判定结束后继续/取消 */
+  /** 当前流程的收尾，等判定队列全部结束后继续。 */
+  private judgeContinuation?: () => void;
+  /** 行动前判定（如塔内压制）挂起的待执行行动：判定结束后继续/取消；describe 提供结果文案 */
   private pendingPreAction: {
     pid: PlayerId;
     req: ActionRequest;
     onResult?: (result: 'win' | 'lose' | 'tie') => 'normal' | 'block' | 'selfAttack';
+    describe?: PreActionDescribe;
   } | null = null;
   /** 行动前判定已在 completePreAction 中收尾：resolveJudgeRound 不再重复推进队列 */
   private preActionResolved = false;
   /**
-   * 回合前触发（大屁孩「暴走 / 自爆」）：判定结束后、行动阶段开始前统一结算。
-   * triggerQueue 为已排好序的暴走权持有者；triggerActor 为当前要选择目标的人。
+   * 回合前触发（注册表 round-triggers.ts）：判定结束后、行动阶段开始前统一结算。
+   * triggerKind 为当前正在选目标的触发 kind；triggerQueue 为已排好序的持有者；triggerActor 为当前要选目标的人。
    */
+  private triggerKind: string | null = null;
   private triggerQueue: PlayerId[] = [];
   private triggerActor: PlayerId | null = null;
   private triggerResume: (() => void) | null = null;
-  /** 当前二次判定的用途：行动排序 / 暴走权排序 */
+  /** 当前二次判定的用途：行动排序 / 暴走权排序（由触发注册项的 orderPurpose 决定） */
   private orderPurpose: 'act' | 'berserk' = 'act';
   /** 判定计数（仅用于日志/标识） */
   private judgeSeq = 0;
@@ -430,8 +425,11 @@ export class Game implements GameLike {
     const existing = p.effects.find((e) => e.kind === next.kind);
     if (existing) Object.assign(existing, next);
     else p.effects.push(next);
-    this.log('state', `✨ ${p.name} 获得状态：${statusDef(next.kind)?.label ?? next.kind}`,
-      { pid, effect: next.kind, severity: next.severity ?? null, remainingRounds: next.remainingRounds ?? null }, false);
+    const definition = statusDef(next.kind);
+    if (definition?.announceOnApply !== false) {
+      this.log('state', `✨ ${p.name} 获得状态：${definition?.label ?? next.kind}`,
+        { pid, effect: next.kind, severity: next.severity ?? null, remainingRounds: next.remainingRounds ?? null }, false);
+    }
     return existing ?? next;
   }
 
@@ -507,9 +505,8 @@ export class Game implements GameLike {
   }
 
   /** 附加行动的快照视图（当前行动者） */
-  extraActionViews(pid: PlayerId | null): ExtraActionView[] {
-    if (!pid) return [];
-    return this.extraActionsFor(pid).map((action) => ({
+  extraActionViews(pid: PlayerId | null, extra = pid ? this.extraActionsFor(pid) : []): ExtraActionView[] {
+    return extra.map((action) => ({
       key: action.name,
       label: action.label,
       desc: action.desc,
@@ -521,9 +518,9 @@ export class Game implements GameLike {
   }
 
   /** Public reasons for the current actor's disabled action cards. */
-  actionDisabledReasons(pid: PlayerId | null): Record<string, string> {
+  actionDisabledReasons(pid: PlayerId | null, extra = pid ? this.extraActionsFor(pid) : []): Record<string, string> {
     if (!pid) return {};
-    const skills = [...(this.charDef(pid).actions ?? []), ...this.extraActionsFor(pid)];
+    const skills = [...(this.charDef(pid).actions ?? []), ...extra];
     const byName = new Map(skills.map(action => [action.name, action]));
     const keys = new Set([...BASE_ACTIONS.keys(), ...(this.map.actions?.keys() ?? []), ...byName.keys()]);
     const reasons: [string, string][] = [];
@@ -535,6 +532,17 @@ export class Game implements GameLike {
       if (reason) reasons.push([type, reason]);
     }
     return Object.fromEntries(reasons);
+  }
+
+  actionChoices(pid: PlayerId | null, extra: CharActionDef[]): Pick<GameSnapshot, 'attackTargets' | 'sealCandidates'> {
+    if (!pid) return {};
+    const attackTargets = attackTargetModes(this, pid, this.map);
+    const actions = [...(this.charDef(pid).actions ?? []), ...extra];
+    if (!actions.some((action) => action.chooseSealedAction)) return { attackTargets };
+    const sealCandidates = Object.fromEntries(this.aliveIds()
+      .filter((id) => id !== pid)
+      .map((id) => [id, availableSealActions(this, id)]));
+    return { attackTargets, sealCandidates };
   }
 
   private skillUnavailableReason(actor: PlayerId, action?: CharActionDef): string | null | undefined {
@@ -563,8 +571,10 @@ export class Game implements GameLike {
     if (cd.onJudgeAppend) {
       cd.onJudgeAppend({ game: this, player: pid, step, stage, sub });
     }
-    // 通用状态（不绑定角色，如「废人弱」）：由注册的处理器决定行为
-    dispatchStatusJudge(this, pid, { step, stage, sub });
+    // 再分发给该玩家持有的持续状态（不绑定角色，如「废人弱」）：行为由状态注册表决定
+    for (const effect of [...(this.players[pid]?.effects ?? [])]) {
+      STATUS_REGISTRY[effect.kind]?.onJudgeAppend?.({ game: this, owner: pid, effect, step, stage, sub });
+    }
   }
 
   // ─── 初次判定（隐藏提交） ─────────────────────────────────────
@@ -655,7 +665,7 @@ export class Game implements GameLike {
       this.roundSummary.push(`回合判定平局（${holderName} 领域行动）`);
       this.roundResolved = false;
       const tail = () => this.continueAfterJudge(() => {
-        if ((this.phase as GamePhase) === 'over') return;
+        if (this.isOver()) return;
         if (!this.players[holder]?.alive) {
           this.endRoundAfterJudge();
           return;
@@ -677,7 +687,7 @@ export class Game implements GameLike {
 
   /** 分出胜负后的收尾：公告资格 → 终局判定 → 进入行动阶段 */
   private finishResolvedJudge(outcome: SubRoundOutcome): void {
-    if ((this.phase as GamePhase) === 'over') return; // 判定过程中可能触发自爆等导致终局
+    if (this.isOver()) return; // 判定过程中可能触发自爆等导致终局
 
     // 胜者获得行动资格（过滤判定过程中死亡者）
     const winnersAlive = outcome.winners.filter((pid) => this.players[pid].alive);
@@ -714,31 +724,34 @@ export class Game implements GameLike {
   }
 
   /**
-   * 结算本回合标记的暴走/自爆。顺序：
-   *  1. 自爆先结算（自身淘汰、不伤他人）；
-   *  2. 存活的暴走持有者：1 人直接选目标；≥2 人先做二次判定决定暴走权顺序。
-   * 触发结算期间可能排入技能判定（暴走被太极挂起 / 击杀马保国触发不讲武德），
-   * 一律先暂停，等判定结束再继续。
+   * 结算本回合挂起的回合前触发（注册表 round-triggers.ts，按 priority 顺序）：
+   *  1. 无需目标的触发（如自爆）按持有者顺序自动结算；
+   *  2. 第一个需要目标的触发（如暴走）：1 人直接选目标；≥2 人先做二次判定决定顺序。
+   * 触发结算期间可能排入技能判定，一律先暂停，等判定结束再继续。
    */
   private runRoundTriggers(): void {
     if (this.phase === 'over') { this.triggerResume = null; return; }
-    const boom = this.aliveIds().filter((pid) => (this.charState(pid) as { pendingTrigger?: string }).pendingTrigger === 'selfdestruct');
-    for (const pid of boom) {
-      (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
-      this.revealPlayer(pid, '自爆'); // 被动触发也破隐藏（先现身再结算）
-      this.log('trigger', `💥 ${this.players[pid].name} 自爆！`, { pid, trigger: 'selfdestruct' }, true);
-      this.roundSummary.push(`${this.players[pid].name} 自爆`);
-      this.eliminate(pid, 'selfdestruct');
-      if ((this.phase as GamePhase) === 'over') { this.triggerResume = null; return; }
-      if (this.judgeQueue.length > 0 && this.pauseForPendingJudges(() => this.runRoundTriggers())) return;
+    for (const def of roundTriggers()) {
+      const holders = this.aliveIds().filter((pid) => pendingTriggerOf(this, pid) === def.kind);
+      if (holders.length === 0) continue;
+      if (def.needsTarget) {
+        this.triggerKind = def.kind;
+        if (holders.length === 1) { this.startTriggerSelection([holders[0]]); return; }
+        this.beginTriggerOrder(holders, def);
+        return;
+      }
+      if (!def.auto) continue;
+      for (const pid of holders) {
+        const summary = def.auto(this, pid);
+        if (summary) this.roundSummary.push(summary);
+        if (this.isOver()) { this.triggerResume = null; return; }
+        if (this.judgeQueue.length > 0 && this.pauseForPendingJudges(() => this.runRoundTriggers())) return;
+      }
     }
-    const berserk = this.aliveIds().filter((pid) => (this.charState(pid) as { pendingTrigger?: string }).pendingTrigger === 'berserk');
-    if (berserk.length === 0) { this.finishTriggers(); return; }
-    if (berserk.length === 1) { this.startTriggerSelection([berserk[0]]); return; }
-    this.beginBerserkOrder(berserk);
+    this.finishTriggers();
   }
 
-  /** 进入「暴走选择目标」阶段：按给定顺序逐个等待持有者指定目标 */
+  /** 进入「触发选择目标」阶段：按给定顺序逐个等待持有者指定目标 */
   private startTriggerSelection(order: PlayerId[]): void {
     this.triggerQueue = [...order];
     this.triggerActor = null;
@@ -749,13 +762,15 @@ export class Game implements GameLike {
   private nextTriggerActor(): void {
     if (this.phase === 'over') { this.triggerResume = null; return; }
     this.triggerActor = null;
+    const kind = this.triggerKind;
     while (this.triggerQueue.length > 0) {
       const pid = this.triggerQueue.shift()!;
       if (!this.players[pid]?.alive) continue;
-      if ((this.charState(pid) as { pendingTrigger?: string }).pendingTrigger !== 'berserk') continue;
+      if (pendingTriggerOf(this, pid) !== kind) continue;
+      const def = roundTrigger(kind);
       this.triggerActor = pid;
       this.phase = 'trigger';
-      this.log('phase', `🌀 ${this.players[pid].name} 获得暴走权：选择任意一名其他玩家释放精神攻击`, undefined, true);
+      this.log('phase', def?.prompt?.(this, pid) ?? `📐 ${this.players[pid].name} 获得${def?.label ?? '触发'}权：选择目标`, undefined, true);
       return;
     }
     this.finishTriggers();
@@ -763,36 +778,43 @@ export class Game implements GameLike {
 
   private finishTriggers(): void {
     this.triggerActor = null;
+    this.triggerKind = null;
     const next = this.triggerResume;
     this.triggerResume = null;
     if (this.phase === 'over') return;
     next?.();
   }
 
-  /** 暴走权：持有者指定任意一名其他存活玩家（任意房间；无视躲藏/命数） */
-  submitBerserk(pid: PlayerId, targetId: PlayerId): ActionResult {
-    if (this.phase !== 'trigger' || this.triggerActor !== pid) {
-      return { ok: false, error: '当前不是你的暴走选择时机' };
+  /**
+   * 回合前触发：持有者指定一名其他存活玩家，由注册项 `resolve` 结算。
+   * 兼容旧调用方保留 `submitBerserk` 别名（socket 事件仍为 room:berserk）。
+   */
+  submitTrigger(pid: PlayerId, targetId: PlayerId): ActionResult {
+    const def = roundTrigger(this.triggerKind);
+    if (this.phase !== 'trigger' || this.triggerActor !== pid || !def?.resolve) {
+      return { ok: false, error: '当前不是你的触发选择时机' };
     }
     const tp = this.players[targetId];
     if (!tp || !tp.alive) return { ok: false, error: '目标不存在或已淘汰' };
-    if (targetId === pid) return { ok: false, error: '不能对自己释放暴走' };
-    (this.charState(pid) as { pendingTrigger?: string | null }).pendingTrigger = null;
-    this.revealPlayer(pid, '暴走'); // 被动触发也破隐藏（先现身再结算）
-    this.log('trigger', `🌀 ${this.players[pid].name} 暴走：对 ${tp.name} 发动精神攻击（秒杀·无视躲藏/命数）`, { pid, target: targetId, trigger: 'berserk' }, true);
-    this.roundSummary.push(`${this.players[pid].name} 暴走 ${tp.name}`);
+    if (targetId === pid) return { ok: false, error: '不能对自己释放' };
+    const summary = def.resolve(this, pid, targetId);
+    if (summary) this.roundSummary.push(summary);
     this.triggerActor = null;
-    mentalKill(this, { target: targetId, source: pid, tag: 'berserk' });
-    if ((this.phase as GamePhase) === 'over') { this.triggerResume = null; return { ok: true }; }
+    if (this.isOver()) { this.triggerResume = null; return { ok: true }; }
     if (this.judgeQueue.length > 0 && this.pauseForPendingJudges(() => this.nextTriggerActor())) return { ok: true };
     this.nextTriggerActor();
     return { ok: true };
   }
 
-  /** 多名大屁孩同时暴走：先做二次判定（与行动排序同一套规则：输者先）决定暴走权顺序 */
-  private beginBerserkOrder(pids: PlayerId[]): void {
+  /** @deprecated 通用入口为 `submitTrigger`；保留别名以兼容既有调用方 */
+  submitBerserk(pid: PlayerId, targetId: PlayerId): ActionResult {
+    return this.submitTrigger(pid, targetId);
+  }
+
+  /** 多名持有者同时需要选目标：先做二次判定（与行动排序同一套规则：输者先）决定顺序 */
+  private beginTriggerOrder(pids: PlayerId[], def: RoundTriggerDef): void {
     const orderLabel = (order: PlayerId[]) =>
-      `⭐ 暴走顺序（二次判定胜负决定，输者先暴走）：${order.map((pid) => this.players[pid].name).join(' → ')}`;
+      `⭐ ${def.label}顺序（二次判定胜负决定，输者先${def.label}）：${order.map((pid) => this.players[pid].name).join(' → ')}`;
     // 服务端代掷模式（自动化用例 / 机制测试场）：直接按种子结算排序
     if (this.rules.secondJudgeMode === 'serverRoll') {
       const { order, rounds } = resolveActionOrder([...pids], (group) => rollThrows(group, this.rng));
@@ -804,23 +826,27 @@ export class Game implements GameLike {
       this.startTriggerSelection(aliveOrder);
       return;
     }
-    this.orderPurpose = 'berserk';
+    this.orderPurpose = def.orderPurpose ?? 'act';
     this.phase = 'rps2';
-    this.orderQueue = [[...pids]];
-    this.orderOrder = [];
+    this.ordering = new OrderingSession(pids);
     this.orderGroup = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
-    this.log('phase', `—— 第 ${this.roundNo} 回合 · 暴走权排序判定（多名大屁孩同时暴走）——`, undefined, true);
-    this.log('info', `暴走权：${pids.map((pid) => this.players[pid].name).join('、')} 进行二次判定，输者先获得暴走权`);
+    this.log('phase', `—— 第 ${this.roundNo} 回合 · ${def.label}权排序判定（多名持有者同时${def.label}）——`, undefined, true);
+    this.log('info', `${def.label}权：${pids.map((pid) => this.players[pid].name).join('、')} 进行二次判定，输者先获得${def.label}权`);
     this.startOrderSubRound();
   }
 
-  /** 当前回合前触发视图（供服务端驱动 AI / 快照下发） */
-  triggerView(): { kind: 'berserk'; actor: PlayerId; queue: PlayerId[] } | null {
-    if (this.phase !== 'trigger' || !this.triggerActor) return null;
-    return { kind: 'berserk', actor: this.triggerActor, queue: [...this.triggerQueue] };
+  /** 当前回合前触发视图（供服务端驱动 AI / 快照下发）；kind/label/icon 来自注册表 */
+  triggerView(): { kind: string; label?: string; icon?: string; actor: PlayerId; queue: PlayerId[] } | null {
+    if (this.phase !== 'trigger' || !this.triggerActor || !this.triggerKind) return null;
+    const def = roundTrigger(this.triggerKind);
+    return {
+      kind: this.triggerKind,
+      ...(def?.label ? { label: def.label } : {}),
+      ...(def?.icon ? { icon: def.icon } : {}),
+      actor: this.triggerActor, queue: [...this.triggerQueue],
+    };
   }
 
   /** 二次判定用途（行动排序 / 暴走权排序），供快照与 UI 标注 */
@@ -836,7 +862,7 @@ export class Game implements GameLike {
     if (this.phase === 'over') return;
     // 判定历史入史可能触发死亡钩子（如大屁孩三同自爆）；终局判定在有已激活炸弹时延迟（见 checkWin），
     // 让回合走到回合末、炸弹结算完再定胜负。
-    if (this.aliveIds().length <= 1 && !this.hasArmedIvan()) {
+    if (this.aliveIds().length <= 1 && !this.hasVictoryBlockingDeferred()) {
       this.checkWin();
       return;
     }
@@ -868,8 +894,8 @@ export class Game implements GameLike {
     // 蓄力回合（本回合末有三刀要落）的伍六七不能进行其他行动：即使赢下判定也不入队列
     const aliveWinners = winners.filter((pid) => {
       if (!this.players[pid].alive) return false;
-      if (this.hasSlashDue(pid)) {
-        this.log('info', `🗡️ ${this.players[pid].name} 本回合末有刀要落，蓄力中不能进行其他行动`);
+      if (this.hasSourceLockingDeferred(pid)) {
+        this.log('info', `⏳ ${this.players[pid].name} 蓄力中不能进行其他行动（本回合末有待结算的效果）`);
         return false;
       }
       return true;
@@ -882,7 +908,7 @@ export class Game implements GameLike {
       this.actIndex = 0;
       this.log('order', `⭐ 行动顺序：仅 ${this.players[only].name} 获得行动资格，直接行动`, undefined, true);
       this.phase = 'act';
-      this.advanceQueue(true);
+      this.advanceQueue();
       return;
     }
     if (aliveWinners.length === 0) {
@@ -897,12 +923,10 @@ export class Game implements GameLike {
     // ── player 模式：资格者**亲自出拳**，逐子轮递归排序 ──
     this.phase = 'rps2';
     this.qualified = aliveWinners;
-    this.orderQueue = [aliveWinners];
-    this.orderOrder = [];
+    this.ordering = new OrderingSession(aliveWinners);
     this.orderGroup = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
     this.log('phase', `—— 第 ${this.roundNo} 回合 · 行动排序判定（二次判定：资格者亲自出拳）——`, undefined, true);
     this.log('info', '二次判定只决定行动先后、不剥夺行动资格；输者整组先动、赢者整组靠后，同侧继续判定');
     this.startOrderSubRound();
@@ -944,7 +968,7 @@ export class Game implements GameLike {
     }
     this.log('order', `⭐ 行动顺序（二次判定胜负决定，输者先动）：${aliveOrder.map(nameOf).join(' → ')}`, undefined, true);
     this.phase = 'act';
-    this.advanceQueue(true);
+    this.advanceQueue();
   }
 
   // ─── 二次判定（行动排序）：玩家亲自出拳（player 模式） ────────
@@ -989,21 +1013,13 @@ export class Game implements GameLike {
   /** 取下一个待出拳的组；组内只剩 0/1 人时直接确定顺序，全部排完则进入行动阶段 */
   private startOrderSubRound(): void {
     if (this.phase !== 'rps2') return;
-    while (this.orderQueue.length > 0) {
-      const group = this.orderQueue.shift()!;
-      const alive = group.filter((pid) => this.players[pid].alive);
-      if (alive.length <= 1) {
-        this.orderOrder.push(...alive);
-        continue;
-      }
-      this.orderGroup = alive;
-      this.orderPending = {};
-      this.orderSubmittedIds = [];
-      const names = alive.map((pid) => this.players[pid].name).join('、');
-      this.log('phase', `行动排序出拳（子轮 ${this.orderSub + 1}）：等待 ${names} 出拳`, undefined, true);
-      return;
-    }
-    this.finishOrdering();
+    const group = this.ordering.nextGroup((pid) => this.players[pid].alive);
+    if (!group) { this.finishOrdering(); return; }
+    this.orderGroup = group;
+    this.orderPending = {};
+    this.orderSubmittedIds = [];
+    const names = group.map((pid) => this.players[pid].name).join('、');
+    this.log('phase', `行动排序出拳（子轮 ${this.orderSub + 1}）：等待 ${names} 出拳`, undefined, true);
   }
 
   /**
@@ -1017,15 +1033,14 @@ export class Game implements GameLike {
     const group = this.orderGroup.filter((pid) => this.players[pid].alive);
     this.orderGroup = [];
     if (group.length <= 1) {
-      this.orderOrder.push(...group);
+      this.ordering.order.push(...group);
       this.orderPending = {};
       this.orderSubmittedIds = [];
       this.startOrderSubRound();
       return;
     }
-    const sub = ++this.orderSub;
-    if (sub > 10000) throw new Error('二次判定子轮数超出安全上限');
-    const outcome = resolveSubRound(this.orderPending, group);
+    const outcome = this.ordering.resolve(group, this.orderPending);
+    const sub = this.orderSub;
     const rec: JudgeRoundRecord = {
       stage: 'rps2', sub, round: this.roundNo,
       throws: { ...this.orderPending },
@@ -1040,12 +1055,8 @@ export class Game implements GameLike {
     const names = (ids: PlayerId[]) => ids.map((pid) => this.players[pid].name).join('、');
     if (outcome.status === 'resolved') {
       this.log('judge', `行动排序（子轮 ${sub}，${throwsDesc}）：${names(outcome.winners)} 胜出 → ${names(outcome.losers)} 优先行动`);
-      // 递归：输者整组先排、赢者整组后排（队列 FIFO，先放赢者再放输者）
-      this.orderQueue.unshift(outcome.winners);
-      this.orderQueue.unshift(outcome.losers);
     } else {
       this.log('judge', `行动排序（子轮 ${sub}，${throwsDesc}）：${outcome.status === 'cycle' ? '三人循环' : '同拳平局'}，重新出拳`);
-      this.orderQueue.unshift(group);
     }
     this.orderPending = {};
     this.orderSubmittedIds = [];
@@ -1058,10 +1069,11 @@ export class Game implements GameLike {
     this.orderPending = {};
     this.orderSubmittedIds = [];
     const aliveOrder = this.orderOrder.filter((pid) => this.players[pid].alive);
-    // 暴走权排序：按同一套规则（输者先）给出顺序后，进入「选择暴走目标」阶段
-    if (this.orderPurpose === 'berserk') {
+    // 回合前触发的持有者排序：按同一套规则（输者先）给出顺序后，进入「选择目标」阶段
+    if (this.triggerKind) {
+      const def = roundTrigger(this.triggerKind)!;
       this.orderPurpose = 'act';
-      this.log('order', `⭐ 暴走顺序（二次判定胜负决定，输者先暴走）：${aliveOrder.map((pid) => this.players[pid].name).join(' → ')}`, undefined, true);
+      this.log('order', `⭐ ${def.label}顺序（二次判定胜负决定，输者先${def.label}）：${aliveOrder.map((pid) => this.players[pid].name).join(' → ')}`, undefined, true);
       this.startTriggerSelection(aliveOrder);
       return;
     }
@@ -1070,7 +1082,7 @@ export class Game implements GameLike {
     this.actIndex = 0;
     this.log('order', `⭐ 行动顺序（二次判定胜负决定，输者先动）：${aliveOrder.map((pid) => this.players[pid].name).join(' → ')}`, undefined, true);
     this.phase = 'act';
-    this.advanceQueue(true);
+    this.advanceQueue();
   }
 
   // ─── 技能内判定：双方亲自出拳（马保国太极 / 五连鞭 / 不讲武德） ───
@@ -1097,14 +1109,6 @@ export class Game implements GameLike {
     return this.judgeParticipants(j).filter((pid) => !j.submitted.includes(pid));
   }
 
-  /** 有排队判定时进入 judge 阶段；返回是否已进入 */
-  private enterJudgeIfPending(resume: 'afterAction' | 'endRound'): boolean {
-    if (this.judgeQueue.length === 0) return false;
-    this.judgeResume = resume;
-    this.judgeResumeHook = null;
-    return this.startNextJudge();
-  }
-
   /**
    * 判定结算途中排入判定时暂停当前收尾流程：把 tail 存为恢复钩子并启动判定。
    * 返回 true 表示调用方应立即 return（对局暂停在 judge 阶段）。
@@ -1112,8 +1116,7 @@ export class Game implements GameLike {
   private pauseForPendingJudges(tail: () => void): boolean {
     if (this.phase === 'over') return false;
     if (this.judgeQueue.length === 0) return false;
-    this.judgeResume = null;
-    this.judgeResumeHook = tail;
+    this.judgeContinuation = tail;
     return this.startNextJudge();
   }
 
@@ -1163,8 +1166,8 @@ export class Game implements GameLike {
     const pt = j.pending[j.opponent];
     const result: 'win' | 'lose' | 'tie' = !ot || !pt ? 'tie' : beats(ot, pt) ? 'win' : beats(pt, ot) ? 'lose' : 'tie';
     if (result === 'win') j.wins++;
-    // 平局重赛：五连鞭「平局不计局数」、狂猎受击判定「平局再来一把」均不推进局数
-    const replayTie = result === 'tie' && (j.kind === 'whip5' || j.rerollTie === true);
+    // 平局重赛：由判定请求声明 `rerollTie`（五连鞭「平局不计局数」、狂猎受击判定「平局再来一把」），不推进局数
+    const replayTie = result === 'tie' && j.rerollTie === true;
     j.last = { round: j.round, ownerThrow: ot as Throw, opponentThrow: pt as Throw, result };
     j.records.push({
       kind: j.kind, label: j.label, round: j.round, owner: j.owner, opponent: j.opponent,
@@ -1208,24 +1211,14 @@ export class Game implements GameLike {
 
   /** 判定全部结束后继续对局 */
   private resumeAfterJudges(): void {
-    // 判定途中被打断的收尾流程优先恢复（如平局收尾 / 行动阶段开始）
-    const hook = this.judgeResumeHook;
-    if (hook) {
-      this.judgeResumeHook = null;
-      this.judgeResume = null;
-      if (this.phase === 'over') return;
-      hook();
-      return;
-    }
-    const resume = this.judgeResume;
-    this.judgeResume = null;
-    if (this.phase === 'over') return;
-    if (resume === 'endRound') {
-      this.phase = 'roundEnd';
-      this.finishEndRound();
-      return;
-    }
-    // afterAction（默认）：本回合行动已消耗，推进队列
+    const continuation = this.judgeContinuation;
+    this.judgeContinuation = undefined;
+    if (this.isOver()) return;
+    if (continuation) continuation();
+    else this.advanceAfterAction();
+  }
+
+  private advanceAfterAction(): void {
     this.phase = 'act';
     this.actIndex++;
     this.advanceQueue();
@@ -1246,7 +1239,7 @@ export class Game implements GameLike {
   }
 
   /** 推进行动队列（跳过死亡者与无法行动者，如倒地） */
-  private advanceQueue(initial = false): void {
+  private advanceQueue(): void {
     if (this.phase !== 'act') return;
     while (this.actIndex < this.queue.length) {
       const pid = this.queue[this.actIndex];
@@ -1268,9 +1261,6 @@ export class Game implements GameLike {
     }
     const cur = this.queue[this.actIndex];
     this.log('phase', `等待 ${this.players[cur].name}（${this.charName(cur)}，位于 ${cur}）行动`);
-    if (!initial && this.players[cur].type === 'ai') {
-      // AI 行动由服务端驱动；此处仅真人等待
-    }
   }
 
   currentActor(): PlayerId | null {
@@ -1299,24 +1289,15 @@ export class Game implements GameLike {
       const def = this.charDef(owner);
       const pre = def.onBeforeAction?.({ game: this, owner, player: pid });
       if (!pre) continue;
-      if (pre === 'block') {
-        this.log('trigger', `🗼 ${p.name} 的行动被高塔压制，本次行动无效`, { pid, owner }, true);
-        return this.consumeSuppressedAction(pid, '行动被压制（无效）');
+      if (pre === 'block' || pre === 'selfAttack') {
+        return this.applyPreActionVerdict(pid, owner, pre);
       }
-      if (pre === 'selfAttack') {
-        const selfDef = this.charDef(pid);
-        const amount = selfDef.meleeDamage ?? selfDef.attack ?? this.rules.defaultAttack;
-        this.log('trigger', `🗼 ${p.name} 在塔内判定失败，攻击了自己（${fmtNum(amount)} 伤）`, { pid, owner, amount }, true);
-        this.applyDamage({
-          target: pid, amount, source: pid,
-          dtype: selfDef.attackDtype || 'physical',
-          tag: 'tower-self', ignoreHide: true, isAttack: true,
-        });
-        return this.consumeSuppressedAction(pid, '被高塔压制，攻击了自己');
+      if ('verdict' in pre) {
+        return this.applyPreActionVerdict(pid, owner, pre.verdict, pre.describe);
       }
 
       // player 模式：暂停对局，双方亲自出拳；判定结束后由 completePreAction 继续
-      this.pendingPreAction = { pid, req, onResult: pre.onResult };
+      this.pendingPreAction = { pid, req, onResult: pre.onResult, describe: pre.describe };
       this.preActionResolved = false;
       this.requestJudge({
         ...pre.judge,
@@ -1333,8 +1314,7 @@ export class Game implements GameLike {
         },
       });
       // 判定结束后由 completePreAction 收尾
-      this.judgeResume = null;
-      this.judgeResumeHook = null;
+      this.judgeContinuation = undefined;
       this.startNextJudge();
       return { ok: true };
     }
@@ -1388,11 +1368,9 @@ export class Game implements GameLike {
     };
     this.log('action', `${p.name} 执行行动：${label}`, { ...actionData }, true);
     this.roundSummary.push(`${p.name} ${label}`);
-    if ((this.phase as GamePhase) === 'over') return { ok: true };
+    if (this.isOver()) return { ok: true };
     // 技能内判定（马保国五连鞭等）：先暂停收拳，等判定结算完再消耗行动/推进队列
-    if (this.enterJudgeIfPending('afterAction')) return { ok: true };
-    this.actIndex++;
-    this.advanceQueue();
+    if (!this.pauseForPendingJudges(() => this.advanceAfterAction())) this.advanceAfterAction();
     return { ok: true };
   }
 
@@ -1400,24 +1378,35 @@ export class Game implements GameLike {
   private completePreAction(pid: PlayerId, req: ActionRequest, verdict: 'normal' | 'block' | 'selfAttack'): void {
     if (this.phase === 'over') return;
     if (!this.players[pid]?.alive) return;
-    if (verdict === 'block') {
-      this.log('trigger', `🗼 ${this.players[pid].name} 的塔内判定为平局，本次行动无效`, { pid }, true);
-      this.consumeSuppressedAction(pid, '行动被压制（无效）');
-      return;
-    }
-    if (verdict === 'selfAttack') {
-      const cd = this.charDef(pid);
-      const amount = cd.meleeDamage ?? cd.attack ?? this.rules.defaultAttack;
-      this.log('trigger', `🗼 ${this.players[pid].name} 的塔内判定失败，攻击了自己（${fmtNum(amount)} 伤）`, { pid, amount }, true);
-      this.applyDamage({
-        target: pid, amount, source: pid,
-        dtype: cd.attackDtype || 'physical',
-        tag: 'tower-self', ignoreHide: true, isAttack: true,
-      });
-      this.consumeSuppressedAction(pid, '被高塔压制，攻击了自己');
+    if (verdict === 'block' || verdict === 'selfAttack') {
+      this.applyPreActionVerdict(pid, undefined, verdict, this.pendingPreAction?.describe);
       return;
     }
     this.performSubmittedAction(pid, req);
+  }
+
+  /**
+   * 行动前压制的统一收尾（立即返回与判定结束后共用）：行动无效 / 攻击自己，均消耗行动。
+   * 日志文案优先取角色钩子提供的 describe，引擎只给通用兜底，不写死业务名。
+   */
+  private applyPreActionVerdict(
+    pid: PlayerId, owner: PlayerId | undefined, verdict: 'block' | 'selfAttack', describe?: PreActionDescribe,
+  ): ActionResult {
+    const p = this.players[pid];
+    const origin = owner ? { owner } : {};
+    if (verdict === 'block') {
+      this.log('trigger', describe?.('block', this, pid) ?? `🛑 ${p.name} 的行动被压制，本次行动无效`, { pid, ...origin }, true);
+      return this.consumeSuppressedAction(pid, '行动被压制（无效）');
+    }
+    const cd = this.charDef(pid);
+    const amount = cd.meleeDamage ?? cd.attack ?? this.rules.defaultAttack;
+    this.log('trigger', describe?.('selfAttack', this, pid) ?? `🛑 ${p.name} 行动前判定失败，攻击了自己（${fmtNum(amount)} 伤）`, { pid, ...origin, amount }, true);
+    this.applyDamage({
+      target: pid, amount, source: pid,
+      dtype: cd.attackDtype || 'physical',
+      tag: 'preaction-self', ignoreHide: true, isAttack: true,
+    });
+    return this.consumeSuppressedAction(pid, '行动前判定失败，攻击了自己');
   }
 
   /** 行动被压制（无效/自伤）仍消耗行动并推进队列 */
@@ -1425,10 +1414,8 @@ export class Game implements GameLike {
     const st = this.stats[pid];
     if (st) st.actions++;
     this.roundSummary.push(`${this.players[pid].name} ${label}`);
-    if ((this.phase as GamePhase) === 'over') return { ok: true };
-    if (this.enterJudgeIfPending('afterAction')) return { ok: true };
-    this.actIndex++;
-    this.advanceQueue();
+    if (this.isOver()) return { ok: true };
+    if (!this.pauseForPendingJudges(() => this.advanceAfterAction())) this.advanceAfterAction();
     return { ok: true };
   }
 
@@ -1523,10 +1510,7 @@ export class Game implements GameLike {
     p.invisible = false;
     p.hp = 0;
     this.map.syncPlayers?.(this);
-    // 死亡清理：行动封印与通用状态随持有者退场全部移除
-    clearActionLocks(this, pid);
-    clearPlayerStatuses(this, pid);
-    // 死亡清理：状态效果随持有者退场全部移除（生命周期要求）
+    // 死亡清理：行动封印与持续状态随持有者退场全部移除（生命周期要求）
     this.clearStatusEffects(pid);
     // 领域随持有者退场而消失（游戏中唯一会"自然失效"的路径；不含被覆盖）
     if (this.domainHolder === pid) {
@@ -1604,14 +1588,14 @@ export class Game implements GameLike {
     // endRound 的延迟事件结算会把 due 伊万移除并在循环结束后复位 settlingDeferred，
     // 因此 endRound 末尾的最终 checkWin 到达此处时两项条件必为 false，最终判定正常执行。
     if (this.settlingDeferred) return false;
-    // 只在本回合**已分出胜负**时为炸弹让路：平局回合的炸弹会顺延、本回合不会引爆，
-    // 若此时仍让路，「只剩 1 人 + 待爆炸弹 + 连续平局」会让对局永远无法终局（AI 自动对局回归暴露）。
-    if (this.hasArmedIvan() && this.roundResolved) return false;
+    // 只在本回合**已分出胜负**时为阻止终局的延迟事件让路（如已激活的大伊万）：平局回合的事件会顺延、本回合不会结算，
+    // 若此时仍让路，「只剩 1 人 + 待结算事件 + 连续平局」会让对局永远无法终局（AI 自动对局回归暴露）。
+    if (this.hasVictoryBlockingDeferred() && this.roundResolved) return false;
     const alive = this.aliveIds().filter((pid) =>
       this.charDef(pid).countsAsAliveForWin?.({ game: this, player: pid }) ?? true);
-    // 待判定的「不讲武德」可能带走最后一名幸存者（如击杀马保国者）：先让判定结算完再定胜负，
+    // 待判定的致死判定（如「不讲武德」）可能带走最后一名幸存者：先让判定结算完再定胜负，
     // 否则会先判胜、判定被 phase==='over' 短路（守旧行为：双方同时死亡 → 平局）。
-    if (alive.length === 1 && this.hasPendingBujiangwude(alive[0])) return false;
+    if (alive.length === 1 && this.hasPendingLethalJudge(alive[0])) return false;
     if (alive.length === 1) {
       this.phase = 'over';
       this.winner = alive[0];
@@ -1630,9 +1614,9 @@ export class Game implements GameLike {
     return false;
   }
 
-  /** 是否存在待结算的「不讲武德」判定（对手为 survivor） */
-  private hasPendingBujiangwude(survivor: PlayerId): boolean {
-    const hit = (j?: SkillJudgeOptions | null) => !!j && j.kind === 'bujiangwude' && j.opponent === survivor;
+  /** 是否存在待结算、可能淘汰 survivor 的判定（由判定请求的 `lethalToOpponent` 声明） */
+  private hasPendingLethalJudge(survivor: PlayerId): boolean {
+    const hit = (j?: SkillJudgeOptions | null) => !!j && j.lethalToOpponent === true && j.opponent === survivor;
     return this.judgeQueue.some((j) => hit(j)) || hit(this.activeJudge);
   }
 
@@ -1643,43 +1627,14 @@ export class Game implements GameLike {
     }
   }
 
-  /** 是否存在已激活、待本回合末引爆的大伊万（用于把终局判定延迟到炸弹结算之后） */
-  private hasArmedIvan(): boolean {
-    return this.deferred.some((d) => d.kind === 'ivan' && d.explodeRound <= this.roundNo);
+  /** 是否存在本回合已到期、声明阻止终局的延迟事件（注册项 `blocksVictory`，如已激活的大伊万） */
+  private hasVictoryBlockingDeferred(): boolean {
+    return this.deferred.some((d) => deferredMeta(d.kind)?.blocksVictory === true && d.explodeRound <= this.roundNo);
   }
 
-  /** 本回合末是否有待落的三刀（伍六七蓄力回合不能进行其他行动） */
-  private hasSlashDue(pid: PlayerId): boolean {
-    return this.deferred.some((d) => d.kind === 'wuliuqi-slash' && d.source === pid && d.explodeRound <= this.roundNo);
-  }
-
-  /**
-   * 伍六七三刀：对「刀落瞬间」目标房间内的存活玩家逐段 1 伤（不打自己）。
-   * 同一批内被致死但消耗命数复活者（五条悟）不再吃剩余刀。
-   */
-  private resolveSlash(ev: DeferredEvent): void {
-    const source = ev.source;
-    const room = ev.room;
-    const excluded = new Set<PlayerId>();
-    if (source) excluded.add(source); // 不打自己
-    const gid = this.nextGroupId();
-    const targets = this.roomMembers(room).filter((pid) => !excluded.has(pid));
-    const names = targets.map((pid) => this.players[pid].name);
-    this.log('deferred', `🗡️ 伍六七三刀落于 ${room}（本批目标：${names.join('、') || '无'}）`, { room, source: source ?? null, groupId: gid }, true);
-    this.absorbRoomDamage(room, { amount: 3, source, dtype: 'physical', tag: 'wuliuqi-slash' });
-    for (let seg = 1; seg <= 3; seg++) {
-      for (const pid of targets) {
-        if (excluded.has(pid) || !this.players[pid].alive) continue;
-        if ((this.phase as GamePhase) === 'over') return;
-        const applied = this.applyDamage({
-          target: pid, amount: 1, source,
-          dtype: 'physical', aoe: true,
-          segment: { index: seg, total: 3 }, tag: 'wuliuqi-slash', groupId: gid,
-        });
-        // 本段致死但人还活着 = 消耗命数复活（五条悟）：剩余刀跳过该玩家
-        if (applied.lethal && this.players[pid]?.alive) excluded.add(pid);
-      }
-    }
+  /** 本回合末是否有来源者为 pid、声明锁定来源者的延迟事件（注册项 `locksSource`，蓄力回合不能进行其他行动） */
+  private hasSourceLockingDeferred(pid: PlayerId): boolean {
+    return this.deferred.some((d) => d.source === pid && d.explodeRound <= this.roundNo && deferredMeta(d.kind)?.locksSource === true);
   }
 
   // ─── 回合末（延迟事件结算） ───────────────────────────────────
@@ -1694,66 +1649,33 @@ export class Game implements GameLike {
     }
     this.log('phase', `第 ${this.roundNo} 回合行动结束，进入回合末结算`);
 
-    // 限时封印到期结算（当前规则为永久封印，此处为空转；保留生命周期入口）
-    for (const pid of this.aliveIds()) tickActionLocks(this, pid);
-    for (const pid of this.aliveIds()) tickPlayerStatuses(this, pid);
-
     // 角色回合末钩子
     for (const pid of this.aliveIds()) {
       const cd = this.charDef(pid);
       if (cd.onRoundEnd) cd.onRoundEnd({ game: this });
     }
-    if ((this.phase as GamePhase) === 'over') return;
+    if (this.isOver()) return;
 
-    // 延迟事件：伍六七三刀 → 其他延迟伤害 → 大伊万爆炸（作者确认的结算顺序）。
+    // 延迟事件：按注册表 priority 排序结算（伍六七三刀 0 → 通用延迟伤害 1 → 大伊万 2，作者确认的顺序）。
+    // 具体事件的结算逻辑在各自角色文件里注册（deferred-registry.ts），引擎只做排序 / 顺延 / 分发。
     // settlingDeferred 期间淘汰不定胜负（同一发爆炸连杀两人时须统一判平局，见 checkWin）
-    const priority = (kind: string) =>
-      deferredPriority(kind) ?? (kind === 'wuliuqi-slash' ? 0 : kind === 'ivan' ? 2 : 1);
     const due = this.deferred
       .filter((d) => d.explodeRound <= this.roundNo)
-      .sort((a, b) => priority(a.kind) - priority(b.kind));
+      .sort((a, b) => deferredPriority(a.kind) - deferredPriority(b.kind));
     this.settlingDeferred = true;
     for (const ev of due) {
-      // 大伊万只在「分出胜负」的回合末引爆：平局回合跳过（事件保留，顺延至下一个分出胜负回合）
-      if (ev.kind === 'ivan' && !this.roundResolved) continue;
+      // 声明 skipOnTie 的事件只在「分出胜负」的回合末结算：平局回合跳过（事件保留，顺延至下一个分出胜负回合）
+      if (deferredMeta(ev.kind)?.skipOnTie && !this.roundResolved) continue;
       this.deferred = this.deferred.filter((d) => d.id !== ev.id);
-      // 伍六七三刀：对刀落瞬间房间内的存活玩家逐段 1 伤（平局回合同样落刀）
-      // 角色注册的延迟事件（如老虎机炸弹/机子落地）
-      const custom = deferredHandler(ev.kind);
-      if (custom) {
-        custom(this, ev);
-        if ((this.phase as GamePhase) === 'over') break;
-        continue;
-      }
-      if (ev.kind === 'wuliuqi-slash') {
-        this.resolveSlash(ev);
-        if ((this.phase as GamePhase) === 'over') break;
+      const handler = deferredHandler(ev.kind);
+      if (handler) {
+        handler(this, ev);
+        if (this.isOver()) break;
         continue;
       }
       if (ev.kind === 'damage' && ev.payload) {
         this.log('deferred', `延迟伤害结算：${String((ev.payload as { label?: string }).label || '')}`);
         this.applyDamage(ev.payload as DamageRequest & { label?: string });
-      } else if (ev.kind === 'ivan') {
-        const members = this.roomMembers(ev.room);
-        // 结构化 data（V3 演出链）：爆炸房间 + 投掷来源，供落点/冲击波演出
-        this.log('deferred', `💥 大伊万在 ${ev.room} 爆炸！爆炸时房间内成员：${members.length ? members.map((pid) => this.players[pid].name).join('、') : '（无存活玩家）'}`,
-          { room: ev.room, source: ev.source ?? null }, true);
-        this.absorbRoomDamage(ev.room, { amount: 999999, source: ev.source, dtype: 'special', tag: 'ivan' });
-        const ivanGroup = this.nextGroupId();
-        for (const pid of members) {
-          this.applyDamage({
-            target: pid,
-            // 极高伤害数值替代专用秒杀机制（作者确认，Issue #6）：对当前血量体系等效即死，
-            // 走普通扣血管线（HP 归零淘汰，战绩按实际损失血量计）
-            amount: 999999,
-            source: ev.source,
-            dtype: 'special',
-            aoe: true, // 房间级毁灭：躲藏/隐身不提供保护（卡片原文「毁灭此房所有生物」；同伍六七 AOE 语义）
-            noReflect: true,
-            tag: 'ivan',
-            groupId: ivanGroup,
-          });
-        }
       }
     }
     try {
@@ -1764,10 +1686,13 @@ export class Game implements GameLike {
 
     // 持续状态结算（燃烧等）：所有回合都结算，包含平局回合与延迟事件之后
     this.tickStatuses();
-    if ((this.phase as GamePhase) === 'over') return;
+    if (this.isOver()) return;
 
     // 回合末触发的技能判定（例：大伊万炸死马保国 → 不讲武德）：先暂停收拳，结算完再收尾
-    if (this.enterJudgeIfPending('endRound')) return;
+    if (this.pauseForPendingJudges(() => {
+      this.phase = 'roundEnd';
+      this.finishEndRound();
+    })) return;
     this.finishEndRound();
   }
 
@@ -1788,17 +1713,14 @@ export class Game implements GameLike {
     this.queue = [];
     this.actIndex = 0;
     // 二次判定（排序）交互状态：每回合重置
-    this.orderQueue = [];
+    this.ordering = new OrderingSession([]);
     this.orderGroup = [];
-    this.orderOrder = [];
     this.orderPending = {};
     this.orderSubmittedIds = [];
-    this.orderSub = 0;
     // 技能判定（太极/五连鞭/不讲武德）状态：新回合不应残留
     this.judgeQueue = [];
     this.activeJudge = null;
-    this.judgeResume = null;
-    this.judgeResumeHook = null;
+    this.judgeContinuation = undefined;
     this.triggerQueue = [];
     this.triggerActor = null;
     this.triggerResume = null;
@@ -1810,7 +1732,7 @@ export class Game implements GameLike {
     for (const pid of this.aliveIds()) {
       this.charDef(pid).onRoundStart?.({ game: this, player: pid });
     }
-    if ((this.phase as GamePhase) === 'over') return;
+    if (this.isOver()) return;
     // 注意：领域（char.domain / domainHolder）是场地状态，跨回合持续保留，
     // 这里**不清除**；只有被其他领域覆盖或持有者淘汰时才失效。
     this.phase = 'rps1';

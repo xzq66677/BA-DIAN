@@ -564,8 +564,11 @@ describe('真实浏览器端到端', { timeout: 120000 }, () => {
       expect(room.submitThrow(a, 'scissors').ok).toBe(true);
       expect(room.submitThrow(b, 'rock').ok).toBe(true);
       expect(room.submitAction(b, { type: 'move', room: from }).ok).toBe(true);
-      await expect(host.locator('.battle-movement')).toContainText(`宿主鬼影 ${to} → ${from}`);
-      await expect(host.locator('.battle-movement')).toContainText(`移动鬼影 ${to} → ${from}`);
+      // 当前演出队列可能仍在播放附身及技能触发。按浏览器帧检查同一横幅里的两位移动者。
+      await host.waitForFunction((expected) => {
+        const banner = document.querySelector('.battle-movement');
+        return !!banner && expected.every((text) => banner.textContent?.includes(text));
+      }, [`宿主鬼影 ${to} → ${from}`, `移动鬼影 ${to} → ${from}`], { timeout: 15000 });
       await expect(aPlate).toHaveAttribute('data-room', from);
       await expect(bPlate).toHaveAttribute('data-room', from);
 

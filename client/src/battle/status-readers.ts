@@ -94,6 +94,19 @@ const readCharacter: PlayerStatusReader = (p, context) => {
 };
 
 /**
+ * 通用状态效果（不绑定角色，任何角色中了都显示）：新增此类状态只需在此登记，
+ * 与服务端 `shared/src/statuses.ts` 的注册表一一对应。
+ */
+const GENERIC_EFFECT_PRESENTATION: Record<string, { icon: string; label: string; detail: string; tone: StatusTone }> = {
+  crippled: {
+    icon: '💀',
+    label: '废人弱',
+    detail: '每回合初次判定输掉即当场自爆淘汰。',
+    tone: 'bad',
+  },
+};
+
+/**
  * 公开状态效果（`PlayerState.effects`）：按 kind 白名单读取。
  * 新增状态时只需在此登记读取器，无需修改血条/弹窗组件。
  */
@@ -102,6 +115,18 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
   const items: PlayerStatusItem[] = [];
   for (const effect of p.effects ?? []) {
     const source = effect.source ? context.players.find((other) => other.id === effect.source) : undefined;
+    const generic = GENERIC_EFFECT_PRESENTATION[effect.kind];
+    if (generic) {
+      items.push({
+        key: `status-${effect.kind}`,
+        icon: generic.icon,
+        label: generic.label,
+        value: '生效中',
+        detail: generic.detail,
+        tone: generic.tone,
+      });
+      continue;
+    }
     if (effect.kind === 'burning') {
       items.push({
         key: 'status-burning',
@@ -209,20 +234,12 @@ const readSlotHero: PlayerStatusReader = (p) => {
   return items;
 };
 
-/** 通用状态与行动封印（不绑定具体角色，任何角色中了都会显示） */
-const GENERIC_STATUS_PRESENTATION: Record<string, { icon: string; detail: string; tone: StatusTone }> = {
-  crippled: {
-    icon: '💀',
-    detail: '「废人弱」：每回合初次判定输掉即当场自爆淘汰。',
-    tone: 'bad',
-  },
-};
-
+/** 行动封印 + 旧版通用状态投影（`statuses` 已并入 `effects`，此处仅兼容旧回放） */
 const readGenericStatuses: PlayerStatusReader = (p) => {
   if (!p.alive) return [];
   const items: PlayerStatusItem[] = [];
   for (const s of p.statuses ?? []) {
-    const known = GENERIC_STATUS_PRESENTATION[s.kind];
+    const known = GENERIC_EFFECT_PRESENTATION[s.kind];
     items.push({
       key: `status-${s.kind}`,
       icon: known?.icon ?? '🔹',

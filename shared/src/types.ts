@@ -51,11 +51,11 @@ export interface ActionLock {
 }
 
 /**
- * 通用玩家状态（公开）：可以施加在任何角色身上。
- * 生命周期：施加 → 生效 → 到期/移除 → 死亡清理（见 shared/src/player-statuses.ts）。
+ * @deprecated 旧版「通用状态」投影。已并入 `PlayerState.effects`（`StatusDef` 注册表）；
+ * 仅保留给旧回放/旧快照反序列化，新代码不得写入。
  */
 export interface PlayerStatus {
-  /** 状态种类（如 `crippled`）；行为由注册的处理器决定，UI 由状态读取器白名单渲染 */
+  /** 状态种类（如 `crippled`） */
   kind: string;
   /** 展示文案（施加时记录） */
   label?: string;
@@ -114,14 +114,10 @@ export interface PlayerState {
   hidden: boolean;
   /** 隐身状态（与躲藏类似但来源不同，如部分角色被动） */
   invisible: boolean;
-  /** 权威状态效果（燃烧等持续效果）；快照只投影公开字段 */
+  /** 权威状态效果（燃烧、废人弱等持续效果）；快照只投影公开字段 */
   effects?: ActiveStatusEffect[];
   /** 角色私有运行状态（拔棍状态、领域、瞄准、辱骂层数、判定历史等） */
   char: CharRuntimeState;
-  /** 行动封印（公开信息：谁被封了什么，场上所有人都能看到） */
-  actionLocks?: ActionLock[];
-  /** 通用状态（公开：废人弱、中毒、燃烧等后续状态走这里） */
-  statuses?: PlayerStatus[];
 }
 
 /** 技能内判定（马保国系能力）的类别 */
@@ -138,8 +134,10 @@ export interface SkillJudgeOptions {
   rounds: number;
   /** 日志与界面标题，如「太极判定」「五连鞭第 3 鞭」 */
   label: string;
-  /** 平局是否立即重赛（不消耗局数）：狂猎受击判定「再来一把」 */
+  /** 平局是否立即重赛（不消耗局数）：狂猎受击判定「再来一把」、五连鞭「平局不计局数」 */
   rerollTie?: boolean;
+  /** 判定结算可能淘汰对手：只剩对手一名幸存者时，终局判定须等本判定结算完（如「不讲武德」） */
+  lethalToOpponent?: boolean;
   /** 全部局数结算后的回调（wins = 己方获胜局数；lastResult = 最后一局结果） */
   resolve: (wins: number, rounds: number, lastResult?: 'win' | 'lose' | 'tie') => void;
 }
