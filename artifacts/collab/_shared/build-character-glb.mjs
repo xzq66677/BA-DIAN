@@ -81,33 +81,166 @@ export function decorateBee(h) {
   return wings;
 }
 
-/** 麦克雷外观：宽檐帽、红色披风/poncho、胡茬、雪茄、右手左轮。 */
+/** 麦克雷外观：西部牛仔——宽檐帽、serape 披风、子弹带、枪套、皮靴马刺、机械左臂、雪茄、左轮。 */
 export function decorateMcree(h) {
-  const leather = std(0x4a2e1c, 0.78, 0.04);
-  const red = std(0x8f2f27, 0.68, 0.04, { side: THREE.DoubleSide });
-  const gold = std(0xd8b04a, 0.4, 0.45);
+  const leather = std(0x4a2e1c, 0.84, 0.03);
+  const leatherDark = std(0x2f1d13, 0.9, 0.02);
+  const red = std(0x8f2f27, 0.72, 0.04, { side: THREE.DoubleSide });
+  const redDark = std(0x5e1d1a, 0.8, 0.03);
+  const gold = std(0xd8b04a, 0.34, 0.55);
+  const brass = std(0xb58a3a, 0.4, 0.5);
+  const silver = std(0x9aa2a8, 0.28, 0.7);
+  const iron = std(0x4d5258, 0.42, 0.75);
+  const black = std(0x1c1814, 0.9, 0.02);
+  const beard = std(0x2b211a, 0.95, 0);
+  const ember = new THREE.MeshStandardMaterial({ color: 0xff7a1f, emissive: 0xff4a00, emissiveIntensity: 1.4, roughness: 0.4 });
+
+  // ── 帽子：宽檐、卷边、帽冠折痕、银扣 ──
   const hat = new THREE.Group();
   hat.name = 'CowboyHat';
   hat.position.y = 0.06;
   h.headTop.add(hat);
-  mesh(hat, 'CowboyHatBrim', new THREE.CylinderGeometry(0.31, 0.33, 0.035, 16), leather, [0, 0, 0]);
-  mesh(hat, 'CowboyHatCrown', new THREE.CylinderGeometry(0.15, 0.19, 0.2, 12), leather, [0, 0.115, 0]);
-  mesh(hat, 'CowboyHatBand', new THREE.CylinderGeometry(0.158, 0.158, 0.035, 12, 1, true), gold, [0, 0.06, 0]);
-  const poncho = mesh(h.torso, 'McreePoncho', new THREE.CylinderGeometry(0.3, 0.46, 0.56, 8, 1, true), red, [0, 0.3, 0]);
-  poncho.scale.z = 0.82;
-  mesh(h.torso, 'McreeBelt', new THREE.BoxGeometry(0.43, 0.08, 0.32), leather, [0, 0.03, 0]);
-  mesh(h.torso, 'McreeBuckle', new THREE.BoxGeometry(0.09, 0.07, 0.02), gold, [0, 0.03, 0.17]);
-  const head = h.root.getObjectByName('Head');
-  mesh(head, 'McreeBeard', new THREE.BoxGeometry(0.19, 0.1, 0.08), std(0x2b211a, 0.9), [0, -0.11, 0.16]);
-  mesh(head, 'McreeCigar', new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), std(0x6b3b1f, 0.8), [0.11, -0.06, 0.19], [Math.PI / 2, 0, 0.2]);
-  const revolver = buildProp('revolver').hand;
-  if (revolver) {
-    revolver.name = 'McreeRevolver';
-    h.handR.add(revolver);
+  mesh(hat, 'CowboyHatBrim', new THREE.CylinderGeometry(0.365, 0.345, 0.035, 20), leather, [0, 0, 0]);
+  const brimEdge = mesh(hat, 'CowboyHatBrimEdge', new THREE.TorusGeometry(0.35, 0.014, 6, 24), leatherDark, [0, 0.008, 0]);
+  brimEdge.rotation.x = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    mesh(hat, `CowboyHatCurl${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.15, 0.025, 0.1), leather,
+      [side * 0.22, 0.02, 0], [0, 0, side * 0.22]);
   }
+  mesh(hat, 'CowboyHatCrown', new THREE.CylinderGeometry(0.145, 0.195, 0.22, 12), leather, [0, 0.125, 0]);
+  mesh(hat, 'CowboyHatCrease', new THREE.BoxGeometry(0.022, 0.018, 0.19), leatherDark, [0, 0.238, 0]);
+  mesh(hat, 'CowboyHatBand', new THREE.CylinderGeometry(0.162, 0.162, 0.045, 12, 1, true), gold, [0, 0.055, 0]);
+  mesh(hat, 'CowboyHatConcho', new THREE.CylinderGeometry(0.03, 0.03, 0.014, 8), silver,
+    [0, 0.062, 0.158], [Math.PI / 2, 0, 0]);
+
+  // ── 领巾：红布 + 结 + 两条下垂布尾 ──
+  mesh(h.torso, 'McreeBandana', new THREE.CylinderGeometry(0.13, 0.17, 0.1, 8, 1, true), redDark, [0, 0.43, 0.01]);
+  mesh(h.torso, 'McreeBandanaKnot', new THREE.SphereGeometry(0.055, 6, 6), redDark, [0, 0.37, 0.14]);
+  mesh(h.torso, 'McreeBandanaTailL', new THREE.BoxGeometry(0.07, 0.16, 0.018), red, [-0.045, 0.28, 0.155], [0, 0, -0.28]);
+  mesh(h.torso, 'McreeBandanaTailR', new THREE.BoxGeometry(0.06, 0.13, 0.018), red, [0.04, 0.3, 0.15], [0, 0, 0.22]);
+
+  // ── serape 披风：四角下垂 + 金色/黑色织带，避免圆筒裙感 ──
+  const poncho = mesh(h.torso, 'McreePoncho', new THREE.CylinderGeometry(0.29, 0.38, 0.28, 4, 1, true), red,
+    [0, 0.32, 0], [0, Math.PI / 4, 0]);
+  poncho.scale.z = 0.82;
+  for (const [y, color, height, name] of [
+    [0.19, black, 0.04, 'McreeSerapeStripeBlack'],
+    [0.235, gold, 0.028, 'McreeSerapeStripeGold'],
+    [0.435, gold, 0.022, 'McreeSerapeCollarTrim'],
+  ]) {
+    const band = mesh(h.torso, name, new THREE.CylinderGeometry(0.375, 0.378, height, 4, 1, true), color,
+      [0, y, 0], [0, Math.PI / 4, 0]);
+    band.scale.z = 0.82;
+  }
+  // 肩部披层，让披风不是从脖子直接张开
+  const shoulderDrape = mesh(h.torso, 'McreeShoulderDrape', new THREE.CylinderGeometry(0.31, 0.4, 0.15, 8, 1, true), red,
+    [0, 0.46, 0]);
+  shoulderDrape.scale.z = 0.85;
+  // 外套后摆：两片长下摆 + 金边，站立时有牛仔风衣轮廓
+  for (const side of [-1, 1]) {
+    mesh(h.torso, `McreeCoatTail${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.17, 0.5, 0.035), leatherDark,
+      [side * 0.17, -0.11, -0.15], [0.04, side * 0.06, side * 0.035]);
+    mesh(h.torso, `McreeCoatTailTrim${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.17, 0.035, 0.04), brass,
+      [side * 0.17, -0.35, -0.145]);
+  }
+  // 外套领口
+  mesh(h.torso, 'McreeCoatCollar', new THREE.BoxGeometry(0.36, 0.1, 0.08), leather, [0, 0.47, -0.06], [-0.18, 0, 0]);
+
+  // ── 内搭马甲 / 衬衫 / 扣子 ──
+  for (const side of [-1, 1]) {
+    mesh(h.torso, `McreeVest${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.11, 0.32, 0.028), leather,
+      [side * 0.1, 0.29, 0.152], [0, 0, side * 0.07]);
+    for (let i = 0; i < 3; i++) {
+      mesh(h.torso, `McreeVestStud${side < 0 ? 'L' : 'R'}${i}`, new THREE.SphereGeometry(0.014, 5, 5), gold,
+        [side * 0.1, 0.17 + i * 0.085, 0.172]);
+    }
+  }
+
+  // ── 枪带 / 弹链 / 银扣 ──
+  mesh(h.torso, 'McreeGunBelt', new THREE.CylinderGeometry(0.228, 0.232, 0.095, 12, 1, true), leather, [0, 0.02, 0]);
+  mesh(h.torso, 'McreeBuckle', new THREE.BoxGeometry(0.105, 0.085, 0.026), gold, [0, 0.02, 0.17]);
+  mesh(h.torso, 'McreeBuckleInset', new THREE.BoxGeometry(0.055, 0.045, 0.02), leatherDark, [0, 0.02, 0.184]);
+  for (let i = 0; i < 7; i++) {
+    const x = -0.15 + i * 0.05;
+    mesh(h.torso, `McreeBulletLoop${i}`, new THREE.BoxGeometry(0.038, 0.055, 0.025), leatherDark, [x, 0.015, 0.17]);
+    mesh(h.torso, `McreeBullet${i}`, new THREE.CylinderGeometry(0.012, 0.012, 0.045, 6), brass, [x, 0.02, 0.19]);
+  }
+  // 斜挎弹链：从右肩到左腰，带 6 发子弹
+  mesh(h.torso, 'McreeBandolier', new THREE.BoxGeometry(0.075, 0.5, 0.035), leatherDark, [0.01, 0.33, 0.245], [0, 0, 0.62]);
+  for (let i = 0; i < 6; i++) {
+    mesh(h.torso, `McreeBandolierBullet${i}`, new THREE.CylinderGeometry(0.013, 0.013, 0.04, 6), brass,
+      [-0.073 + i * 0.039, 0.16 + i * 0.062, 0.268], [Math.PI / 2, 0, 0]);
+  }
+
+  // ── 右髋枪套 + 备用左轮握把 ──
+  mesh(h.torso, 'McreeHolster', new THREE.BoxGeometry(0.095, 0.19, 0.075), leather, [0.245, -0.03, 0.035], [0, 0, -0.12]);
+  mesh(h.torso, 'McreeHolsterFlap', new THREE.BoxGeometry(0.105, 0.07, 0.08), leatherDark, [0.245, 0.045, 0.04], [0, 0, -0.12]);
+  mesh(h.torso, 'McreeHolsterStud', new THREE.SphereGeometry(0.024, 6, 6), gold, [0.245, 0.02, 0.082]);
+  mesh(h.torso, 'McreeHolsterGrip', new THREE.BoxGeometry(0.035, 0.1, 0.035), std(0x5a3a24, 0.75, 0.02),
+    [0.245, 0.11, 0.035], [0, 0, 0.28]);
+
+  // ── 机械左臂：金属套筒 + 金色环 + 红色能量核 ──
+  mesh(h.armL.pivot, 'McreeBionicSleeve', new THREE.CylinderGeometry(0.078, 0.07, 0.23, 8), iron, [0, -0.31, 0]);
+  for (const y of [-0.22, -0.4]) {
+    mesh(h.armL.pivot, `McreeBionicRing${y}`, new THREE.CylinderGeometry(0.082, 0.082, 0.025, 8), gold, [0, y, 0]);
+  }
+  mesh(h.armL.pivot, 'McreeBionicCore', new THREE.BoxGeometry(0.05, 0.06, 0.02), ember, [0, -0.31, 0.075]);
+  // 手套 + 袖口
+  for (const side of [-1, 1]) {
+    const arm = side < 0 ? h.armL : h.armR;
+    mesh(arm.pivot, `McreeGlove${side < 0 ? 'L' : 'R'}`, new THREE.SphereGeometry(0.082, 8, 8), leatherDark, [0, -0.48, 0.01]);
+    mesh(arm.pivot, `McreeGloveCuff${side < 0 ? 'L' : 'R'}`, new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), gold, [0, -0.415, 0]);
+  }
+
+  // ── 皮靴 / 马刺 / 护腿 ──
+  for (const side of [-1, 1]) {
+    const leg = side < 0 ? h.legL : h.legR;
+    mesh(leg.pivot, `McreeBootShaft${side < 0 ? 'L' : 'R'}`, new THREE.CylinderGeometry(0.078, 0.088, 0.25, 8), leather, [0, -0.37, 0]);
+    mesh(leg.pivot, `McreeBootHeel${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.11, 0.055, 0.1), leatherDark, [0, -0.5, -0.045]);
+    mesh(leg.pivot, `McreeChap${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.07, 0.3, 0.15), leatherDark,
+      [side * 0.08, -0.25, 0]);
+    const spur = mesh(leg.pivot, `McreeSpur${side < 0 ? 'L' : 'R'}`, new THREE.TorusGeometry(0.055, 0.009, 5, 12), silver,
+      [0, -0.46, -0.1]);
+    spur.rotation.x = Math.PI / 2;
+    mesh(leg.pivot, `McreeSpurRowel${side < 0 ? 'L' : 'R'}`, new THREE.CylinderGeometry(0.026, 0.026, 0.012, 8), gold,
+      [0, -0.46, -0.155], [Math.PI / 2, 0, 0]);
+  }
+
+  // ── 面部：络腮胡 / 胡须 / 鼻子 / 雪茄 / 鬓角 ──
+  const head = h.root.getObjectByName('Head');
+  if (head) {
+    mesh(head, 'McreeBeard', new THREE.BoxGeometry(0.235, 0.13, 0.065), beard, [0, -0.105, 0.19]);
+    mesh(head, 'McreeMustache', new THREE.BoxGeometry(0.13, 0.032, 0.03), beard, [0, -0.028, 0.225]);
+    mesh(head, 'McreeNose', new THREE.SphereGeometry(0.035, 6, 5), std(0xd9a27e, 0.75, 0), [0, 0.0, 0.215]);
+    for (const side of [-1, 1]) {
+      mesh(head, `McreeSideburn${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.04, 0.11, 0.045), beard,
+        [side * 0.19, -0.015, 0.125]);
+    }
+    mesh(head, 'McreeCigar', new THREE.CylinderGeometry(0.012, 0.014, 0.17, 5), std(0x6b3b1f, 0.85, 0),
+      [0.12, -0.065, 0.23], [Math.PI / 2, 0, 0.15]);
+    mesh(head, 'McreeCigarEmber', new THREE.SphereGeometry(0.018, 6, 6), ember, [0.12, -0.065, 0.318]);
+    for (const side of [-1, 1]) {
+      mesh(head, `McreeBrow${side < 0 ? 'L' : 'R'}`, new THREE.BoxGeometry(0.065, 0.018, 0.02), beard,
+        [side * 0.075, 0.075, 0.205], [0, 0, side * -0.12]);
+    }
+  }
+
+  // ── 右手左轮（更清晰的枪管 / 转轮 / 木柄 / 准星） ──
+  const revolver = new THREE.Group();
+  revolver.name = 'McreeRevolver';
+  mesh(revolver, 'McreeRevolverBarrel', new THREE.CylinderGeometry(0.038, 0.038, 0.4, 10), silver, [0, 0.035, 0.2], [Math.PI / 2, 0, 0]);
+  mesh(revolver, 'McreeRevolverUnderlug', new THREE.BoxGeometry(0.055, 0.04, 0.24), iron, [0, -0.005, 0.15]);
+  mesh(revolver, 'McreeRevolverCylinder', new THREE.CylinderGeometry(0.068, 0.068, 0.11, 10), brass, [0, 0.025, 0.0], [Math.PI / 2, 0, 0]);
+  mesh(revolver, 'McreeRevolverFrame', new THREE.BoxGeometry(0.06, 0.085, 0.18), iron, [0, 0.02, -0.01]);
+  mesh(revolver, 'McreeRevolverGrip', new THREE.BoxGeometry(0.07, 0.22, 0.075), std(0x5a3a24, 0.72, 0.02),
+    [0, -0.12, -0.07], [-0.3, 0, 0]);
+  mesh(revolver, 'McreeRevolverHammer', new THREE.BoxGeometry(0.035, 0.055, 0.05), silver, [0, 0.075, -0.09], [0.35, 0, 0]);
+  mesh(revolver, 'McreeRevolverSight', new THREE.BoxGeometry(0.012, 0.035, 0.02), gold, [0, 0.075, 0.36]);
+  mesh(revolver, 'McreeRevolverLanyard', new THREE.TorusGeometry(0.035, 0.006, 5, 10), brass, [0, -0.22, -0.09]);
+  h.handR.add(revolver);
+
   return [];
 }
-
 function applyPose(h, id, clip, t) {
   if (clip === 'idle') return h.idle(t);
   if (clip === 'walk') return h.walk(t);

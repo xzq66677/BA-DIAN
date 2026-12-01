@@ -7,7 +7,7 @@
   "status": "candidate-ready-for-review",
   "integrationStatus": "integrated",
   "generatedAsset": "model/mcree.glb",
-  "sha256": "55527367f278986eb6ad462bc51796776b24be6a4281a9c138df21913459836f",
+  "sha256": "5ae6eb921e79220adff9fdd7d35a2ec8788c1d13b49d0b3fae6f37ccede11263",
   "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
