@@ -43,6 +43,8 @@ export function serializeSnapshot(game: Game): GameSnapshot {
     orderReveal: game.orderRevealInfo(),
     /** 技能内判定（马保国系）：进行中的出拳面板数据；非判定阶段为 null */
     judge: game.skillJudgeView(),
+    /** 找人判定：等待发起者挑选对手（小撸哥复活等） */
+    duel: game.duelView(),
     /** 当前行动者由状态 / 在场角色提供的附加行动（服务端权威，客户端只展示） */
     extraActions: game.extraActionViews(currentActor, extra),
     actionDisabledReasons: game.actionDisabledReasons(currentActor, extra),

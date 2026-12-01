@@ -115,6 +115,15 @@ export function resolveDamage(
   if (stats[tp.id]) stats[tp.id].damageTaken += dealt;
   if (req.source && req.source !== tp.id && stats[req.source]) stats[req.source].damageDealt += dealt;
 
+  // 4b. 结算后钩子（按部位/分身记账的角色在此同步自己的状态；可修改 hp/maxHp）
+  const damagedHook = game.charDef(tp.id).onDamaged;
+  if (damagedHook) {
+    damagedHook({ game, player: tp.id, req, applied });
+    applied.finalTarget = req.target;
+    const after = game.players[req.target];
+    if (after) tp = after;
+  }
+
   // 5. 附加效果（转移伤害不随转移）：状态类效果走状态注册表，未知效果安全降级为日志
   if (req.effects && req.effects.length > 0 && !req.transferred) {
     for (const effect of req.effects) {

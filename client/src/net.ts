@@ -209,6 +209,10 @@ class Net {
   submitBerserk(code: string, playerId: string, token: string, targetId: string) {
     return this.emit('game:berserk', { code, playerId, token, targetId });
   }
+  /** 找人判定：发起者指定判定对手（小撸哥复活 / 不讲武德） */
+  submitDuelTarget(code: string, playerId: string, token: string, targetId: string) {
+    return this.emit('game:duelTarget', { code, playerId, token, targetId });
+  }
 }
 
 export const net = new Net();

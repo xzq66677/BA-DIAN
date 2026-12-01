@@ -17,6 +17,7 @@ const rigs: Record<string, { id: string; extra?: Extra }> = {
   'hero-today': { id: 'hero-today-v1', extra: r => { expect(r.root.getObjectByName('spin')).toBeTruthy(); } },
   dajianke: { id: 'dajianke-v1', extra: r => { expect(r.root.getObjectByName('spin')).toBeTruthy(); } },
   dapihuai: { id: 'dapihuai-v1', extra: r => { expect(new THREE.Box3().setFromObject(r.root, true).max.y).toBeLessThan(1.1); } },
+  luge: { id: 'luge-v1' },
   default: { id: 'nobody-v1' },
 };
 

@@ -2,6 +2,7 @@ import { characterAi } from './ai-strategies.js';
 import type { CharDef } from '../chardef.js';
 import { mentalKill } from '../mental.js';
 import { fmtNum } from '../types.js';
+import { requestDuel } from '../duel.js';
 
 /** 4. 马保国：混元形意太极（受伤判定反弹）、闪电五连鞭、不讲武德 */
 export const mabaoguo: CharDef = {
@@ -84,20 +85,14 @@ export const mabaoguo: CharDef = {
     };
     game.log('trigger', `⚡ 不讲武德！${game.players[victim].name} 被击杀，与 ${game.players[killer].name} 进行 5 局判定`, undefined, true);
 
-    if (game.rules.skillJudgeMode === 'serverRoll') {
-      let wins = 0;
-      for (let i = 1; i <= 5; i++) {
-        const r = game.rollJudge(victim, killer, `不讲武德第${i}局`);
-        if (r === 'win') wins++;
-      }
-      settle(wins);
-      return;
-    }
-    game.requestJudge({
-      kind: 'bujiangwude', owner: victim, opponent: killer, rounds: 5, label: '不讲武德',
+    // 通用「找人判定」接口：对手固定为击杀者（pool 只有他），serverRoll 直接代掷、player 模式暂停收拳
+    requestDuel(game, {
+      kind: 'bujiangwude', label: '不讲武德', owner: victim, rounds: 5,
       // 可能带走最后一名幸存者：终局判定须等本判定结算完（引擎按此元数据让路）
       lethalToOpponent: true,
+      policy: { pool: [killer], preferred: killer, auto: 'preferred' },
       resolve: (wins) => settle(wins),
+      onNoTarget: () => game.log('trigger', `⚡ 不讲武德：击杀者已不在场，判定取消`, undefined, true),
     });
   },
   actions: [
