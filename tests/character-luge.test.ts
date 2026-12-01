@@ -45,7 +45,7 @@ function qualify(g: Game, winPid: string): void {
   expect(g.phase).toBe('act');
 }
 
-const bodiesOf = (g: Game, pid: string) => (g.charState(pid) as { bodies: { hp: number; maxHp: number; clone: boolean }[] }).bodies;
+const bodiesOf = (g: Game, pid: string) => (g.charState(pid) as { bodies: { hp: number; maxHp: number; clone: boolean; gen?: number }[] }).bodies;
 const summary = (g: Game, pid: string) => bodiesOf(g, pid).map((b) => `${b.hp}/${b.maxHp}`).join(',');
 
 describe('小撸哥：分身分裂', () => {
@@ -278,6 +278,24 @@ describe('小撸哥：最后一个小撸哥的复活判定', () => {
     expect((game.charState('L') as { judgeUses: number }).judgeUses).toBe(1);
     expect(game.players.B.hp).toBe(0); // 无业游民 2 血，被扣 2 血
     expect(game.players.B.alive).toBe(false);
+  });
+
+  it('复活的次级小撸哥是最后一级：不能再分裂', () => {
+    let game: Game | null = null;
+    for (let seed = 300; seed < 400; seed++) {
+      const probe = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], seed);
+      probe.players.B.hp = 99; probe.players.B.maxHp = 99;
+      probe.applyDamage({ target: 'L', amount: 10, source: 'B', dtype: 'physical' });
+      if (probe.players.L.alive) { game = probe; break; }
+    }
+    expect(game).not.toBeNull();
+    const g = game!;
+    expect(bodiesOf(g, 'L').length).toBe(1);
+    expect(bodiesOf(g, 'L')[0].gen).toBe(2); // 最后一级
+    qualify(g, 'L');
+    const res = g.submitAction('L', { type: 'splitBody' });
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('最后一级');
   });
 
   it('判定失败则淘汰', () => {

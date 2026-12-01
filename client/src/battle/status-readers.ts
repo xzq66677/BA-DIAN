@@ -258,7 +258,7 @@ const readLuge: PlayerStatusReader = (p) => {
     icon: '🎲',
     label: '复活判定',
     value: `已用 ${Math.min(uses, 3)}/3 次`,
-    detail: '最后一个小撸哥倒下时自己挑一名存活对手三局判定，赢满 2 局扣对方 2 血并变回 1 血次级小撸哥；对同一人最多 2 次。',
+    detail: '最后一个小撸哥倒下时自己挑一名存活对手三局判定，赢满 2 局扣对方 2 血并变回 1 血次级小撸哥（最后一级，不能再分裂）；对同一人最多 2 次。',
     tone: uses >= 3 ? 'warn' : 'neutral',
   });
   return items;

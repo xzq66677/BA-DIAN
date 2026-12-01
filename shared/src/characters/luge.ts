@@ -25,7 +25,7 @@
  *  - **分裂出来的分身**每次攻击后血量上限 -1（最低 1，并同步压低当前血量）；本体不衰减。
  *  - 最后一个分身倒下时：通过通用「找人判定」接口（shared/src/duel.ts）挑对手——真人自己选，
  *    AI/超时/自动化取伤害来源或最弱敌人；三局两胜，赢满 2 局扣对方 2 血、
- *    自己以「次级小撸哥」（1 血、攻击 1，可重新分裂两次）复活；失败或次数用尽（全局 3 次、
+ *    自己以「次级小撸哥」（1 血、攻击 1，**最后一级，不能再分裂**）复活；失败或次数用尽（全局 3 次、
  *    同一人 2 次）则正常淘汰。
  *  - 分身靠分裂与复活续命，不能主动「回复」回满血（与骷髅、狂猎等角色的既有口径一致）。
  */
@@ -173,7 +173,7 @@ const bodySummary = (s: LugeState) => s.bodies.map((b) => `${fmtNum(b.hp)}/${fmt
 export const lugeChar: CharDef = {
   id: LUGE_CHAR_ID,
   name: '小撸哥',
-  desc: `血量4、攻击2（1 个本体）。分裂最多两代（每个分身最多再分一次）：受击（普通攻击、单次≤4 伤、命中后该分身还活着）时，只有被打中的那个分身一分为二（血量与上限各对半，其余分身不动）；也可消耗行动主动分裂，把还能分裂的分身各分一次。4/4 挨一下变 2 个 1.5/2，再把其中一个打分裂是 3 个，两个都分过才到 4 个；总量始终守恒。单体攻击只打一个分身且伤害不溢出——最多同时杀死 1 个分身；范围伤害可一次带走多个。所有分身一起出手：初始本体 2 伤、分裂后每个分身 1 伤，基础攻击打一个目标，「分身集火」可把总伤害分配给多名同房间目标。分裂体每次攻击后血量上限 -1（最低 1 血）。最后一个分身倒下时可对任意存活玩家进行三局判定（玩家自己挑对手；赢满 2 局扣对方 2 血并变回 1 血次级小撸哥；最多 3 次，对同一人最多 2 次），判定失败即淘汰。无法主动「回复」。`,
+  desc: `血量4、攻击2（1 个本体）。分裂最多两代（每个分身最多再分一次）：受击（普通攻击、单次≤4 伤、命中后该分身还活着）时，只有被打中的那个分身一分为二（血量与上限各对半，其余分身不动）；也可消耗行动主动分裂，把还能分裂的分身各分一次。4/4 挨一下变 2 个 1.5/2，再把其中一个打分裂是 3 个，两个都分过才到 4 个；总量始终守恒。单体攻击只打一个分身且伤害不溢出——最多同时杀死 1 个分身；范围伤害可一次带走多个。所有分身一起出手：初始本体 2 伤、分裂后每个分身 1 伤，基础攻击打一个目标，「分身集火」可把总伤害分配给多名同房间目标。分裂体每次攻击后血量上限 -1（最低 1 血）。最后一个分身倒下时可对任意存活玩家进行三局判定（玩家自己挑对手；赢满 2 局扣对方 2 血并变回 1 血次级小撸哥——最后一级，不能再分裂；最多 3 次，对同一人最多 2 次），判定失败即淘汰。无法主动「回复」。`,
   hp: LUGE_BODY_MAX * START_BODIES,
   attack: LUGE_ATTACK_MAIN,
   attackType: 'melee',
@@ -325,12 +325,12 @@ export const lugeChar: CharDef = {
       if (game.phase === 'over') return;
       const self = game.getPlayer(player);
       if (wins >= REVIVE_WINS) {
-        st2.bodies = [{ hp: 1, maxHp: 1, clone: true, gen: 0 }];
+        st2.bodies = [{ hp: 1, maxHp: 1, clone: true, gen: LUGE_MAX_SPLITS }];
         self.alive = true;
         self.hidden = false;
         self.invisible = false;
         sync(game, player);
-        game.log('trigger', `🪵 判定 ${wins}/${REVIVE_ROUNDS} 成功！${self.name} 变回次级小撸哥（1 血），${game.players[opponent].name} 被扣 ${REVIVE_PENALTY} 血`,
+        game.log('trigger', `🪵 判定 ${wins}/${REVIVE_ROUNDS} 成功！${self.name} 变回次级小撸哥（1 血，最后一级，不能再分裂），${game.players[opponent].name} 被扣 ${REVIVE_PENALTY} 血`,
           { pid: player, wins, rounds: REVIVE_ROUNDS, opponent }, true);
         game.roundSummary.push(`${self.name} 复活判定成功（变回次级小撸哥）`);
         if (game.players[opponent]?.alive) {
@@ -387,7 +387,7 @@ export const lugeChar: CharDef = {
         const s = state(ctx.game, ctx.actor);
         if (!Array.isArray(s.bodies) || s.bodies.length === 0) return '当前没有分身';
         if (s.bodies.length >= LUGE_MAX_BODIES) return `分身已达上限（${LUGE_MAX_BODIES} 个）`;
-        if (!s.bodies.some((b) => canSplitBody(s, b))) return `最多分裂两次（每个分身已分裂 ${LUGE_MAX_SPLITS} 次）`;
+        if (!s.bodies.some((b) => canSplitBody(s, b))) return '最后一级小撸哥不能再分裂';
         return null;
       },
       revealOnUse: '主动分裂',
