@@ -7,7 +7,7 @@
   "status": "candidate-ready-for-review",
   "integrationStatus": "integrated",
   "generatedAsset": "model/mcree.glb",
-  "sha256": "026154456234517f1ec703ed6516584c5830ea47f4efe7ba9c91e1307aca1815",
+  "sha256": "61a244d068103313043527ed411dcad8a4d0251cb9362bc1bb256db3f55d31af",
   "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -16,8 +16,8 @@
     "reason": "Explicit local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "stylized low-poly western gunslinger with a rounded, tapered torso: curled wide-brim hat, four-corner serape with black/gold trim, stubble and cigar, bandolier and cartridge loops, mechanical left arm with asymmetric pauldron, brass revolver in right hand",
-    "silhouette": "rounded western humanoid under a wide hat and short serape; tapered chest, sloped leather shoulders and a one-sided mechanical pauldron avoid a boxy silhouette; brass revolver at the right hip",
+    "style": "lean, long-legged stylized low-poly western gunslinger: V-taper chest, narrow waist, slim limbs and long legs under a curled wide-brim hat, short red serape, stubble and cigar, mechanical left arm and brass revolver",
+    "silhouette": "broad shoulders above a narrow waist, long thin legs and a compact serape; the wide curled hat remains the dominant western silhouette, while the old rounded belly/wide belt is gone",
     "palette": [
       "dark red",
       "brass gold",

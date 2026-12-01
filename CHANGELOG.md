@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-01 · 麦克雷体型改为西部牛仔
+
+### 变更
+- 重做麦克雷体型：胸廓改为上宽下窄的倒三角，腰带收进胸廓下缘，髋距和腿围收窄，腿部加长；去掉旧版的圆腹/梨形轮廓。
+- serape 缩短并收窄，外套后摆和领口同步收窄；保留宽檐帽、机械左肩、枪带、马刺、雪茄和左轮等西部牛仔识别件。
+- 重新生成并 meshopt 压缩 `mcree.glb`（90,316 B / 13 clips），更新 `asset-spec.json` 的 sha256 与美术描述。
+- 新透明立绘 `client/public/entrance/assets/characters3d/mcree.png` 已替换；入口选角、经典首页缩略图同步使用新图。
+- 入口 GLB 副本 `client/public/entrance/assets/models/mcree.glb` 已同步。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：19 assets OK。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：20/20 通过。
+- 默认入口选角 + GLB 预览、真实对局截图已复验；`scripts/verify-entrance-online.mjs` 13/13 PASS；全量 `npm test`：**1073 passed / 73 files**。
+
+---
+
 ## 2026-12-01 · 麦克雷「午时已到」：躲藏后打不到
 
 ### 变更

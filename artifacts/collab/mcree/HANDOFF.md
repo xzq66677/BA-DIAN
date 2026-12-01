@@ -2,7 +2,7 @@
 
 ## 资产
 
-- `model/mcree.glb`：meshopt 压缩，13 段动作，90,512 B。
+- `model/mcree.glb`：meshopt 压缩，13 段动作，90,316 B。
 - `asset-spec.json`：sha256、clip 时长、标准化与运行时契约。
 - `src/generate.mjs`：角色参数与 clip 清单；共享生成器在 `../_shared/build-character-glb.mjs`。
 - `preview/index.html`：Vite 下加载 GLB、逐段播放与截图预览。
@@ -54,6 +54,6 @@ CHROMIUM_PATH=/opt/vm/preinstall/ms-playwright/chromium-1169/chrome-linux/chrome
 
 - 无 root motion；翻滚为原地团身闪避，位移由场景层驱动。
 - 左轮朝向 +Z；朝镜头射击时枪管透视缩短属正常。
-- 躯干改为收腰圆截面，默认方肩块已隐藏；左肩机械护甲、右肩深色皮袖，手臂略外移避免被 serape 完全遮住。
+- 体型为宽肩窄腰、瘦长四肢的西部牛仔：胸廓上宽下窄、腰带收进胸廓下缘、腿加长变细；默认方肩块已隐藏，左肩机械护甲、右肩深色皮袖。
 - `roll` 当前是下蹲侧倾闪避，不是完整 360° 前滚，避免低模披风穿地。
 - 本轮修正了 `Humanoid` 头部相对躯干的高度（1.04 -> 0.64，`headHeight` 1.28 -> 1.46），修复 legacy 人形头部悬空；所有 legacy 角色共用该修正。
