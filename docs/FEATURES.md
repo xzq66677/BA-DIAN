@@ -110,7 +110,7 @@ API：
 
 ## 角色 3D 视觉（全员专属）与新增角色指引
 
-首 11 名角色有专属程序化 3D rig；第 12~15 名「佝偻弓箭手」「鬼影」「狂猎」「飞天水螅」暂用 legacy Humanoid + 专属配色/道具（未做专属 rig，符合「新增角色不需要等 3D」）。逐角色规格/QA/取证帧：
+首 11 名角色有专属程序化 3D rig；蜜蜂侠 / 麦克雷 / 小撸哥使用 GLB 协作资产（入口与战场共用同一套绑定/动作）；「佝偻弓箭手」「鬼影」「狂猎」「飞天水螅」暂用 legacy Humanoid + 专属配色/道具。逐角色规格/QA/取证帧：
 
 | 角色 | 记录 | 角色 | 记录 |
 |---|---|---|---|
@@ -121,7 +121,8 @@ API：
 | 马保国 | [characters/mabaoguo.md](characters/mabaoguo.md) | 无业游民 | [characters/nobody.md](characters/nobody.md) |
 | 五条悟 | 交接样例见 `plugins/character-pipeline/examples/first-character/`（已验收 V5.0-B） | 佝偻弓箭手 | [characters/hunchback-archer.md](characters/hunchback-archer.md) |
 | 鬼影 | [characters/ghost.md](characters/ghost.md) | 狂猎 | [characters/wild-hunt.md](characters/wild-hunt.md) |
-| 飞天水螅 | [characters/water-snake.md](characters/water-snake.md) | | |
+| 飞天水螅 | [characters/water-snake.md](characters/water-snake.md) | 蜜蜂侠 | GLB `bee-hero-glb-v2` · 9 clips |
+| 麦克雷 | GLB `mcree-glb-v2` · 13 clips | 小撸哥 | GLB `luge-glb-v2` · 10 clips |
 
 **新增角色时不需要等 3D**：把角色加进 `shared/src/characters/` 即可正常入局——客户端自动回退 legacy Humanoid（调色板未收录时用默认灰蓝、无道具）。后续要 3D 化时三步接入（见 `client/src/battle3d/characters/index.ts` 的 `registerCharacterRig`）：
 

@@ -19,15 +19,27 @@
 <script type="module">
 import * as THREE from 'three';
 import { createCharacterAsset, DEDICATED_CHAR_IDS } from '/src/battle3d/characters/index.ts';
+import { preloadCollaborationAssets } from '/src/battle3d/characters/collab-assets.ts';
 
 const params = new URLSearchParams(location.search);
+const requestedCollab = [...new Set([
+  params.get('char') ?? '',
+  ...(params.get('chars')?.split(',') ?? []),
+])].filter((id) => ['bee-hero', 'mcree', 'luge'].includes(id));
+if (requestedCollab.length) await preloadCollaborationAssets(requestedCollab);
 const stage = document.getElementById('stage');
 const label = document.getElementById('label');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const solo = params.get('solo') === '1';
+if (solo) {
+  document.documentElement.style.background = 'transparent';
+  document.body.style.background = 'transparent';
+  label.style.display = 'none';
+}
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: solo });
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x14161c);
+renderer.setClearColor(0x14161c, solo ? 0 : 1);
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -49,6 +61,7 @@ scene.add(ground);
 const grid = new THREE.GridHelper(8, 16, 0x556270, 0x2a303a);
 grid.position.y = 0.001;
 scene.add(grid);
+if (solo) { ground.visible = false; grid.visible = false; }
 
 let current = null; // { asset, group }
 
@@ -77,7 +90,8 @@ function fitCameraToRoot(root, view) {
     : view === 'side' ? new THREE.Vector3(1, 0.12, 0.13)
     : view === 'back' ? new THREE.Vector3(0, 0.12, -1)
     : new THREE.Vector3(0.66, 0.38, 0.82).normalize();
-  camera.position.copy(center).addScaledVector(dir, radius * 2.35 + 0.55);
+  const soloDist = solo ? Math.max(size.y * 1.9 + 0.15, size.x * 1.8 + 0.2) : radius * 2.35 + 0.55;
+  camera.position.copy(center).addScaledVector(dir, soloDist);
   camera.lookAt(center.x, center.y * 0.92, center.z);
 }
 

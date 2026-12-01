@@ -10,12 +10,13 @@
     "test:watch": "vitest",
     "dev:server": "tsx watch server/src/index.ts",
     "dev:client": "vite client",
-    "build": "npm run build:server && npm run build:client",
+    "build": "npm run build:server && npm run build:entrance && npm run build:client",
     "build:server": "tsc -p server/tsconfig.json",
     "typecheck:client": "tsc -p client/tsconfig.json",
     "build:client": "npm run typecheck:client && vite build client",
     "start": "node server/dist/server/src/index.js",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "build:entrance": "node scripts/build-entrance-bundle.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

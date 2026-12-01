@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-01 · GLB 资产与入口选角整合
+
+- **电影感入口**：角色池从 11 名扩展到 **14 名**，追加蜜蜂侠 / 麦克雷 / 小撸哥；入口 tab、3D 焦点预览、角色说明与 `CHAMPION xx / 14` 计数同步。
+- **GLB 预览链路**：入口 `menu-bundle.js` 由 `client/src/battle3d/render-entry.ts` 重建，暴露 `setCollaborationAssetUrl` / `preloadCollaborationAssets`；入口启动时预载 3 只 GLB，选中后直接复用真实 `createCharacterAsset`，不再落到 Humanoid 兜底。GLB 静态文件放在 `client/public/entrance/assets/models/`。
+- **入口立绘**：从 GLB 真实 WebGL 渲染生成透明底 620×820 角色图，接入入口 tab 与经典首页卡池；蜜蜂侠另出方形卡面图，避免 `object-fit: cover` 顶部裁切只剩透明留白。
+- **构建**：新增 `npm run build:entrance`；`npm run build` 先重建入口 bundle 再执行 Vite，避免入口 bundle 落后于角色代码。`client/src/battle3d/characters/collab-assets.ts` 对 GLTF 地址增加安全解析，Vite 下仍可静态收集 GLB，IIFE 入口下无 `import.meta` 时回退到运行时覆盖地址。
+- **战场验证**：默认入口分别选择 3 只新角色 → 创建含 AI 的房间 → 开始对局，`[data-testid="battle3d"]` `data-failed=0`、canvas 正常，蜜蜂侠/麦克雷/小撸哥均显示对应 GLB 造型；麦克雷卡面显示 6/6 弹夹与 0/2 翻滚装弹。
+- **回归**：入口 `scripts/verify-entrance-online.mjs` 13/13 PASS；`scripts/check-entrance.mjs` 14 个 tab 全部可切换，3 只 GLB 预览 id 均正确；`npm test` **1071 passed / 73 files**，`npm run typecheck:client`、`npm run build` 均通过。
+
+---
+
 ## 2026-12-01 · 规则修正：蜜蜂侠数值 / 麦克雷六发弹夹 / 眩晕延后
 
 ### 变更
