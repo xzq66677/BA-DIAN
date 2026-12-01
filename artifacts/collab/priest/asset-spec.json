@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "priest",
+  "visualId": "priest-glb-v1",
+  "status": "candidate-ready-for-review",
+  "integrationStatus": "asset-only",
+  "generatedAsset": "model/priest.glb",
+  "sha256": "2e733dd7d4e336dc4b639920663fd5a736010d186cd4504d5d0e6ac6ba28cc3b",
+  "source": "src/generate.mjs + ../_shared/build-character-glb.mjs decoratePriest",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "lean, imposing stylized low-poly mob-boss priest: black floor-length cassock with burgundy trim, wide-brim fedora, white clerical collar, oversized gold cross, red lapel rose, thin cigar, black bible and silver-headed cane",
+    "silhouette": "tall black column with padded mafia-coat shoulders, wide fedora, white collar, large gold cross, red rose and a silver-topped cane; long cassock leaves shoes visible",
+    "palette": [
+      "near black",
+      "burgundy",
+      "ivory white",
+      "brass gold",
+      "rose red"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.6,
+    "rig": "client/src/battle3d/rig.ts Humanoid joint contract (Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back)"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.9
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.9
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ]
+}

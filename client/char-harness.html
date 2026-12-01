@@ -25,7 +25,7 @@ const params = new URLSearchParams(location.search);
 const requestedCollab = [...new Set([
   params.get('char') ?? '',
   ...(params.get('chars')?.split(',') ?? []),
-])].filter((id) => ['bee-hero', 'mcree', 'luge'].includes(id));
+])].filter((id) => ['bee-hero', 'mcree', 'luge', 'mabaoguo', 'hero-today', 'dapihuai'].includes(id));
 if (requestedCollab.length) await preloadCollaborationAssets(requestedCollab);
 const stage = document.getElementById('stage');
 const label = document.getElementById('label');

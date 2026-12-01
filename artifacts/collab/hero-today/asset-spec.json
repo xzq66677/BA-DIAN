@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "hero-today",
+  "visualId": "hero-today-glb-v1",
+  "status": "integrated",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/hero-today.glb",
+  "sha256": "d5ae88b59b7ea721d21cc7856d85a1ac4b285614c94e809b5954cce62e4bf626",
+  "source": "src/generate.mjs + client/src/battle3d/characters/hero-today.ts createHeroTodayRig + ../_shared/bake-kit-character.mjs",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "green adventurer tunic with white sash, dark trousers and a floating ivory die above the head that spins as the luck motif",
+    "silhouette": "compact green hero with a wide belt and an oversized die perched above the crown; the die is the readable luck icon",
+    "palette": [
+      "forest green",
+      "ivory white",
+      "charcoal",
+      "warm skin"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.509,
+    "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.9
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.9
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ],
+  "notes": "今日勇者 原先只有 client/src/battle3d/characters/hero-today.ts 的程序化 rig，运行时回退到 legacy Humanoid；本 GLB 复用专属 rig 烘焙，作为 collab-assets 的首选视觉，加载失败仍回退到旧 rig。"
+}

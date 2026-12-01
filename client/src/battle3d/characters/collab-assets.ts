@@ -27,6 +27,9 @@ const nobodyUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/nobod
 const beeHeroUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/bee-hero/model/bee-hero.glb', import.meta.url).href);
 const mcreeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/mcree/model/mcree.glb', import.meta.url).href);
 const lugeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/luge/model/luge.glb', import.meta.url).href);
+const mabaoguoUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/mabaoguo/model/mabaoguo.glb', import.meta.url).href);
+const heroTodayUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/hero-today/model/hero-today.glb', import.meta.url).href);
+const dapihuaiUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/dapihuai/model/dapihuai.glb', import.meta.url).href);
 
 type VisualState = Pick<SnapPlayer, 'alive' | 'char' | 'effects'>;
 export interface RoomDecoration {
@@ -79,6 +82,10 @@ const characters: Readonly<Record<string, Options>> = {
   'bee-hero': { url: beeHeroUrl, id: 'bee-hero-glb-v2', height: 1.093, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
   mcree: { url: mcreeUrl, id: 'mcree-glb-v2', height: 1.7, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
   luge: { url: lugeUrl, id: 'luge-glb-v2', height: 1.089, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  // 缺失批次：复用 kit.ts 专属 rig 烘焙；原先只有 legacy Humanoid 回退。
+  mabaoguo: { url: mabaoguoUrl, id: 'mabaoguo-glb-v1', height: 1.509, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  'hero-today': { url: heroTodayUrl, id: 'hero-today-glb-v1', height: 1.509, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  dapihuai: { url: dapihuaiUrl, id: 'dapihuai-glb-v1', height: 1.062, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
 };
 
 const urls: Record<string, string> = {

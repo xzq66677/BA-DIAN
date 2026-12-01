@@ -24,7 +24,7 @@
   - `confirmBtn` → 读取 `window.__flow.state().sel`（选中角色 ID），转场后 `postMessage` 给宿主
 - **宿主**：`Entrance.tsx` 只接受同源 `message`，调用真实 `net.createRoom` / `net.joinRoom`，成功后交 `App` 的 `enterSession` 进入真实 lobby/game。选中角色 ID 一并传给服务端，因此「选角带入战场」是真实生效的，不是演示。
 - **地图机制**：创建房间时选角确认后可选择开启或关闭悬浮遗迹的天气与泥潭，选择随建房请求提交并在真实大厅显示；加入房间沿用房主配置。经典入口也提供同一选项。
-- **角色池**：入口显示 14 名角色（11 名原生程序化 rig + 蜜蜂侠 / 麦克雷 / 小撸哥 3 只 GLB 协作角色）。GLB 文件名在 `assets/models/`，入口 bundle 通过 `setCollaborationAssetUrl` 指向它们，并由 `preloadCollaborationAssets` 预载；因此 `CHAMPION 12–14` 的 3D 预览不是 Humanoid 兜底。
+- **角色池**：入口显示 14 名角色（8 名原生程序化 rig + 马保国 / 今日勇者 / 大屁孩 / 蜜蜂侠 / 麦克雷 / 小撸哥 6 只 GLB 协作角色）。GLB 文件名在 `assets/models/`，入口 bundle 通过 `setCollaborationAssetUrl` 指向它们，并由 `preloadCollaborationAssets` 预载；因此 `CHAMPION 05/08/10/12–14` 的 3D 预览不是 Humanoid 兜底。
 - **bundle**：入口的 `prototypes/menu-bundle.js` 由 `npm run build:entrance` 从 `client/src/battle3d/render-entry.ts` 重建；修改角色工厂后必须重跑，再交给 `npm run build:client` 拷贝进 dist。
 - **未触碰**：lobby / game / arena / 协议 / 状态机 / 角色 rig 源码均未改；原型内部的「作战室 9 5 X 4 / 猜拳对手」仍是 Demo 展示数据，真实对局在确认出战后由服务端驱动。
 
@@ -41,7 +41,7 @@
 
 ## 验证
 
-- `npm test`：1073/1073 PASS（73 文件）。
+- `npm test`：1077/1077 PASS（73 文件，需带 `CHROMIUM_PATH`）。
 - `scripts/verify-entrance-online.mjs`：13/13 PASS，页面报错 0（需先 `npm run build` 并启动服务，`PLAYWRIGHT_URL` 可覆盖默认地址）。
-- `scripts/check-entrance.mjs`：14 个角色 tab 可切换，蜜蜂侠/麦克雷/小撸哥分别返回 `bee-hero-glb-v2` / `mcree-glb-v2` / `luge-glb-v2`，入口截图见 `docs/screenshots-entrance/`。
+- `scripts/check-entrance.mjs`：14 个角色 tab 可切换，马保国/今日勇者/大屁孩/蜜蜂侠/麦克雷/小撸哥分别返回 `mabaoguo-glb-v1` / `hero-today-glb-v1` / `dapihuai-glb-v1` / `bee-hero-glb-v2` / `mcree-glb-v2` / `luge-glb-v2`，入口截图见 `docs/screenshots-entrance/`。
 - E2E 5 处首页用例改用 `?entrance=classic`，保持原卡桌测试语义。

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "mabaoguo",
+  "visualId": "mabaoguo-glb-v1",
+  "status": "integrated",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/mabaoguo.glb",
+  "sha256": "fc3fede7b47905ac9956913b2c5838277847fd94122dcdf6e67dc5b08b73b8ee",
+  "source": "src/generate.mjs + client/src/battle3d/characters/mabaoguo.ts createMabaoguoRig + ../_shared/bake-kit-character.mjs",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "red martial-arts robe with white sash and long sleeves, gray swept hair, stern elderly face and a rotating taiji halo behind the head",
+    "silhouette": "compact upright master in a red robe, white sash and broad gray hair; taiji disc reads as a halo behind the body",
+    "palette": [
+      "crimson red",
+      "ivory white",
+      "charcoal gray",
+      "warm skin"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.509,
+    "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.9
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.9
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ],
+  "notes": "马保国 原先只有 client/src/battle3d/characters/mabaoguo.ts 的程序化 rig，运行时回退到 legacy Humanoid；本 GLB 复用专属 rig 烘焙，作为 collab-assets 的首选视觉，加载失败仍回退到旧 rig。"
+}

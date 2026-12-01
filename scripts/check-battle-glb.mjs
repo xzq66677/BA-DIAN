@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 
 const target = process.argv[2] || 'bee-hero';
-const index = { 'bee-hero': 11, mcree: 12, luge: 13 }[target];
+const index = { mabaoguo: 4, 'hero-today': 7, dapihuai: 9, 'bee-hero': 11, mcree: 12, luge: 13 }[target];
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];

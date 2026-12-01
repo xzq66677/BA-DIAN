@@ -5,6 +5,33 @@
 
 ---
 
+## 2026-12-01 · 补齐三名缺失 GLB，新增神父独立资产
+
+### 新增
+- 盘点 19 名注册角色后确认，`mabaoguo`（马保国）、`hero-today`（今日勇者）、`dapihuai`（大屁孩）只有专属程序化 rig、没有 GLB；为其新增 `artifacts/collab/_shared/bake-kit-character.mjs`，逐帧采样 kit 骨骼并烘焙 `idle / walk / attack / cast / flinch / dead / revive / victory / crouch` 9 段动作。
+- 三只 GLB 经 meshopt 压缩后分别为：马保国 `mabaoguo.glb` 87,060 B、今日勇者 `hero-today.glb` 79,472 B、大屁孩 `dapihuai.glb` 80,336 B；均通过 `verify-assets` 的 9 clips 契约。
+- 新增神父独立 GLB：`artifacts/collab/priest/model/priest.glb`，meshopt 压缩后 67,408 B、9 clips；视觉为黑手党教父风牧师——黑长袍、fedora、白领、金十字、红玫瑰、雪茄、圣经与银头手杖。当前是 **asset-only**，没有 `CharDef` / 技能规则，不进入选角与对局。
+
+### 接入
+- `client/src/battle3d/characters/collab-assets.ts` 增加 `mabaoguo-glb-v1` / `hero-today-glb-v1` / `dapihuai-glb-v1`，并保留原程序化 rig 作为加载失败兜底。
+- 入口 `v5-entrance.html` 新增 3 个模型 URL 与预载；`menu-bundle.js` 重新生成。入口 6 只 GLB 角色（马保国、今日勇者、大屁孩、蜜蜂侠、麦克雷、小撸哥）均可预览。
+- `char-harness.html`、`scripts/check-entrance.mjs`、`scripts/check-battle-glb.mjs` 的允许列表/索引同步；三只角色分别位于入口索引 4 / 7 / 9。
+- 三只新资产各带 `asset-spec.json`、`HANDOFF.md`、`preview/index.html`、`evidence/`；神父同样补齐 spec、交接、预览和截图。
+- 入口静态模型同步到 `client/public/entrance/assets/models/`；截图归档到 `docs/screenshots-3d/missing-glb-trio.png`、`docs/screenshots-3d/priest-godfather*.png` 与 `docs/screenshots-entrance/select-*.png`。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：23 assets OK。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：24/24 通过。
+- `scripts/check-entrance.mjs`：14 tabs 可切换，6 个协作 GLB visual id 全部命中，`RESULT PASS`。
+- 马保国/今日勇者/大屁孩真实对局：`[data-failed=0]`、canvas 正常、页面报错 0。
+- 全量 `npm test`：**1077 passed / 73 files**；`npm run build` 通过。
+
+### 边界
+- 神父仅交付视觉资产，不能从入口选角或进入对局；若要实装，需要另补 `shared/src/characters/priest.ts` 的 CharDef、技能规则与入口卡面。
+- 三只新增角色仍沿用各自原有程序化 rig 的技能与数值，本次只替换视觉表现，不改规则。
+
+---
+
 ## 2026-12-01 · 麦克雷体型改为西部牛仔
 
 ### 变更

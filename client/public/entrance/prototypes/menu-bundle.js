@@ -47144,6 +47144,9 @@ void main() {
   var beeHeroUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/bee-hero/model/bee-hero.glb", import_meta.url).href);
   var mcreeUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/mcree/model/mcree.glb", import_meta.url).href);
   var lugeUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/luge/model/luge.glb", import_meta.url).href);
+  var mabaoguoUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/mabaoguo/model/mabaoguo.glb", import_meta.url).href);
+  var heroTodayUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/hero-today/model/hero-today.glb", import_meta.url).href);
+  var dapihuaiUrl = safeAssetUrl(() => new URL("../../../../artifacts/collab/dapihuai/model/dapihuai.glb", import_meta.url).href);
   var characters = {
     ghost: { url: ghostUrl, id: "ghost-v1", height: 1.91, clips: { attackSwing: "drain" }, possession: true },
     "wild-hunt": { url: huntUrl, id: "wild-hunt-heathcliff-wraith", height: 1.85, mounted: true },
@@ -47179,7 +47182,11 @@ void main() {
     // Issue #117 后续：蜜蜂侠/麦克雷复用程序化 Humanoid 关节契约烘焙的 GLB，保留 legacy 程序化 rig 作为加载失败兜底。
     "bee-hero": { url: beeHeroUrl, id: "bee-hero-glb-v2", height: 1.093, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
     mcree: { url: mcreeUrl, id: "mcree-glb-v2", height: 1.7, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
-    luge: { url: lugeUrl, id: "luge-glb-v2", height: 1.089, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } }
+    luge: { url: lugeUrl, id: "luge-glb-v2", height: 1.089, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
+    // 缺失批次：复用 kit.ts 专属 rig 烘焙；原先只有 legacy Humanoid 回退。
+    mabaoguo: { url: mabaoguoUrl, id: "mabaoguo-glb-v1", height: 1.509, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
+    "hero-today": { url: heroTodayUrl, id: "hero-today-glb-v1", height: 1.509, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
+    dapihuai: { url: dapihuaiUrl, id: "dapihuai-glb-v1", height: 1.062, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } }
   };
   var urls = {
     ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),

@@ -23,12 +23,13 @@ const state = await page.evaluate(() => window.__flow.state());
 console.log('STATE', JSON.stringify({ phase: state.phase, sel: state.sel, selCount: state.selCount, chp: state.selPanel.chp, name: state.selPanel.name, title: state.selPanel.title }, null, 2));
 const tabs = await page.locator('.tab').count();
 const visualIds = await page.evaluate(() => Object.fromEntries(
-  ['bee-hero', 'mcree', 'luge'].map((id) => [id, window.BA.loadedCollaborationVisualId?.(id)]),
+  ['mabaoguo', 'hero-today', 'dapihuai', 'bee-hero', 'mcree', 'luge']
+    .map((id) => [id, window.BA.loadedCollaborationVisualId?.(id)]),
 ));
 console.log('TABS', tabs);
 console.log('GLB', visualIds);
 const selected = {};
-for (const [i, id] of [[11, 'bee-hero'], [12, 'mcree'], [13, 'luge']]) {
+for (const [i, id] of [[4, 'mabaoguo'], [7, 'hero-today'], [9, 'dapihuai'], [11, 'bee-hero'], [12, 'mcree'], [13, 'luge']]) {
   await page.evaluate((n) => window.__flow.select(n), i);
   await page.waitForTimeout(700);
   const s = await page.evaluate(() => window.__flow.state());
@@ -39,9 +40,15 @@ for (const [i, id] of [[11, 'bee-hero'], [12, 'mcree'], [13, 'luge']]) {
 console.log('ERRORS', errors.slice(0, 10));
 const ok = state.selCount === 14
   && tabs === 14
+  && visualIds.mabaoguo === 'mabaoguo-glb-v1'
+  && visualIds['hero-today'] === 'hero-today-glb-v1'
+  && visualIds.dapihuai === 'dapihuai-glb-v1'
   && visualIds['bee-hero'] === 'bee-hero-glb-v2'
   && visualIds.mcree === 'mcree-glb-v2'
   && visualIds.luge === 'luge-glb-v2'
+  && selected.mabaoguo === 'mabaoguo'
+  && selected['hero-today'] === 'hero-today'
+  && selected.dapihuai === 'dapihuai'
   && selected['bee-hero'] === 'bee-hero'
   && selected.mcree === 'mcree'
   && selected.luge === 'luge'

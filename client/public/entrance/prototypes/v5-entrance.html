@@ -111,14 +111,17 @@
 (function(){
 'use strict';
 const { THREE, createCharacterAsset } = window.BA;
-// 入口原型独立运行：GLB 不进 bundle，运行时显式指定三只协作角色资产。
+// 入口原型独立运行：GLB 不进 bundle，运行时显式指定六只协作角色资产。
 if (window.BA.setCollaborationAssetUrl) {
   window.BA.setCollaborationAssetUrl('bee-hero', '../assets/models/bee-hero.glb');
   window.BA.setCollaborationAssetUrl('mcree', '../assets/models/mcree.glb');
   window.BA.setCollaborationAssetUrl('luge', '../assets/models/luge.glb');
+  window.BA.setCollaborationAssetUrl('mabaoguo', '../assets/models/mabaoguo.glb');
+  window.BA.setCollaborationAssetUrl('hero-today', '../assets/models/hero-today.glb');
+  window.BA.setCollaborationAssetUrl('dapihuai', '../assets/models/dapihuai.glb');
 }
 const COLLAB_READY = window.BA.preloadCollaborationAssets
-  ? window.BA.preloadCollaborationAssets(['bee-hero', 'mcree', 'luge']).catch(() => {})
+  ? window.BA.preloadCollaborationAssets(['bee-hero', 'mcree', 'luge', 'mabaoguo', 'hero-today', 'dapihuai']).catch(() => {})
   : Promise.resolve();
 window.BAHair.install(THREE);
 window.BAStage.install(THREE);
@@ -224,7 +227,7 @@ function poseRespond(c,local,t){
 }
 const RESPOND_DUR=2.4;
 
-// ── 角色池：11 名原生 rig + 3 只 GLB 协作角色，惰性创建并保留各自身形/道具/待机 ──
+// ── 角色池：8 名原生 rig + 6 只 GLB 协作角色，惰性创建并保留各自身形/道具/待机 ──
 // 吹箫哥专属实时动画沿用上一轮；其余角色用通用待机（呼吸+重心+侧视，脚底锁定）
 const CHAR_IDS=['chuixiao','gojo','bagun','laodaye','mabaoguo','wuliuqi','ivan-girl','hero-today','dajianke','dapihuai','default','bee-hero','mcree','luge'];
 const chars=[];                       // 已创建的角色实例
