@@ -114,13 +114,13 @@ const GENERIC_EFFECT_PRESENTATION: Record<string, { icon: string; label: string;
   'high-noon-mark': {
     icon: '🎯',
     label: '午时已到·锁定',
-    detail: '已被麦克雷锁定：3 个回合末后将被开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+    detail: '已被麦克雷锁定：3 个回合末后开枪；开枪时躲藏/隐身会让子弹落空，否则物理秒杀（无视距离，但尊重命数）。',
     tone: 'bad',
   },
   'aiming-high-noon': {
     icon: '🌇',
     label: '午时已到·瞄准',
-    detail: '正在瞄准：3 个回合末后开枪必杀。期间仍可正常行动。',
+    detail: '正在瞄准：3 个回合末后开枪；目标躲藏/隐身则落空，否则物理秒杀。期间仍可正常行动。',
     tone: 'warn',
   },
 };
@@ -244,7 +244,7 @@ const readMcree: PlayerStatusReader = (p, context) => {
     items.push({
       key: 'mcree-highnoon', icon: '🌇', label: '午时已到·瞄准',
       value: `${target?.name ?? '目标'} · 第 ${highNoon.fireRound ?? '?'} 回合末开枪`,
-      detail: '再过3个回合末开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+      detail: '再过3个回合末开枪；目标躲藏/隐身则落空，否则物理秒杀（无视距离，但尊重命数）。',
       tone: 'bad',
     });
   }

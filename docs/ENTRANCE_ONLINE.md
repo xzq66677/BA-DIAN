@@ -41,7 +41,7 @@
 
 ## 验证
 
-- `npm test`：1071/1071 PASS（73 文件）。
+- `npm test`：1073/1073 PASS（73 文件）。
 - `scripts/verify-entrance-online.mjs`：13/13 PASS，页面报错 0（需先 `npm run build` 并启动服务，`PLAYWRIGHT_URL` 可覆盖默认地址）。
 - `scripts/check-entrance.mjs`：14 个角色 tab 可切换，蜜蜂侠/麦克雷/小撸哥分别返回 `bee-hero-glb-v2` / `mcree-glb-v2` / `luge-glb-v2`，入口截图见 `docs/screenshots-entrance/`。
 - E2E 5 处首页用例改用 `?entrance=classic`，保持原卡桌测试语义。

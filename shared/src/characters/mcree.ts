@@ -15,12 +15,14 @@ import { fmtNum, type PlayerId, type PlayerState } from '../types.js';
  *   到那一刻整回合跳过并解除；若目标本回合本来就不能动（没获得行动资格/已行动/被跳过），
  *   状态不会在回合末消耗，而是继续保留；
  * - 连续赢下 2 个回合判定后可发动「午时已到」（每局一次）：锁定一名可见目标，
- *   **再过 3 个回合末**开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。
+ *   **再过 3 个回合末**开枪；开枪时目标若已躲藏/隐身则子弹落空（不掉血），
+ *   否则物理秒杀（无视距离，但尊重命数）。
  *
  * 假设（见 docs/GAME_RULES.md）：
  * - A-36 用户确认 6 发弹夹、每次消耗 2 发；血量仍为 3；
  * - A-37 「再过三回合末」从发动回合之后的 3 个回合末结算，平局回合也计时；
- * - A-38 「必杀」为物理秒杀：无视躲藏/距离/反弹，但不无视命数（五条悟消耗一条命复活）。
+ * - A-38 「必杀」为物理秒杀：无视距离/反弹，但不无视命数（五条悟消耗一条命复活）；
+ *   开枪时目标躲藏/隐身则落空（作者 2026-12-01 确认「躲起来就打不到」）。
  */
 
 export const MCCREE_ID = 'mcree';
@@ -65,7 +67,7 @@ function safeRollRoom(game: CharacterAiContext['game'], pid: PlayerId, me: Pick<
 export const mcree: CharDef = {
   id: MCCREE_ID,
   name: '麦克雷',
-  desc: '血量3、攻击2。左轮6发子弹，初始满弹；每次行动消耗2发：普攻只能远程（异房间），造成2伤，不限次数；治疗子弹回复至满血。翻滚到任意其他房间并装满6发，每局最多2次（装弹夹只能2次）。被动：敌人进入麦克雷所在房间时获得眩晕，眩晕保留到其下一次真正能行动的回合并跳过该回合；若本回合本来不能行动，则继续保留。连续赢下2个回合判定后可发动「午时已到」（每局一次）：锁定一名可见目标，再过3个回合末开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+  desc: '血量3、攻击2。左轮6发子弹，初始满弹；每次行动消耗2发：普攻只能远程（异房间），造成2伤，不限次数；治疗子弹回复至满血。翻滚到任意其他房间并装满6发，每局最多2次（装弹夹只能2次）。被动：敌人进入麦克雷所在房间时获得眩晕，眩晕保留到其下一次真正能行动的回合并跳过该回合；若本回合本来不能行动，则继续保留。连续赢下2个回合判定后可发动「午时已到」（每局一次）：锁定一名可见目标，再过3个回合末开枪；开枪时目标若已躲藏/隐身，子弹落空、不造成伤害，否则物理秒杀（无视距离，但尊重命数）。',
   hp: 3,
   attack: 2,
   attackType: 'ranged',
@@ -243,7 +245,7 @@ export const mcree: CharDef = {
     {
       name: 'highNoon',
       label: '午时已到',
-      desc: '连续赢下2个回合后可发动（每局一次）：锁定一名可见目标，再过3个回合末开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+      desc: '连续赢下2个回合后可发动（每局一次）：锁定一名可见目标，再过3个回合末开枪；开枪时目标若已躲藏/隐身，子弹落空、不造成伤害，否则物理秒杀（无视距离，但尊重命数）。',
       targetHint: 'anyPlayer',
       typeLabel: '必杀',
       revealOnUse: '午时已到',
@@ -342,7 +344,7 @@ export function mcreeAi(
   return undefined;
 }
 
-/** 午时已到：延迟到再过 3 个回合末开枪；目标已死/来源已死则哑火 */
+/** 午时已到：延迟到再过 3 个回合末开枪；目标已死/来源已死则哑火；目标躲藏/隐身则落空 */
 registerDeferredKind(HIGH_NOON_SHOT, (game, ev) => {
   const pid = ev.source;
   const targetId = (ev.payload as { target?: PlayerId } | undefined)?.target;
@@ -364,7 +366,13 @@ registerDeferredKind(HIGH_NOON_SHOT, (game, ev) => {
     return;
   }
   game.removeStatus(targetId, HIGH_NOON_MARK);
-  game.log('deferred', `🌇 ${shooter.name} 的「午时已到」开枪——${target.name} 被一枪毙命（物理秒杀，无视躲藏/距离，尊重命数）`,
+  // 作者 2026-12-01：躲起来就打不到——开枪时目标躲藏/隐身则落空，不结算伤害。
+  if (target.hidden || target.invisible) {
+    game.log('deferred', `🌇 ${shooter.name} 的「午时已到」开枪——${target.name} 已${target.hidden ? '躲藏' : '隐身'}，子弹落空`,
+      { pid, target: targetId, room: target.room, highNoon: true, missed: true }, true);
+    return;
+  }
+  game.log('deferred', `🌇 ${shooter.name} 的「午时已到」开枪——${target.name} 被一枪毙命（物理秒杀，无视距离，尊重命数）`,
     { pid, target: targetId, room: target.room, highNoon: true }, true);
   game.log('damage', `🌇 午时已到·必杀 ${target.name}`, {
     pid, declared: true, source: pid, target: targetId, amount: target.hp, room: target.room,
@@ -377,7 +385,6 @@ registerDeferredKind(HIGH_NOON_SHOT, (game, ev) => {
     dtype: 'physical',
     tag: 'high-noon',
     instakill: true,
-    ignoreHide: true,
     noReflect: true,
   });
 });

@@ -8,7 +8,7 @@
  *  - 治疗子弹消耗 2 发回复至满血；
  *  - 被动：敌人进入房间时眩晕；眩晕保留到目标下一次真正能行动的回合，
  *    若本回合本来不能行动（没获得资格/已行动）则继续保留；
- *  - 连续赢 2 回合后可发动「午时已到」：再过 3 个回合末必杀（物理秒杀，尊重命数）。
+ *  - 连续赢 2 回合后可发动「午时已到」：再过 3 个回合末开枪；目标躲藏/隐身则落空，否则物理秒杀（尊重命数）。
  */
 
 import { describe, it, expect } from 'vitest';
@@ -244,6 +244,48 @@ describe('麦克雷：午时已到', () => {
     expect(g.players.B.alive).toBe(false);
     expect(g.winner).toBe('A');
     expect(g.hasStatus('A', 'aiming-high-noon')).toBe(false);
+  });
+
+  it('目标在开枪前躲藏 → 子弹落空、不掉血，并清理锁定状态', () => {
+    const g = makeGame([{ id: 'A', char: 'mcree' }, { id: 'B' }]);
+    giveHp(g, 'B', 20);
+    g.players.A.room = 'R1';
+    g.players.B.room = 'R2';
+    aWinsRound(g);
+    aSkip(g);
+    aWinsRound(g);
+    expect(g.submitAction('A', { type: 'highNoon', targetId: 'B' }).ok).toBe(true);
+
+    // 第 3、4 回合继续瞄准
+    aWinsRound(g);
+    aSkip(g);
+    aWinsRound(g);
+    aSkip(g);
+
+    // 第 5 回合目标赢得行动并躲藏；回合末本应开枪，但已经找不到人
+    throws(g, { B: 'rock', A: 'scissors' });
+    expect(g.currentActor()).toBe('B');
+    expect(g.submitAction('B', { type: 'hide' }).ok).toBe(true);
+    expect(g.players.B.hidden).toBe(true);
+    expect(g.players.B.alive).toBe(true);
+    expect(g.players.B.hp).toBe(20);
+    expect(g.hasStatus('B', 'high-noon-mark')).toBe(false);
+    expect(g.hasStatus('A', 'aiming-high-noon')).toBe(false);
+    expect(g.charState('A').highNoon).toBeNull();
+  });
+
+  it('锁定阶段目标已躲藏时不可发动「午时已到」', () => {
+    const g = makeGame([{ id: 'A', char: 'mcree' }, { id: 'B' }]);
+    giveHp(g, 'B', 20);
+    g.players.A.room = 'R1';
+    g.players.B.room = 'R2';
+    g.charState('A').winStreak = 1;
+    aWinsRound(g); // 连胜到 2，进入行动阶段
+    expect(g.charState('A').winStreak).toBe(2);
+    g.players.B.hidden = true;
+    const r = g.submitAction('A', { type: 'highNoon', targetId: 'B' });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toContain('无法锁定躲藏/隐身');
   });
 
   it('必杀尊重命数：五条悟消耗一条命复活', () => {
