@@ -2,7 +2,7 @@
 
 ## 资产
 
-- `model/mcree.glb`：meshopt 压缩，13 段动作，约 60 KB。
+- `model/mcree.glb`：meshopt 压缩，13 段动作，86,408 B。
 - `asset-spec.json`：sha256、clip 时长、标准化与运行时契约。
 - `src/generate.mjs`：角色参数与 clip 清单；共享生成器在 `../_shared/build-character-glb.mjs`。
 - `preview/index.html`：Vite 下加载 GLB、逐段播放与截图预览。
@@ -40,7 +40,7 @@ npx --yes @gltf-transform/cli optimize /tmp/mcree.raw.glb \
 - `clips` 映射：`attackSwing -> attack`、`cheer -> victory`、`reviveRise -> revive`。
 - `client/src/battle/collaboration-presentations.ts`：`reload -> reload`、`highNoon -> highNoon`，与 GLB clip 对齐。
 - 加载失败回退 legacy `Humanoid` + 程序化 `revolver` 道具。
-- 外观件：宽檐帽、红色 poncho、胡茬、雪茄、右手黄铜左轮。
+- 外观件：卷边宽檐帽 + 帽带银扣、黑/金织带四角 serape、外套后摆金边、领巾、马甲/枪带/斜挎弹链、右髋枪套、机械左臂（金环 + 红色能量核）、皮靴/马刺、络腮胡/八字胡/雪茄，以及加细节的黄铜左轮。
 
 ## 验收
 

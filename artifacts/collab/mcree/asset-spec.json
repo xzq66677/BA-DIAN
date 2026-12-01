@@ -16,8 +16,8 @@
     "reason": "Explicit local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "stylized low-poly western gunslinger: wide-brim hat, red poncho, stubble, cigar, brass revolver in right hand",
-    "silhouette": "compact western humanoid under a wide hat and red poncho, brass revolver in right hand",
+    "style": "stylized low-poly western gunslinger: curled wide-brim hat, four-corner serape with black/gold trim, stubble and cigar, bandolier and cartridge loops, mechanical left arm, brass revolver in right hand",
+    "silhouette": "compact western humanoid under a wide hat and short serape, brass revolver in right hand",
     "palette": [
       "dark red",
       "brass gold",
