@@ -19,7 +19,7 @@
 ### 3D 资产（GLB）
 - 新增 `artifacts/collab/bee-hero/model/bee-hero.glb`（9 段动作，61,988 B）与 `artifacts/collab/mcree/model/mcree.glb`（13 段动作，59,980 B），均经 `@gltf-transform/cli optimize --compress meshopt` 压缩，保留 `EXT_meshopt_compression` / `KHR_mesh_quantization`。
 - 复用 `client/src/battle3d/rig.ts` 的 `Humanoid` 关节契约烘焙 AnimationClip：蜜蜂侠 `idle/walk/attack/cast/flinch/dead/revive/victory/crouch`；麦克雷另含 `reload/roll/heal/highNoon/crouch`。新增 `attackSting`、`attackShoot`、`reload`、`roll`、`healBullet`、`highNoon` 程序化姿态，并给关节稳定命名（Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back）。
-- 运行时接入 `client/src/battle3d/characters/collab-assets.ts`：`bee-hero-glb-v1`（height 1.62）、`mcree-glb-v1`（height 1.70）；`attackSwing/cheer/reviveRise` 映射到 GLB clip。`collaboration-presentations.ts` 的麦克雷 `reload` / `highNoon` 改播同名 clip。
+- 运行时接入 `client/src/battle3d/characters/collab-assets.ts`：`bee-hero-glb-v1`（height 1.62）、`mcree-glb-v1`（height 1.70）、`luge-glb-v1`（height 1.131）；`attackSwing/cheer/reviveRise` 映射到 GLB clip。`collaboration-presentations.ts` 的麦克雷 `reload` / `highNoon` 改播同名 clip。
 - 资产包附 `asset-spec.json`、`HANDOFF.md`、Vite 预览页；`verify-assets.mjs` 纳入两资产，`collab-glb.test.ts` 增加 meshopt + 体积上限断言。
 - **修复**：legacy `Humanoid` 头部相对躯干高度由 1.04 改为 0.64（`headHeight` 1.28 → 1.46），消除默认人形头部悬空；所有 GLB 与新角色共享该骨骼契约。
 
