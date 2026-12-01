@@ -4,6 +4,7 @@ import type { MapSnapshotFields } from './map-state.js';
 import type {
   ActionLock, AiDifficulty, DeferredEvent, ExtraActionView, GamePhase, InteractionEvent, JudgeRoundRecord, JudgeStep,
   LogEntry, PlayerState, PlayerStats, PlayerStatus, PublicStatusEffect, ReplaySummary, RevealInfo, SkillJudgeView,
+  DuelTargetView,
 } from './types.js';
 
 /** Missing version fields identify the legacy wire format. Version 1 is additive. */
@@ -104,6 +105,8 @@ export interface GameSnapshot extends MapSnapshotFields {
   orderReveal?: RevealInfo | null;
   /** 技能内判定（马保国系）：进行中的出拳面板数据；非判定阶段为 null */
   judge?: SkillJudgeView | null;
+  /** 找人判定：等待发起者挑选对手（小撸哥复活、不讲武德等）；无则为 null */
+  duel?: DuelTargetView | null;
   /** 当前行动者由状态 / 在场角色提供的附加行动（服务端权威，客户端只展示） */
   extraActions?: ExtraActionView[];
   /** 当前行动者被禁用的行动及公开原因。 */

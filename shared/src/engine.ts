@@ -15,11 +15,12 @@ import {
   type SkillJudgeOptions, type SkillJudgeView, type SkillJudgeRoundRecord,
   type ActiveStatusEffect, type ExtraActionView, type PublicStatusEffect,
   type BattleFxKind, type HealEventData, type EliminateEventData, type ReviveEventData,
-  type ActionEventData,
+  type ActionEventData, type DuelTargetView,
   DEFAULT_RULES, fmtNum,
 } from './types.js';
 import { PROTOCOL_VERSION, type GameSnapshot } from './protocol.js';
 import { RNG, randomThrow } from './rng.js';
+import { autoDuelTarget, duelCandidates } from './duel.js';
 import type { RuinsConditions } from './floating-ruins.js';
 import type { MapConfig } from './map-config.js';
 import type { MapSnapshotFields } from './map-state.js';
@@ -35,7 +36,9 @@ import { OrderingSession, resolveSubRound, resolveActionOrder, appendHistoryForR
 import type { CharDef, GameLike, CharActionContext, CharActionDef, RoomDamageHookCtx, PreActionDescribe } from './chardef.js';
 
 /** 引擎内部的「进行中判定」状态（带逐局进度） */
-interface ActiveJudge extends SkillJudgeOptions {
+interface ActiveJudge extends Omit<SkillJudgeOptions, 'opponent'> {
+  /** 已确定的对手（找人判定在选完之后才有值） */
+  opponent: PlayerId;
   /** 当前第几局（1-based） */
   round: number;
   /** 己方已胜局数 */
@@ -104,6 +107,8 @@ export class Game implements GameLike {
   private judgeQueue: SkillJudgeOptions[] = [];
   /** 正在进行的判定（含逐局进度） */
   private activeJudge: ActiveJudge | null = null;
+  /** 正在等发起者「找判定对手」（原稿「对任意人」等；与 activeJudge 互斥） */
+  private activeDuel: { opts: SkillJudgeOptions; candidates: PlayerId[] } | null = null;
   /** 当前流程的收尾，等判定队列全部结束后继续。 */
   private judgeContinuation?: () => void;
   /** 行动前判定（如塔内压制）挂起的待执行行动：判定结束后继续/取消；describe 提供结果文案 */
@@ -1135,16 +1140,88 @@ export class Game implements GameLike {
   }
 
   private startNextJudge(): boolean {
-    if (this.activeJudge) return true;
+    if (this.activeJudge || this.activeDuel) return true;
     const opts = this.judgeQueue.shift();
     if (!opts) return false;
-    const j: ActiveJudge = { ...opts, round: 1, wins: 0, pending: {}, submitted: [], last: null, records: [] };
+
+    // 找人判定：对手还没定时，先算候选；需要玩家自己挑就暂停在「选对手」状态
+    if (!opts.opponent) {
+      const candidates = duelCandidates(this, opts.owner, opts.targetPolicy);
+      if (candidates.length === 0) {
+        this.log('trigger', `⚡ ${this.players[opts.owner]?.name ?? opts.owner} 的「${opts.label}」没有可判定的对手，跳过`, undefined, true);
+        this.settleDuelWithoutTarget(opts);
+        if (this.phase === 'over') return true;
+        return this.startNextJudge();
+      }
+      const owner = this.players[opts.owner];
+      const ask = opts.targetPolicy?.ask === true && this.rules.skillJudgeMode !== 'serverRoll' && owner?.type === 'human';
+      const opponent = ask ? undefined : autoDuelTarget(this, opts.owner, opts.targetPolicy, candidates);
+      if (opponent) {
+        opts.opponent = opponent;
+      } else {
+        this.activeDuel = { opts, candidates };
+        this.phase = 'judge';
+        this.log('phase', `⚡ ${owner?.name ?? opts.owner}「${opts.label}」：选择判定对手（${candidates.map((pid) => this.players[pid].name).join('、')}）`, undefined, true);
+        return true;
+      }
+    }
+    this.beginJudge(opts as SkillJudgeOptions & { opponent: PlayerId });
+    return true;
+  }
+
+  /** 判定开始：落成 ActiveJudge（对手已确定） */
+  private beginJudge(opts: SkillJudgeOptions & { opponent: PlayerId }): void {
+    opts.onTarget?.(opts.opponent);
+    const j: ActiveJudge = {
+      ...opts, opponent: opts.opponent,
+      round: 1, wins: 0, pending: {}, submitted: [], last: null, records: [],
+    };
     this.activeJudge = j;
     this.phase = 'judge';
     this.judgeSeq++;
     const names = this.judgeParticipants(j).map((pid) => this.players[pid].name).join('、');
     this.log('phase', `⚡ ${j.label}（第 1/${j.rounds} 局）：等待 ${names} 出拳`, undefined, true);
-    return true;
+  }
+
+  /** 找不到对手时的收尾：默认视为己方 0 胜（由角色回调自行决定后果） */
+  private settleDuelWithoutTarget(opts: SkillJudgeOptions): void {
+    try {
+      opts.resolve(0, opts.rounds);
+    } catch (e) {
+      this.log('error', `判定收尾异常：${(e as Error)?.message ?? String(e)}`);
+    }
+  }
+
+  /** 当前「找判定对手」视图（快照下发；非选对手状态为 null） */
+  duelView(): DuelTargetView | null {
+    if (!this.activeDuel || this.phase === 'over') return null;
+    const { opts, candidates } = this.activeDuel;
+    return { kind: opts.kind, label: opts.label, owner: opts.owner, rounds: opts.rounds, candidates: [...candidates] };
+  }
+
+  /** 发起者指定判定对手（找人判定的交互入口） */
+  submitDuelTarget(pid: PlayerId, targetId: PlayerId): ActionResult {
+    if (!this.activeDuel || this.phase === 'over') return { ok: false, error: '当前没有等待选择对手的判定' };
+    const { opts, candidates } = this.activeDuel;
+    if (opts.owner !== pid) return { ok: false, error: '这次判定不是由你发起' };
+    if (!candidates.includes(targetId)) return { ok: false, error: '该玩家不在可选对手内' };
+    this.activeDuel = null;
+    this.log('trigger', `⚡ ${this.players[pid].name} 选择 ${this.players[targetId].name} 进行「${opts.label}」`, undefined, true);
+    this.beginJudge({ ...opts, opponent: targetId });
+    return { ok: true };
+  }
+
+  /** 超时 / AI 兜底：按策略自动挑一个对手（不会卡死对局） */
+  forceDuelTarget(): void {
+    if (!this.activeDuel) return;
+    const { opts, candidates } = this.activeDuel;
+    const targetId = autoDuelTarget(this, opts.owner, opts.targetPolicy, candidates);
+    if (!targetId) {
+      this.activeDuel = null;
+      this.settleDuelWithoutTarget(opts);
+      return;
+    }
+    this.submitDuelTarget(opts.owner, targetId);
   }
 
   /** 判定出拳（隐藏提交，与 rps1 同语义） */
@@ -1638,7 +1715,13 @@ export class Game implements GameLike {
 
   /** 是否存在待结算、可能淘汰 survivor 的判定（由判定请求的 `lethalToOpponent` 声明） */
   private hasPendingLethalJudge(survivor: PlayerId): boolean {
-    const hit = (j?: SkillJudgeOptions | null) => !!j && j.lethalToOpponent === true && j.opponent === survivor;
+    const hit = (j?: SkillJudgeOptions | null) => {
+      if (!j || j.lethalToOpponent !== true) return false;
+      if (j.opponent) return j.opponent === survivor;
+      // 还没选对手：候选里包含 survivor 就仍有可能由他承担本次判定
+      return duelCandidates(this, j.owner, j.targetPolicy).includes(survivor);
+    };
+    if (hit(this.activeDuel?.opts)) return true;
     return this.judgeQueue.some((j) => hit(j)) || hit(this.activeJudge);
   }
 
@@ -1742,6 +1825,7 @@ export class Game implements GameLike {
     // 技能判定（太极/五连鞭/不讲武德）状态：新回合不应残留
     this.judgeQueue = [];
     this.activeJudge = null;
+    this.activeDuel = null;
     this.judgeContinuation = undefined;
     this.triggerQueue = [];
     this.triggerActor = null;

@@ -22,6 +22,7 @@ const laodayeUrl = new URL('../../../../artifacts/collab/laodaye/model/laodaye.g
 const nobodyUrl = new URL('../../../../artifacts/collab/nobody/model/nobody.glb', import.meta.url).href;
 const beeHeroUrl = new URL('../../../../artifacts/collab/bee-hero/model/bee-hero.glb', import.meta.url).href;
 const mcreeUrl = new URL('../../../../artifacts/collab/mcree/model/mcree.glb', import.meta.url).href;
+const lugeUrl = new URL('../../../../artifacts/collab/luge/model/luge.glb', import.meta.url).href;
 
 type VisualState = Pick<SnapPlayer, 'alive' | 'char' | 'effects'>;
 export interface RoomDecoration {
@@ -73,6 +74,7 @@ const characters: Readonly<Record<string, Options>> = {
   // Issue #117 后续：蜜蜂侠/麦克雷复用程序化 Humanoid 关节契约烘焙的 GLB，保留 legacy 程序化 rig 作为加载失败兜底。
   'bee-hero': { url: beeHeroUrl, id: 'bee-hero-glb-v1', height: 1.62, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
   mcree: { url: mcreeUrl, id: 'mcree-glb-v1', height: 1.7, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  luge: { url: lugeUrl, id: 'luge-glb-v1', height: 1.131, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
 };
 const urls: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),

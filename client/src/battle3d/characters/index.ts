@@ -13,6 +13,7 @@ import { createHeroTodayRig } from './hero-today.js';
 import { createDajiankeRig } from './dajianke.js';
 import { createDapihuaiRig } from './dapihuai.js';
 import { createNobodyRig } from './nobody.js';
+import { createLugeRig } from './luge.js';
 import { applyHairStyle, setHairStyle } from './hair-style.js';
 
 /** The stage owns placement, timing and feedback. Rigs only pose their local joints. */
@@ -58,6 +59,7 @@ registerCharacterRig('ivan-girl', 'ivan-girl-v1', createIvanGirlRig);
 registerCharacterRig('hero-today', 'hero-today-v1', createHeroTodayRig);
 registerCharacterRig('dajianke', 'dajianke-v1', createDajiankeRig);
 registerCharacterRig('dapihuai', 'dapihuai-v1', createDapihuaiRig);
+registerCharacterRig('luge', 'luge-v1', createLugeRig);
 registerCharacterRig('default', 'nobody-v1', createNobodyRig);
 
 /** 注册完成后的专属角色 ID 快照（供取证 harness 等静态枚举使用），随注册表自动同步 */

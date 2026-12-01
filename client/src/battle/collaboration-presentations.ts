@@ -14,6 +14,9 @@ export const characterActionPresentations = [
   { action: 'roll', fx: 'mcreeRoll', clip: 'roll', durationMs: 900 },
   { action: 'healBullet', fx: 'mcreeHeal', clip: 'heal', durationMs: 900 },
   { action: 'highNoon', fx: 'mcreeHighNoon', clip: 'highNoon', durationMs: 1500 },
+  // 小撸哥：主动分裂 / 分身集火
+  { action: 'splitBody', fx: 'lugeSplit', clip: 'split', durationMs: 900 },
+  { action: 'swarmStrike', fx: 'lugeSwarm', clip: 'attack', durationMs: 1000 },
 ] as const;
 
 for (const { action, fx, durationMs } of characterActionPresentations) {

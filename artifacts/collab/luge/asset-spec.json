@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "luge",
+  "visualId": "luge-glb-v1",
+  "status": "candidate-ready-for-review",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/luge.glb",
+  "sha256": "0bf8c5156ba5e2ea673ff76fc4855d7d4c78f997b0964efd9a9e0d3504ad40e6",
+  "source": "src/generate.mjs + client/src/battle3d/characters/luge.ts createLugeRig + hair-style.ts luge",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "stylized low-poly street brawler: short stocky build, shaved head with scar, rolled-up ochre-orange shirt, dark trousers, iron-banded wooden club",
+    "silhouette": "short stocky brawler with a club in the right hand and a shaved head",
+    "palette": [
+      "ochre orange",
+      "dark leather brown",
+      "skin tone",
+      "iron gray"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.131,
+    "rig": "client/src/battle3d/characters/kit.ts short rig (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR)"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.85
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      },
+      {
+        "name": "split",
+        "seconds": 0.9
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.85
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    },
+    {
+      "name": "split",
+      "seconds": 0.9
+    }
+  ],
+  "runtime": {
+    "module": "client/src/battle3d/characters/collab-assets.ts",
+    "characterKey": "luge",
+    "url": "artifacts/collab/luge/model/luge.glb",
+    "compression": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization"
+    ]
+  }
+}
