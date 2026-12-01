@@ -19,6 +19,7 @@ import type { ActionRequest, PlayerId } from '../types.js';
 import { BURNING_KIND, INSULTED_KIND, POSSESSED_KIND } from '../statuses.js';
 import { sealableActions } from '../action-locks.js';
 import { slotHeroAi, type SlotState } from './slot-hero.js';
+import { mcreeAi, type McreeState } from './mcree.js';
 
 export type ExpertStrategy = (ctx: CharacterAiContext) => ActionRequest | undefined;
 
@@ -484,6 +485,27 @@ export const characterExpertAi: Record<string, ExpertStrategy> = {
       if (seal) return seal;
     }
     return slotHeroAi(ctx);
+  },
+
+  /**
+   * 蜜蜂侠：可跨房间振翅突袭（2 伤）。
+   * 宗师打法：能一击带走（≤2 血）的可见目标优先斩杀 → 1 血时先回血（此时无法闪避反击）→ 打威胁最高者。
+   */
+  'bee-hero'(ctx) {
+    const { game, pid, me, alive } = ctx;
+    const visible = alive.filter((p) => visibleOf(game, p));
+    if (visible.length === 0) return undefined;
+    const kill = visible
+      .filter((p) => game.players[p].hp <= (game.charDef(pid).attack ?? 2))
+      .sort(byHp(game))[0];
+    if (kill) return { type: 'attack', targetId: kill };
+    if (me.hp <= 1 && canHeal(ctx)) return { type: 'heal' };
+    return { type: 'attack', targetId: visible.sort(byThreat(ctx))[0] };
+  },
+
+  /** 麦克雷：弹药/治疗/翻滚/午时已到全部由角色内嵌策略处理 */
+  mcree(ctx) {
+    return mcreeAi(ctx.game, ctx.pid, ctx.me, ctx.alive, ctx.st as unknown as McreeState);
   },
 };
 

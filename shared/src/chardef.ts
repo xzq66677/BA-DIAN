@@ -169,6 +169,17 @@ export interface JudgeAppendCtx {
   sub: number;
 }
 
+/** 其他玩家进入房间后触发（埋伏、靠近类被动等）；由移动唯一入口 `relocatePlayer` 分发 */
+export interface RoomEntryHookCtx {
+  game: GameLike;
+  /** 钩子所属角色玩家 */
+  owner: PlayerId;
+  /** 进入房间的玩家 */
+  player: PlayerId;
+  from: RoomId;
+  to: RoomId;
+}
+
 export interface CharacterAiContext {
   /**
    * 宗师档（expert）的角色专属策略需要读取对手面板、移动限制与规则开关，
@@ -280,6 +291,11 @@ export interface CharDef {
   countsAsAliveForWin?(ctx: { game: GameLike; player: PlayerId }): boolean;
   /** 回合开始钩子（新回合、出拳前；倒地复活等） */
   onRoundStart?(ctx: { game: GameLike; player: PlayerId }): void;
+  /**
+   * 其他玩家进入自己所在房间后触发（所有移动统一经 `relocatePlayer`，含吸/吹与翻滚）。
+   * 钩子内不得再次移动玩家，避免重入；控制类效果应走状态注册表。
+   */
+  onPlayerEnterRoom?(ctx: RoomEntryHookCtx): void;
   /** 该角色当前是否跳过行动（倒地、被控制等） */
   skipsAction?(ctx: { game: GameLike; player: PlayerId }): boolean;
   /** 普通攻击命中后的回调（如打断对方取箭） */

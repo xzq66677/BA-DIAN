@@ -104,6 +104,24 @@ const GENERIC_EFFECT_PRESENTATION: Record<string, { icon: string; label: string;
     detail: '每回合初次判定输掉即当场自爆淘汰。',
     tone: 'bad',
   },
+  stunned: {
+    icon: '💫',
+    label: '眩晕',
+    detail: '下回合整回合无法行动（可正常参与猜拳）；回合末自动解除。',
+    tone: 'bad',
+  },
+  'high-noon-mark': {
+    icon: '🎯',
+    label: '午时已到·锁定',
+    detail: '已被麦克雷锁定：3 个回合末后将被开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+    tone: 'bad',
+  },
+  'aiming-high-noon': {
+    icon: '🌇',
+    label: '午时已到·瞄准',
+    detail: '正在瞄准：3 个回合末后开枪必杀。期间仍可正常行动。',
+    tone: 'warn',
+  },
 };
 
 /**
@@ -191,6 +209,48 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
   return items;
 };
 
+/** 麦克雷：弹巢 / 本局普攻次数 / 连胜 / 午时已到（快照 char 中为公开数据） */
+const readMcree: PlayerStatusReader = (p, context) => {
+  if (!p.alive || p.charId !== 'mcree') return [];
+  const c = p.char as Record<string, unknown>;
+  const chamber = Array.isArray(c.chamber) ? c.chamber as string[] : [];
+  const attacks = Math.min(typeof c.attacksUsed === 'number' ? c.attacksUsed : 0, 2);
+  const streak = Math.min(typeof c.winStreak === 'number' ? c.winStreak : 0, 2);
+  const attackRounds = chamber.filter((r) => r === 'attack').length;
+  const healRounds = chamber.filter((r) => r === 'heal').length;
+  const items: PlayerStatusItem[] = [{
+    key: 'mcree-chamber', icon: '🌵', label: '左轮弹巢', inventory: true,
+    value: `${chamber.length}/3 发（攻击 ${attackRounds} · 治疗 ${healRounds}）`,
+    detail: '装弹一次装满 2 发攻击弹 + 1 发治疗弹；普攻每局最多 2 次，治疗子弹回复至满血。',
+    tone: chamber.length > 0 ? 'good' : 'warn',
+  }, {
+    key: 'mcree-attacks', icon: '🎯', label: '本局普攻', inventory: true,
+    value: `${attacks}/2 次`,
+    detail: '普攻为远程 2 伤（可打同房间），消耗 1 发攻击弹。',
+    tone: attacks < 2 ? 'neutral' : 'warn',
+  }, {
+    key: 'mcree-streak', icon: '🌇', label: '连胜回合', inventory: true,
+    value: `${streak}/2`,
+    detail: '连续赢下 2 个回合判定后可发动「午时已到」（每局一次）。',
+    tone: streak >= 2 ? 'good' : 'neutral',
+  }];
+  if (c.highNoonUsed === true) items.push({
+    key: 'mcree-highnoon-used', icon: '🌇', label: '午时已到', value: '本局已使用',
+    detail: '每局只能发动一次。', tone: 'neutral',
+  });
+  const highNoon = c.highNoon as { target?: string; fireRound?: number } | null | undefined;
+  if (highNoon && typeof highNoon.target === 'string') {
+    const target = context.players.find((other) => other.id === highNoon.target);
+    items.push({
+      key: 'mcree-highnoon', icon: '🌇', label: '午时已到·瞄准',
+      value: `${target?.name ?? '目标'} · 第 ${highNoon.fireRound ?? '?'} 回合末开枪`,
+      detail: '3 个回合末后开枪必杀（物理秒杀，无视躲藏与距离，但尊重命数）。',
+      tone: 'bad',
+    });
+  }
+  return items;
+};
+
 /** 老虎机侠：货币 / 钥匙 / 炸弹 / 老虎机状态（快照 char 中为公开数据） */
 const readSlotHero: PlayerStatusReader = (p) => {
   if (!p.alive || p.charId !== 'slot-hero') return [];
@@ -262,6 +322,7 @@ export const PLAYER_STATUS_READERS = [
   readStatusEffects,
   readDomain,
   readCharacter,
+  readMcree,
   readSlotHero,
   readGenericStatuses,
 ] as const satisfies readonly PlayerStatusReader[];

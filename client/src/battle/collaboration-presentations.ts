@@ -9,6 +9,11 @@ export const characterActionPresentations = [
   { action: 'buildTower', fx: 'waterTower', clip: 'cast', durationMs: 1250 },
   { action: 'inhale', fx: 'waterInhale', clip: 'inhale', durationMs: 1400 },
   { action: 'blow', fx: 'waterExhale', clip: 'exhale', durationMs: 1280 },
+  // 麦克雷：弹巢/翻滚/治疗弹/午时已到
+  { action: 'reload', fx: 'mcreeReload', clip: 'cast', durationMs: 900 },
+  { action: 'roll', fx: 'mcreeRoll', clip: 'roll', durationMs: 900 },
+  { action: 'healBullet', fx: 'mcreeHeal', clip: 'heal', durationMs: 900 },
+  { action: 'highNoon', fx: 'mcreeHighNoon', clip: 'cast', durationMs: 1500 },
 ] as const;
 
 for (const { action, fx, durationMs } of characterActionPresentations) {

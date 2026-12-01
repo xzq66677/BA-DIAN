@@ -400,6 +400,41 @@ export function buildProp(kind: string): { hand?: THREE.Object3D; headTop?: THRE
       back = g;
       break;
     }
+    case 'stinger': {
+      // 蜜蜂侠：手持尾刺 + 背后半透明蜂翼（程序化拼装）
+      const g = new THREE.Group();
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.4, 8), std(0xf0c040, 0.35, 0.35));
+      spike.rotation.x = Math.PI / 2.05;
+      spike.position.set(0, 0.02, 0.16);
+      const wing = (side: number) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.13), std(0xf2f6ff, 0.25, 0.1));
+        w.position.set(side * 0.18, 0.12, -0.12);
+        w.rotation.z = side * 0.45;
+        w.rotation.y = side * 0.2;
+        return w;
+      };
+      g.add(spike, wing(-1), wing(1));
+      g.rotation.z = -0.12;
+      hand = g;
+      break;
+    }
+    case 'revolver': {
+      // 麦克雷：金铜左轮（枪管 + 转轮 + 木柄）
+      const g = new THREE.Group();
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.36, 10), std(0x9aa0aa, 0.28, 0.65));
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.03, 0.15);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 10), std(0xd8b04a, 0.4, 0.45));
+      drum.rotation.x = Math.PI / 2;
+      drum.position.set(0, 0.02, 0.0);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.2, 0.08), std(0x5a3a24, 0.72, 0.02));
+      grip.position.set(0, -0.1, -0.06);
+      grip.rotation.x = -0.3;
+      g.add(barrel, drum, grip);
+      g.rotation.y = -0.12;
+      hand = g;
+      break;
+    }
     case 'lance': {
       // 狂猎：长枪 + 三角骑旗
       const g = new THREE.Group();

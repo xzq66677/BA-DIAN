@@ -121,7 +121,7 @@ export interface PlayerState {
 }
 
 /** 技能内判定（马保国系能力）的类别 */
-export type SkillJudgeKind = 'taiji' | 'whip5' | 'bujiangwude' | 'wildhunt' | 'tower';
+export type SkillJudgeKind = 'taiji' | 'whip5' | 'bujiangwude' | 'wildhunt' | 'tower' | 'bee';
 
 /** 一次技能内判定的请求（由角色钩子发起，引擎负责暂停对局收拳与逐局结算） */
 export interface SkillJudgeOptions {
