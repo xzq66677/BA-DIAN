@@ -3,7 +3,8 @@
  *
  * 覆盖：
  *  - 一窝分身：初始 1 个 4/4，total hp/maxHp 同步；
- *  - 受击分裂：普通攻击单次 ≤4 伤、命中后仍存活 → 整窝对半（血量与上限对半，总量守恒），最多两次；
+ *  - 受击分裂：普通攻击单次 ≤4 伤、命中后仍存活 → **只有被打中的那个分身**一分为二
+ *    （血量与上限对半，其余分身不动，总量守恒）；每个分身两代封顶、场上最多 4 个；
  *  - 单体伤害不溢出：一次单体攻击最多杀死 1 个分身；
  *  - 范围伤害：可一次带走多个分身；
  *  - 所有分身一起攻击：本体 2 伤 + 每个分身 1 伤（1 个＝2、2 个＝2、4 个＝4）；
@@ -44,7 +45,7 @@ function qualify(g: Game, winPid: string): void {
   expect(g.phase).toBe('act');
 }
 
-const bodiesOf = (g: Game, pid: string) => (g.charState(pid) as { bodies: { hp: number; maxHp: number; clone: boolean }[] }).bodies;
+const bodiesOf = (g: Game, pid: string) => (g.charState(pid) as { bodies: { hp: number; maxHp: number; clone: boolean; gen?: number }[] }).bodies;
 const summary = (g: Game, pid: string) => bodiesOf(g, pid).map((b) => `${b.hp}/${b.maxHp}`).join(',');
 
 describe('小撸哥：分身分裂', () => {
@@ -80,6 +81,47 @@ describe('小撸哥：分身分裂', () => {
     expect(g.players.L.alive).toBe(true);
   });
 
+  it('受击分裂只分被打中的那个：3 个（1.5/2 + 0.25/1 ×2），不是 4 个', () => {
+    const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 215);
+    g.players.L.room = 'R1';
+    g.players.B.room = 'R1';
+    qualify(g, 'B');
+    expect(g.submitAction('B', { type: 'attack', targetId: 'L' }).ok).toBe(true);
+    expect(summary(g, 'L')).toBe('1.5/2,1.5/2');
+    qualify(g, 'B');
+    expect(g.submitAction('B', { type: 'attack', targetId: 'L' }).ok).toBe(true);
+    // 只分被打中的 1.5：它变 0.25/1 ×2；另一个 1.5/2 原地不动（顺序按命中位/追加位）
+    expect(summary(g, 'L').split(',').sort().join(',')).toBe('0.25/1,0.25/1,1.5/2');
+    expect(g.players.L.hp).toBe(2);
+    expect(g.players.L.maxHp).toBe(4);
+  });
+
+  it('把另一个 1.5 也打分裂，才到 4 个 0.25/1（总血 1）', () => {
+    const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 216);
+    g.players.L.room = 'R1';
+    g.players.B.room = 'R1';
+    for (let i = 0; i < 3; i++) {
+      qualify(g, 'B');
+      expect(g.submitAction('B', { type: 'attack', targetId: 'L' }).ok).toBe(true);
+    }
+    expect(summary(g, 'L')).toBe('0.25/1,0.25/1,0.25/1,0.25/1');
+    expect(g.players.L.hp).toBe(1);
+  });
+
+  it('吹箫哥 1 伤点射：第 7 箭才打空（前 3 箭喂出 4 个分身，后 4 箭逐个碎）', () => {
+    const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'C', char: 'chuixiao' }], 218);
+    g.players.L.room = 'R1';
+    g.players.C.room = 'R2';
+    (g.charState('L') as { judgeUses: number }).judgeUses = 3; // 关掉复活，只看打空需要几箭
+    for (let i = 1; i <= 6; i++) {
+      g.applyDamage({ target: 'L', amount: 1, source: 'C', dtype: 'physical', isAttack: true, tag: 'attack' });
+      expect(g.players.L.alive).toBe(true);
+    }
+    expect(g.players.L.hp).toBeCloseTo(0.25, 5);
+    g.applyDamage({ target: 'L', amount: 1, source: 'C', dtype: 'physical', isAttack: true, tag: 'attack' });
+    expect(g.players.L.alive).toBe(false);
+  });
+
   it('主动分裂：最多两次（4→2/2 两个→1/1 四个），之后再分裂被拒绝', () => {
     const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 204);
     qualify(g, 'L');
@@ -92,20 +134,19 @@ describe('小撸哥：分身分裂', () => {
     qualify(g, 'L');
     const res = g.submitAction('L', { type: 'splitBody' });
     expect(res.ok).toBe(false);
-    expect(res.error).toContain('两次');
+    expect(res.error).toContain('上限');
     expect(bodiesOf(g, 'L').length).toBe(LUGE_MAX_BODIES);
   });
 
   it('已经分裂两次后：受击也不再分裂（即使有分身被打碎）', () => {
     const g = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], 214);
-    const st = g.charState('L') as { bodies: { hp: number; maxHp: number; clone: boolean }[]; splits: number };
+    const st = g.charState('L') as { bodies: { hp: number; maxHp: number; clone: boolean; gen?: number }[] };
     st.bodies = [
-      { hp: 1, maxHp: 1, clone: true }, { hp: 1, maxHp: 1, clone: true },
-      { hp: 1, maxHp: 1, clone: true }, { hp: 1, maxHp: 1, clone: true },
+      { hp: 1, maxHp: 1, clone: true, gen: 2 }, { hp: 1, maxHp: 1, clone: true, gen: 2 },
+      { hp: 1, maxHp: 1, clone: true, gen: 2 }, { hp: 1, maxHp: 1, clone: true, gen: 2 },
     ];
-    st.splits = 2;
     g.players.L.hp = 4; g.players.L.maxHp = 4;
-    // 0.5 伤普攻命中后仍存活，但已经用满两次分裂 → 不分裂
+    // 0.5 伤普攻命中后仍存活，但这批分身已经分满两次 → 不分裂
     g.applyDamage({ target: 'L', amount: 0.5, source: 'B', dtype: 'physical', isAttack: true });
     expect(bodiesOf(g, 'L').length).toBe(4);
     expect(g.players.L.hp).toBe(3.5);
@@ -237,6 +278,24 @@ describe('小撸哥：最后一个小撸哥的复活判定', () => {
     expect((game.charState('L') as { judgeUses: number }).judgeUses).toBe(1);
     expect(game.players.B.hp).toBe(0); // 无业游民 2 血，被扣 2 血
     expect(game.players.B.alive).toBe(false);
+  });
+
+  it('复活的次级小撸哥是最后一级：不能再分裂', () => {
+    let game: Game | null = null;
+    for (let seed = 300; seed < 400; seed++) {
+      const probe = makeGame([{ id: 'L', char: 'luge' }, { id: 'B' }], seed);
+      probe.players.B.hp = 99; probe.players.B.maxHp = 99;
+      probe.applyDamage({ target: 'L', amount: 10, source: 'B', dtype: 'physical' });
+      if (probe.players.L.alive) { game = probe; break; }
+    }
+    expect(game).not.toBeNull();
+    const g = game!;
+    expect(bodiesOf(g, 'L').length).toBe(1);
+    expect(bodiesOf(g, 'L')[0].gen).toBe(2); // 最后一级
+    qualify(g, 'L');
+    const res = g.submitAction('L', { type: 'splitBody' });
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('最后一级');
   });
 
   it('判定失败则淘汰', () => {
