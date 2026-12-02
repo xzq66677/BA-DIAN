@@ -43,5 +43,5 @@
 
 - `npm test`：1077/1077 PASS（73 文件，需带 `CHROMIUM_PATH`）。
 - `scripts/verify-entrance-online.mjs`：13/13 PASS，页面报错 0（需先 `npm run build` 并启动服务，`PLAYWRIGHT_URL` 可覆盖默认地址）。
-- `scripts/check-entrance.mjs`：14 个角色 tab 可切换，马保国/今日勇者/大屁孩/蜜蜂侠/麦克雷/小撸哥分别返回 `mabaoguo-glb-v1` / `hero-today-glb-v1` / `dapihuai-glb-v1` / `bee-hero-glb-v2` / `mcree-glb-v2` / `luge-glb-v2`，入口截图见 `docs/screenshots-entrance/`。
+- `scripts/check-entrance.mjs`：14 个角色 tab 可切换，马保国/今日勇者/大屁孩/蜜蜂侠/麦克雷/小撸哥分别返回 `mabaoguo-glb-v2` / `hero-today-glb-v2` / `dapihuai-glb-v2` / `bee-hero-glb-v2` / `mcree-glb-v2` / `luge-glb-v2`，入口截图见 `docs/screenshots-entrance/`。
 - E2E 5 处首页用例改用 `?entrance=classic`，保持原卡桌测试语义。

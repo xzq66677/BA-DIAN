@@ -1,5 +1,5 @@
 import { bakeKitCharacter } from '../../_shared/bake-kit-character.mjs';
-import { createHeroTodayRig } from '../../../../client/src/battle3d/characters/hero-today.ts';
+import { createHeroTodayRig } from './rig.mjs';
 
 const out = new URL('../model/hero-today.glb', import.meta.url);
 await bakeKitCharacter({
@@ -7,5 +7,6 @@ await bakeKitCharacter({
   rootName: 'HeroTodayRoot',
   createRig: (scale) => createHeroTodayRig(scale),
   out,
-  label: '今日勇者',
+  label: '今日勇者 · 骰运游侠重制',
+  hairStyle: false,
 });

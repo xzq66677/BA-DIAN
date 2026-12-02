@@ -5,6 +5,43 @@
 
 ---
 
+## 2026-12-02 · 三只 GLB 二次精修：去掉球关节与木偶感
+
+### 变更
+- **共同**：新增/重写 `forge.mjs` 的 `limb()` 软肢体（两端收圆、旋转体接缝焊接后重算法线）、`fingers()` 掌心+拇指+四指、`shoe()` 鞋面/鞋头/后跟/鞋底分件；三只删除可见肩/肘球关节，改为同色肩窝与重叠软过渡。
+- **马保国**：云肩改三片贴肩云瓣，袖口改贴合织带；手改张开掌；耳鼻缩小、多绺白须；背后太极从肩后光环改成背中干净阴阳章；单掌推出幅度加大。GLB **251,328 B**。
+- **今日勇者**：胸带压扁并加铆钉，肩甲压成三层叶片；领口改深绿并下移围巾；眼白加大、刘海抬高；短剑补握柄缠绳/剑格/剑首/血槽；后脑补发量。GLB **284,340 B**。
+- **大屁孩**：删除肩球、帽环与呼啦圈下摆；卫衣帽改后颈软褶；上臂删横向鼓包；鞋改厚底运动鞋；背包补肩带/提手/拉链；后脑补发量；去掉脸部创可贴与抽绳。GLB **208,460 B**。
+- 运行时高度同步为 1.434 / 1.513 / 1.120；GLB 体积测试上限提高到 320,000 B；入口静态模型、`asset-spec.json`、`HANDOFF.md` 与 `docs/screenshots-3d/` 主视觉同步。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：**23 assets OK**。
+- `tests/ui/collab-glb.test.ts`：**23 passed**。
+- `scripts/check-entrance.mjs`：**RESULT PASS**，`ERRORS []`；三只真实对局均 `failed: '0'`。
+
+---
+
+## 2026-12-02 · 三只 GLB 原创重制：长衫太极宗师 / 骰运游侠 / 爆裂幼崽
+
+### 变更
+- **不再复刻原程序化造型**：新增 `artifacts/collab/_shared/forge.mjs` 实体几何锻造台（球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片），三只角色各自新增 `src/rig.mjs`；只复用 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同，不再 import 原 `mabaoguo.ts / hero-today.ts / dapihuai.ts` 造型工厂。
+- **马保国**：红色拼块老人 → 朱红长衫太极宗师。长衫盖到小腿、前后开衩、象牙白大襟/立领/云肩/盘扣/腰带/玉扣/飘带；长白须、八字胡、山羊须、圆金丝镜、发髻发簪；太极盘改为肩后小型旋转“太极气环”（细象牙环 + 阴阳半片 + 双鱼眼 + 八组卦爻）；攻击改为单掌推出。GLB **216,972 B**。
+- **今日勇者**：绿色拼块 + 方块 → 骰运游侠。苔绿轻甲、双层破浪披风、左肩三层不对称护肩、象牙白颈巾、斜跨皮带、腰带金扣、右腰皮包；六面骰冠（六面点数 + 3 枚小骰）、发带乱发、右手短剑与左腰剑鞘。GLB **203,900 B**。
+- **大屁孩**：红卫衣拼块小孩 → 爆裂幼崽。超大圆头、碗盖短发、七束厚刘海、呆毛、黑豆眼白高光、圆鼻、咧嘴笑小牙、腮红、创可贴；红卫衣袋鼠兜/罗纹下摆/抽绳、牛仔背带裤金扣、火箭背包与小火箭挂件、厚底白球鞋。GLB **187,408 B**。
+- `bake-kit-character.mjs` 新增可选 `hairStyle` 参数（默认 `true`，旧角色不受影响）；三只重制角色传 `false`，头发/胡须自塑，避免通用发型层叠加。
+- 三只 visual id 升级为 `mabaoguo-glb-v2` / `hero-today-glb-v2` / `dapihuai-glb-v2`，高度同步为 1.461 / 1.452 / 1.131；入口静态模型、`asset-spec.json`、`HANDOFF.md`、`evidence/` 与 `docs/screenshots-3d/` 已同步。旧程序化 rig 继续作为加载失败兜底。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：**23 assets OK**；三只均 9 clips 与 sha256 对齐。
+- `scripts/check-entrance.mjs`：**RESULT PASS**，入口三只 `*-glb-v2` 全部命中，`ERRORS []`。
+- `scripts/check-battle-glb.mjs` 三只真实对局：均 `SELECTED`、`LOBBY 2 seats`、`data-failed=0`、`canvases:1`、`ERRORS []`。
+- `npm run typecheck:client` 通过；全量 `npm test`：**1081 passed / 74 files**；`npm run build` 通过。
+- 近景动作总览、三只并排图与入口/战场截图已归档：`docs/screenshots-3d/rework-trio-lineup.png`、`rework-*-sheet.png`、`docs/screenshots-3d/rework-*.png`；各资产 `evidence/` 已更新。
+
+### 边界
+- 神父本轮仍未触碰；工作区原有 priest 未提交实装不纳入本次交付。
+- 三只角色的技能、数值、9 段动作时长契约不变，本次只重制造型与局部攻击演出。
+
 ## 2026-12-01 · 神父 GLB 精修：硬骨相、方肩线与非圆润剪裁
 
 ### 变更

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedOn": "2026-12-01",
+  "generatedOn": "2026-12-02",
   "workScope": "visual-assets-only",
   "suggestedCharId": "hero-today",
-  "visualId": "hero-today-glb-v1",
+  "visualId": "hero-today-glb-v2",
   "status": "integrated",
   "integrationStatus": "integrated",
   "generatedAsset": "model/hero-today.glb",
-  "sha256": "d5ae88b59b7ea721d21cc7856d85a1ac4b285614c94e809b5954cce62e4bf626",
-  "source": "src/generate.mjs + client/src/battle3d/characters/hero-today.ts createHeroTodayRig + ../_shared/bake-kit-character.mjs",
+  "sha256": "8a342e8574d6f8bfe69e00925c39da8f64ed50b304c66848a109e7338dda42d2",
+  "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/hero-today.ts shape factory) + ../_shared/bake-kit-character.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
   "externalCredentials": {
@@ -16,13 +16,14 @@
     "reason": "Local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "green adventurer tunic with white sash, dark trousers and a floating ivory die above the head that spins as the luck motif",
-    "silhouette": "compact green hero with a wide belt and an oversized die perched above the crown; the die is the readable luck icon",
+    "style": "moss-green ranger armor with asymmetric layered pauldron, tattered dark-green cape, ivory neck scarf, leather cross strap, short sword and a six-faced ivory die crown with three mini dice",
+    "silhouette": "compact green ranger with a broad asymmetric shoulder, tattered cape and a readable ivory dice crown; short sword at the right hand and a sheath on the left hip",
     "palette": [
-      "forest green",
-      "ivory white",
-      "charcoal",
-      "warm skin"
+      "moss green",
+      "deep forest green",
+      "ivory die",
+      "leather brown",
+      "antique gold"
     ]
   },
   "standardization": {
@@ -32,7 +33,7 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.509,
+    "heightMeters": 1.513,
     "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
   },
   "animationContract": {
@@ -114,5 +115,5 @@
       "seconds": 0.7
     }
   ],
-  "notes": "今日勇者 原先只有 client/src/battle3d/characters/hero-today.ts 的程序化 rig，运行时回退到 legacy Humanoid；本 GLB 复用专属 rig 烘焙，作为 collab-assets 的首选视觉，加载失败仍回退到旧 rig。"
+  "notes": "今日勇者 2026-12-02 二次精修：胸带改压扁皮带+铆钉，肩甲改三层压扁叶片，领口改深绿并下移围巾；上臂/前臂改软肢体，护腕包覆前臂；眼白加大、刘海抬高扇开；短剑补握柄缠绳、剑格、剑首、血槽；后脑补发量。GLB 284,340 B。"
 }

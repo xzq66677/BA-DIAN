@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedOn": "2026-12-01",
+  "generatedOn": "2026-12-02",
   "workScope": "visual-assets-only",
   "suggestedCharId": "dapihuai",
-  "visualId": "dapihuai-glb-v1",
+  "visualId": "dapihuai-glb-v2",
   "status": "integrated",
   "integrationStatus": "integrated",
   "generatedAsset": "model/dapihuai.glb",
-  "sha256": "ed8a16e58d05955dbf3afceed28d8e47e584450bb21315ee8f29aab77b7ffc6c",
-  "source": "src/generate.mjs + client/src/battle3d/characters/dapihuai.ts createDapihuaiRig + ../_shared/bake-kit-character.mjs",
+  "sha256": "0bd031f87d4ced6ada3cab74c35cd17bb3855ca247fb6316e8e34d32ee89b095",
+  "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/dapihuai.ts shape factory) + ../_shared/bake-kit-character.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
   "externalCredentials": {
@@ -16,13 +16,14 @@
     "reason": "Local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "short round-headed kid in an oversized red hoodie with navy drawstrings and blue jeans, heavy brows and a tiny ahoge",
-    "silhouette": "wide oversized head over a short red hoodie body and blue legs; deliberately childlike and squat",
+    "style": "oversized round head with bowl-cut bangs and ahoge, red oversized hoodie with drawstrings and kangaroo pocket, denim overalls with gold buckles, rocket backpack, chunky white sneakers, cheek blush and bandage",
+    "silhouette": "short explosive toddler with an oversized head, thick bowl-cut fringe, red hoodie, blue overalls and chunky sneakers; rocket backpack and ahoge break the silhouette",
     "palette": [
       "hoodie red",
-      "navy blue",
-      "charcoal",
-      "warm skin"
+      "denim blue",
+      "dark brown hair",
+      "cream sole",
+      "antique gold"
     ]
   },
   "standardization": {
@@ -32,7 +33,7 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.062,
+    "heightMeters": 1.12,
     "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
   },
   "animationContract": {
@@ -114,5 +115,5 @@
       "seconds": 0.7
     }
   ],
-  "notes": "大屁孩 原先只有 client/src/battle3d/characters/dapihuai.ts 的程序化 rig，运行时回退到 legacy Humanoid；本 GLB 复用专属 rig 烘焙，作为 collab-assets 的首选视觉，加载失败仍回退到旧 rig。"
+  "notes": "大屁孩 2026-12-02 二次精修：去掉肩球/帽环/呼啦圈下摆，卫衣帽改后颈软褶；上臂改软肢体并删掉横向鼓包；鞋改厚底运动鞋（鞋面/鞋头/后跟/鞋底/魔术贴）；背包补肩带/提手/拉链；后脑补发量；去掉脸部创可贴与抽绳，避免“木偶线”。GLB 208,460 B。"
 }

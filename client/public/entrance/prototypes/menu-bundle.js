@@ -47184,9 +47184,9 @@ void main() {
     mcree: { url: mcreeUrl, id: "mcree-glb-v2", height: 1.7, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
     luge: { url: lugeUrl, id: "luge-glb-v2", height: 1.089, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
     // 缺失批次：复用 kit.ts 专属 rig 烘焙；原先只有 legacy Humanoid 回退。
-    mabaoguo: { url: mabaoguoUrl, id: "mabaoguo-glb-v1", height: 1.509, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
-    "hero-today": { url: heroTodayUrl, id: "hero-today-glb-v1", height: 1.509, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
-    dapihuai: { url: dapihuaiUrl, id: "dapihuai-glb-v1", height: 1.062, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } }
+    mabaoguo: { url: mabaoguoUrl, id: "mabaoguo-glb-v2", height: 1.461, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
+    "hero-today": { url: heroTodayUrl, id: "hero-today-glb-v2", height: 1.452, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } },
+    dapihuai: { url: dapihuaiUrl, id: "dapihuai-glb-v2", height: 1.131, clips: { attackSwing: "attack", cheer: "victory", reviveRise: "revive" } }
   };
   var urls = {
     ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),

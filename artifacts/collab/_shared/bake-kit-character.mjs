@@ -62,10 +62,10 @@ function bakeClip(rig, { name, duration, progress, pose }) {
   return new THREE.AnimationClip(name, duration, tracks).optimize();
 }
 
-export async function bakeKitCharacter({ id, rootName, createRig, out, label }) {
+export async function bakeKitCharacter({ id, rootName, createRig, out, label, hairStyle = true }) {
   const rig = createRig(1);
   rig.root.name = rootName;
-  applyHairStyle(rig, id);
+  if (hairStyle) applyHairStyle(rig, id);
   rig.resetPose();
   const baked = CLIPS.map(clip => {
     rig.resetPose();

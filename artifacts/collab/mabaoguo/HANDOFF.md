@@ -1,9 +1,10 @@
 # 马保国 GLB 资产交接
 
-- `model/mabaoguo.glb`：meshopt 压缩，9 段动作，87060 B。
-- `asset-spec.json`：sha256 `fc3fede7b47905ac9956913b2c5838277847fd94122dcdf6e67dc5b08b73b8ee`、clip 时长与标准化契约。
-- `src/generate.mjs`：调用 `_shared/bake-kit-character.mjs`，复用 `client/src/battle3d/characters/mabaoguo.ts` 的专属 `kit.ts` rig；这是它区别于 legacy Humanoid 兜底的来源。
-- 运行时：`client/src/battle3d/characters/collab-assets.ts` → `mabaoguo-glb-v1`；入口 `CHAMPION` 索引 4（0-based）；入口预载和战场预载都会加载。
+- `model/mabaoguo.glb`：meshopt 压缩，9 段动作，251,328 B；造型说明：**长衫太极宗师**。
+- `asset-spec.json`：sha256 `275e77f957d4a723ad757ef174e34afbde52529315c2803feceb24941e8c58ae`、clip 时长与标准化契约。
+- `src/rig.mjs`：本轮新增的实体几何造型；使用 `_shared/forge.mjs` 的球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片等实体件重新塑形，**不再 import** `client/src/battle3d/characters/mabaoguo.ts` 的旧程序化造型工厂。
+- `src/generate.mjs`：只复用 `_shared/bake-kit-character.mjs` 与 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同；传 `hairStyle:false`，头发/胡须由本角色自塑，避免通用发型层叠加。
+- 运行时：`client/src/battle3d/characters/collab-assets.ts` → `mabaoguo-glb-v2`；入口 `CHAMPION` 索引 4（0-based）；入口预载和战场预载都会加载。
 - 入口静态文件：`client/public/entrance/assets/models/mabaoguo.glb`。
 
 ## 动作
@@ -30,7 +31,7 @@ npx --yes @gltf-transform/cli optimize /tmp/mabaoguo.raw.glb \
 npm run build:entrance
 ```
 
-`bake-kit-character.mjs` 采样 `pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR`，并把该角色专属道具一并挂在对应骨骼下；静态帧与 idle 第 0 帧一致。
+`bake-kit-character.mjs` 采样 `pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR`，并把角色专属道具挂在对应骨骼下；静态帧与 idle 第 0 帧一致。
 
 ## 验收
 
@@ -42,4 +43,4 @@ CHROMIUM_PATH=/opt/vm/preinstall/ms-playwright/chromium-1169/chrome-linux/chrome
   node scripts/check-battle-glb.mjs mabaoguo
 ```
 
-入口/战场截图：`evidence/entrance.jpg`、`evidence/battle.jpg`；近景：`evidence/harness.png`。
+入口/战场截图：`evidence/entrance.jpg`、`evidence/battle.jpg`；近景动作总览：`evidence/harness.png`。

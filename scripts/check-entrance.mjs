@@ -40,9 +40,9 @@ for (const [i, id] of [[4, 'mabaoguo'], [7, 'hero-today'], [9, 'dapihuai'], [11,
 console.log('ERRORS', errors.slice(0, 10));
 const ok = state.selCount === 14
   && tabs === 14
-  && visualIds.mabaoguo === 'mabaoguo-glb-v1'
-  && visualIds['hero-today'] === 'hero-today-glb-v1'
-  && visualIds.dapihuai === 'dapihuai-glb-v1'
+  && visualIds.mabaoguo === 'mabaoguo-glb-v2'
+  && visualIds['hero-today'] === 'hero-today-glb-v2'
+  && visualIds.dapihuai === 'dapihuai-glb-v2'
   && visualIds['bee-hero'] === 'bee-hero-glb-v2'
   && visualIds.mcree === 'mcree-glb-v2'
   && visualIds.luge === 'luge-glb-v2'

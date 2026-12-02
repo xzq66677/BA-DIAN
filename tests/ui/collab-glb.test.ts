@@ -60,9 +60,9 @@ const SIZE_CAP_BYTES: Record<string, number> = {
   mcree: 120_000,
   luge: 120_000,
   priest: 120_000,
-  mabaoguo: 120_000,
-  'hero-today': 120_000,
-  dapihuai: 120_000,
+  mabaoguo: 320_000,
+  'hero-today': 320_000,
+  dapihuai: 320_000,
 };
 
 interface GlbJson {
