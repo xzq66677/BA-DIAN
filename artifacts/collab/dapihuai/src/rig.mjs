@@ -111,45 +111,63 @@ export function createDapihuaiRig(scale) {
   neck.ellipsoid(C.skin, .090, .048, .082, { pos: [0, .412, .002], seg: 20, rings: 12 });
   neck.mesh(frame.body, solid, 'DapihuaiNeck');
 
-  // ── 头：超大圆头、呆毛、创可贴 ───────────────────────────
+  // ── 头：胖小孩 —— 宽腮、小鼻、短黑发，去掉碗盖头和凸口鼻
   const head = new Part();
-  // 大头 + 收窄的腮/下巴，侧面看有幼儿的肉感而不是一个球
-  head.ellipsoid(C.skin, .188, .174, .160, { pos: [0, .028, 0], seg: 32, rings: 24 });
-  head.ellipsoid(C.skin, .155, .112, .142, { pos: [0, -.105, .012], seg: 28, rings: 18 });
-  head.ellipsoid(C.skinShade, .098, .030, .052, { pos: [0, -.168, .030], seg: 18, rings: 10 });
+  head.loft(C.skin, [
+    [0, -.185, .030, .080, .066],
+    [0, -.160, .022, .116, .098],
+    [0, -.125, .015, .154, .132],
+    [0, -.075, .009, .176, .150],
+    [0, -.018, .004, .185, .158],
+    [0, .048, .000, .188, .160],
+    [0, .112, -.004, .176, .150],
+    [0, .160, -.010, .140, .118],
+  ], { sides: 22 });
   for (const s of [-1, 1]) {
-    head.ellipsoid(C.skin, .026, .042, .022, { pos: [s * .184, .006, -.002], seg: 16, rings: 10 });
-    head.ellipsoid(C.skinShade, .012, .021, .008, { pos: [s * .189, .004, .014], seg: 10, rings: 8 });
-    // 眼睛：扁黑豆 + 高光 + 上眼睑，避免凸出的“塑料眼珠”
-    head.ellipsoid(C.ink, .027, .021, .007, { pos: [s * .074, .026, .160], seg: 18, rings: 12 });
-    head.sphere(0xffffff, { r: .0052, pos: [s * .074 - .008, .032, .166], seg: 10, rings: 8 });
-    head.sphere(0xffffff, { r: .0024, pos: [s * .074 + .008, .021, .166], seg: 8, rings: 6 });
-    head.ellipsoid(C.skin, .031, .007, .010, { pos: [s * .074, .039, .157], seg: 16, rings: 8 });
-    head.tube(C.hair, [[s * .032, .070, .148], [s * .080, .085, .144], [s * .120, .073, .124]], .0085, { radialSegments: 5 });
-    head.ellipsoid(C.blush, .028, .017, .006, { pos: [s * .132, -.042, .112], seg: 14, rings: 8 });
+    // 耳朵小而贴颅
+    head.ellipsoid(C.skin, .016, .028, .014, { pos: [s * .186, .002, -.002], seg: 14, rings: 9 });
+    head.ellipsoid(C.skinShade, .007, .013, .006, { pos: [s * .189, .000, .009], seg: 10, rings: 8 });
+    // 大眼：白眼球只露一圈，深色虹膜做主体
+    head.ellipsoid(C.ivory, .039, .030, .006, { pos: [s * .072, .018, .158], seg: 18, rings: 11 });
+    head.ellipsoid(C.ink, .027, .026, .005, { pos: [s * .071, .017, .163], seg: 16, rings: 10 });
+    head.sphere(0xffffff, { r: .0064, pos: [s * .060, .028, .166], seg: 10, rings: 8 });
+    head.sphere(0xffffff, { r: .0028, pos: [s * .081, .012, .166], seg: 8, rings: 6 });
+    head.ellipsoid(C.skin, .037, .008, .008, { pos: [s * .072, .035, .157], seg: 16, rings: 8 });
+    // 短眉，眉尾上扬，不压眼
+    head.tube(C.hair, [[s * .042, .060, .154], [s * .074, .071, .158], [s * .102, .067, .145]], .0068, { radialSegments: 5 });
+    head.ellipsoid(C.blush, .022, .012, .004, { pos: [s * .136, -.040, .130], seg: 14, rings: 8 });
   }
-  // 圆鼻 + 人中 + 咧嘴笑 + 小牙 + 下唇
-  head.ellipsoid(C.skin, .025, .025, .033, { pos: [0, -.012, .168], seg: 18, rings: 11 });
-  head.tube(C.skinShade, [[0, -.036, .174], [0, -.050, .170]], .0038, { radialSegments: 4 });
-  head.tube(0x7a4b3d, [[-.050, -.064, .154], [-.022, -.080, .164], [0, -.084, .168], [.022, -.080, .164], [.050, -.064, .154]], .0062, { radialSegments: 6 });
-  head.box(C.cream, .014, .008, .004, { pos: [0, -.077, .170], round: .002, roundSeg: 1 });
-  head.tube(0xb77c65, [[-.030, -.091, .154], [0, -.095, .158], [.030, -.091, .154]], .0028, { radialSegments: 4 });
-  // 创可贴：两条交叉胶带 + 中间纱垫
-  // 头发：厚盖 + 后脑 + 鬓角 + 七束刘海 + 呆毛
-  head.ellipsoid(C.hair, .191, .086, .166, { pos: [0, .174, -.016], seg: 28, rings: 18 });
-  head.ellipsoid(C.hair, .156, .096, .086, { pos: [0, .060, -.108], seg: 24, rings: 16 });
-  head.ellipsoid(C.hairLight, .198, .070, .073, { pos: [0, .150, -.145], seg: 22, rings: 14 });
-  for (const s of [-1, 1]) head.tube(C.hair, [[s * .172, .088, .0], [s * .196, .0, -.008], [s * .181, -.095, -.012]], .019, { radialSegments: 6 });
-  const bangs = [
-    [-.155, .112, .045, .015], [-.110, .130, .052, .017], [-.062, .144, .044, .015],
-    [-.012, .150, .055, .016], [.040, .145, .042, .014], [.090, .132, .050, .016], [.142, .114, .040, .013],
-  ];
-  for (const [x, y, len, r] of bangs) {
-    head.tube(C.hair, [[x, .160, .140], [x * 1.12, y, .180], [x * 1.18, y - len, .190]], r, { radialSegments: 5 });
+  // 玩具脸：鼻子只留一小块浅色鼻影，不向前凸
+  head.ellipsoid(C.skinShade, .011, .007, .0028, { pos: [0, -.026, .160], seg: 10, rings: 6 });
+  // 小而弯的笑嘴，不再咧到腮帮
+  head.tube(0x8a5a4a, [[-.034, -.060, .156], [-.016, -.069, .164], [0, -.072, .166], [.016, -.069, .164], [.034, -.060, .156]], .0042, { radialSegments: 6 });
+  head.tube(0xc98a78, [[-.020, -.077, .158], [0, -.079, .161], [.020, -.077, .158]], .0024, { radialSegments: 4 });
+  // 反戴棒球帽：帽檐朝后，前额露出几撮黑发；比齐刘海更符合这个穿卫衣的小孩
+  head.ellipsoid(C.hair, .156, .092, .082, { pos: [0, .096, -.104], seg: 24, rings: 16 });
+  head.loft(C.denim, [
+    [0, .112, -.004, .196, .174],
+    [0, .152, -.004, .196, .174],
+    [0, .195, -.010, .176, .158],
+    [0, .228, -.020, .132, .120],
+    [0, .246, -.030, .070, .062],
+  ], { sides: 24 });
+  head.box(C.denim, .320, .026, .165, { pos: [0, .176, -.205], rot: [.24, 0, 0], round: .012, roundSeg: 2 });
+  head.box(C.denimDark, .318, .010, .160, { pos: [0, .160, -.205], rot: [.24, 0, 0], round: .006, roundSeg: 1 });
+  // 帽顶接缝 + 帽扣
+  for (const a of [-.72, 0, .72]) {
+    head.tube(C.denimDark, [[0, .258, -.004], [Math.sin(a) * .105, .232, .078], [Math.sin(a) * .178, .152, .090]], .0045, { radialSegments: 4 });
   }
-  head.tube(C.hair, [[0, .175, -.046], [.018, .250, -.078], [.043, .282, -.128]], .016, { radialSegments: 6 });
-  head.tube(C.hairShade, [[-.020, .165, -.050], [-.006, .220, -.085], [.008, .245, -.120]], .007, { radialSegments: 4 });
-  head.mesh(frame.head, solid, 'DapihuaiHead');
+  head.sphere(C.shoeAccent, { r: .018, pos: [0, .259, -.004], seg: 12, rings: 8 });
+  // 帽檐下的黑发：三撮碎发错落露出
+  head.tube(C.hair, [[-.080, .126, .160], [-.055, .112, .174], [-.030, .106, .178]], .014, { radialSegments: 5 });
+  head.tube(C.hairLight, [[-.010, .130, .166], [.012, .114, .176], [.034, .108, .178]], .013, { radialSegments: 5 });
+  head.tube(C.hair, [[.055, .128, .158], [.075, .114, .170], [.095, .106, .170]], .012, { radialSegments: 5 });
+  for (const s of [-1, 1]) {
+    head.tube(C.hair, [[s * .172, .112, .062], [s * .184, .075, .040], [s * .176, .040, .020]], .012, { radialSegments: 5 });
+  }
+  // 呆毛从帽扣后侧翘出
+  head.tube(C.hair, [[0, .245, -.060], [.020, .285, -.086], [.042, .305, -.124]], .013, { radialSegments: 6 });
+  head.mesh(frame.head, solid, 'DapihuaiHead');  head.mesh(frame.head, solid, 'DapihuaiHead');
 
   function rest() {
     frame.pelvis.position.set(0, frame.hipY, .004); frame.pelvis.rotation.set(0, 0, 0);

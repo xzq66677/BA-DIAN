@@ -7,7 +7,7 @@
   "status": "integrated",
   "integrationStatus": "integrated",
   "generatedAsset": "model/hero-today.glb",
-  "sha256": "608300f8718bf2a213e9457bad07e9aa38e45499e348d88b60b76f8b378d143c",
+  "sha256": "8004e7c6cc7e0f08963dd3ba6ff729159db0c465d33894fdf858b3aba5baa5f8",
   "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/hero-today.ts shape factory) + ../_shared/bake-kit-character.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -17,7 +17,7 @@
   },
   "artDirection": {
     "style": "moss-green ranger armor with asymmetric layered pauldron, tattered dark-green cape, ivory neck scarf, leather cross strap, short sword and a small ivory die charm hanging at the left hip",
-    "silhouette": "compact green ranger with a broad asymmetric shoulder, tattered cape, chestnut side-swept hair and a small die charm at the left hip; short sword at the right hand and a sheath on the left hip",
+    "silhouette": "compact green ranger with a broad asymmetric shoulder, tattered cape, short chestnut undercut with a small topknot and a small die charm at the left hip; short sword at the right hand and a sheath on the left hip",
     "palette": [
       "moss green",
       "deep forest green",
@@ -115,5 +115,5 @@
       "seconds": 0.7
     }
   ],
-  "notes": "今日勇者 2026-12-02 二次精修：撤销头顶六面骰冠，骰运符号改成左腰一颗小骰挂饰；头发改棕色斜扫短发+后颈短马尾，与马保国白色发髻、大屁孩黑色碗盖头区分；补 hairShade 修掉发际白线。胸带改压扁皮带+铆钉，肩甲改三层压扁叶片，领口改深绿并下移围巾；上臂/前臂改软肢体，护腕包覆前臂；短剑补握柄缠绳、剑格、剑首、血槽。GLB 260,756 B，站高 1.363 m。"
+  "notes": "今日勇者 2026-12-02 三轮审美重做：头部改为截面放样，收平口鼻、缩小耳朵、放大眼型，去掉猴相；头发改短棕 undercut + 小发髻，额前不再有发带或骰冠；左腰保留小骰挂饰。GLB 270,068 B，站高 1.363 m（实际 bbox 1.305 m）。"
 }

@@ -157,49 +157,72 @@ export function createHeroTodayRig(scale) {
   neck.ellipsoid(C.skin, .067, .045, .060, { pos: [0, .530, .002], seg: 18, rings: 12 });
   neck.mesh(frame.body, solid, 'HeroNeck');
 
-  // ── 头：少年脸、发带、乱发 ───────────────────────────────
+  // ── 头：少年游侠 —— 截面放样出连续下颌/颧骨，五官只做小体量
   const head = new Part();
-  // 颅骨 + 下颌 + 下巴，脸型比圆球更收
-  head.ellipsoid(C.skin, .124, .148, .116, { pos: [0, .025, -.002], seg: 30, rings: 22 });
-  head.ellipsoid(C.skin, .098, .092, .100, { pos: [0, -.085, .014], seg: 26, rings: 18 });
-  head.ellipsoid(C.skin, .070, .030, .040, { pos: [0, -.150, .026], seg: 18, rings: 10 });
+  head.loft(C.skin, [
+    [0, -.155, .028, .060, .052],
+    [0, -.132, .020, .082, .074],
+    [0, -.098, .012, .100, .092],
+    [0, -.055, .007, .112, .104],
+    [0, -.008, .004, .121, .111],
+    [0, .045, .001, .126, .115],
+    [0, .095, -.002, .124, .112],
+    [0, .135, -.007, .112, .101],
+    [0, .165, -.014, .086, .077],
+  ], { sides: 20 });
   for (const s of [-1, 1]) {
-    head.ellipsoid(C.skin, .018, .034, .018, { pos: [s * .122, .000, -.004], seg: 14, rings: 9 });
-    head.ellipsoid(C.skinShade, .008, .016, .007, { pos: [s * .126, .000, .009], seg: 10, rings: 8 });
-    // 眼白、棕色虹膜、瞳孔、高光、上眼睑
-    head.ellipsoid(C.ivory, .026, .019, .011, { pos: [s * .050, .026, .118], seg: 16, rings: 9 });
-    head.ellipsoid(0x5c4632, .0105, .0105, .006, { pos: [s * .049, .025, .127], seg: 12, rings: 8 });
-    head.sphere(0x1d1511, { r: .0062, pos: [s * .048, .024, .132], scale: [1, 1, .55], seg: 10, rings: 8 });
-    head.sphere(0xffffff, { r: .0026, pos: [s * .045, .028, .135], seg: 8, rings: 6 });
-    head.ellipsoid(C.skin, .027, .006, .012, { pos: [s * .050, .040, .118], seg: 16, rings: 8 });
-    head.tube(C.hair, [[s * .018, .060, .116], [s * .054, .074, .118], [s * .092, .064, .103]], .0072, { radialSegments: 5 });
-    
+    head.ellipsoid(C.skin, .013, .026, .014, { pos: [s * .121, .000, -.002], seg: 14, rings: 9 });
+    head.ellipsoid(C.skinShade, .0055, .012, .0055, { pos: [s * .124, .000, .008], seg: 10, rings: 8 });
+    // 眼白只露一圈，深色虹膜占主体；避免两颗凸出的白球
+    head.ellipsoid(C.ivory, .034, .024, .006, { pos: [s * .050, .018, .110], seg: 18, rings: 11 });
+    head.ellipsoid(0x5c4632, .021, .020, .005, { pos: [s * .049, .017, .114], seg: 16, rings: 10 });
+    head.sphere(0x1d1511, { r: .0092, pos: [s * .048, .016, .117], scale: [1, 1, .55], seg: 10, rings: 8 });
+    head.sphere(0xffffff, { r: .0034, pos: [s * .044, .023, .119], seg: 8, rings: 6 });
+    head.ellipsoid(C.skin, .035, .008, .008, { pos: [s * .050, .034, .110], seg: 16, rings: 8 });
+    head.tube(C.skinShade, [[s * .026, -.002, .116], [s * .050, -.004, .120], [s * .076, .000, .113]], .0018, { radialSegments: 4 });
+    // 短立眉
+    head.tube(0x3a281c, [[s * .020, .050, .114], [s * .050, .061, .118], [s * .080, .054, .108]], .0085, { radialSegments: 5 });
   }
-  head.ellipsoid(C.skin, .018, .024, .028, { pos: [0, -.004, .130], seg: 18, rings: 11 });
-  for (const s of [-1, 1]) head.sphere(C.skinShade, { r: .005, pos: [s * .014, -.018, .155], scale: [1, .7, .5], seg: 8, rings: 6 });
-  // 微笑 + 下唇
-  head.tube(0x8b5e4b, [[-.030, -.075, .118], [0, -.083, .125], [.031, -.073, .118]], .0048, { radialSegments: 5 });
-  head.tube(0xa7745f, [[-.024, -.084, .118], [0, -.088, .122], [.025, -.082, .118]], .0028, { radialSegments: 4 });
-  // 乱发：底盖 + 后脑 + 鬓角；棕发和另外两只的白色发髻/黑色碗盖头拉开
-  head.ellipsoid(C.hair, .137, .078, .118, { pos: [0, .155, -.020], seg: 26, rings: 16 });
-  head.ellipsoid(C.hair, .146, .094, .086, { pos: [0, .060, -.092], seg: 24, rings: 16 });
-  head.ellipsoid(C.hairLight, .142, .060, .046, { pos: [0, .134, -.102], seg: 20, rings: 12 });
+  // 玩具脸：不做出凸起的鼻梁/鼻头，只留一个极浅的鼻影，避免猴相
+  head.ellipsoid(C.skinShade, .010, .006, .0025, { pos: [0, -.020, .113], seg: 10, rings: 6 });
+  head.tube(0xb07a66, [[-.032, -.062, .106], [0, -.069, .113], [.033, -.062, .106]], .0034, { radialSegments: 5 });
+  head.tube(0xb9826c, [[-.021, -.074, .106], [0, -.078, .109], [.022, -.074, .106]], .0022, { radialSegments: 4 });
+
+  // 头发：短棕发；顶盖用放样而不是一个光滑球，边缘会有一点硬切线
+  head.loft(C.hair, [
+    [0, .070, -.018, .130, .106],
+    [0, .112, -.020, .132, .108],
+    [0, .150, -.024, .120, .098],
+    [0, .180, -.030, .092, .076],
+    [0, .196, -.038, .050, .040],
+  ], { sides: 18 });
+  head.ellipsoid(C.hair, .134, .078, .074, { pos: [0, .058, -.088], seg: 22, rings: 14 });
+  // 头发：参考少年武士的 undercut —— 两侧收短、头顶一束棕发 + 小发髻
+  head.ellipsoid(C.hair, .128, .050, .104, { pos: [0, .155, -.010], seg: 28, rings: 18 });
+  head.ellipsoid(C.hair, .132, .072, .076, { pos: [0, .106, -.082], seg: 24, rings: 16 });
+  head.ellipsoid(C.hairLight, .124, .040, .040, { pos: [0, .150, -.098], seg: 20, rings: 12 });
+  // 头顶发束：从额角往发髻收，压出一点向前冲的走势
+  for (const [i, pts] of [
+    [[.085, .168, .060], [.050, .190, .040], [.012, .202, -.010]],
+    [[-.020, .178, .075], [-.045, .195, .040], [-.060, .198, -.005]],
+    [[.030, .180, .055], [.010, .205, .020], [-.010, .210, -.030]],
+  ].entries()) {
+    head.tube(i === 1 ? C.hairLight : C.hair, pts, i === 2 ? .016 : .019, { radialSegments: 5 });
+  }
+  // 两侧短发包：把太阳穴上方填满，避免 undercut 看起来像剃光
   for (const s of [-1, 1]) {
-    head.tube(C.hair, [[s * .122, .055, -.008], [s * .143, -.005, -.010], [s * .130, -.082, -.010]], .014, { radialSegments: 6 });
-    head.tube(C.hairShade, [[s * .100, .120, .020], [s * .124, .083, .020], [s * .130, .040, .006]], .0055, { radialSegments: 4 });
+    head.ellipsoid(C.hair, .026, .045, .048, { pos: [s * .107, .112, -.020], rot: [0, 0, -s * .12], seg: 18, rings: 12 });
+    head.ellipsoid(C.hairLight, .026, .030, .040, { pos: [s * .108, .135, -.040], seg: 16, rings: 10 });
   }
-  // 斜扫刘海：三束从右往左压过额头，露出眉眼，不再是七根竖条
-  const sweep = [
-    [[.108, .148, .070], [.060, .120, .146], [-.004, .098, .163], [-.066, .086, .146]],
-    [[.096, .158, .046], [.055, .134, .138], [.000, .116, .160]],
-    [[.066, .164, .048], [.030, .143, .148], [-.022, .126, .158]],
-  ];
-  for (const [i, pts] of sweep.entries()) {
-    head.tube(i === 0 ? C.hair : C.hairLight, pts, i === 0 ? .015 : .010, { radialSegments: 5 });
+  // 两侧短鬓角，贴住太阳穴，不盖额头
+  for (const s of [-1, 1]) {
+    head.tube(C.hair, [[s * .118, .120, .028], [s * .126, .082, .012], [s * .120, .045, .000]], .012, { radialSegments: 5 });
+    head.tube(C.hairShade, [[s * .110, .118, .042], [s * .120, .080, .026], [s * .116, .048, .014]], .0045, { radialSegments: 4 });
   }
-  // 后颈短马尾：让背面也不是一顶黑帽
-  head.tube(C.hair, [[0, .070, -.102], [.018, .012, -.160], [.040, -.042, -.188]], .023, { radialSegments: 7 });
-  head.tube(C.hairShade, [[0, .060, -.108], [.012, .008, -.162], [.028, -.040, -.182]], .010, { radialSegments: 5 });
+  // 后脑小发髻 + 皮绳
+  head.sphere(C.hair, { r: .032, pos: [0, .198, -.078], scale: [1, .82, .90], seg: 18, rings: 12 });
+  head.torus(C.leatherDark, .026, .005, { pos: [0, .176, -.078], rot: [.35, 0, 0], seg: 16, tubeSeg: 5 });
+  head.tube(C.hairShade, [[0, .185, -.050], [0, .195, -.035], [0, .200, -.020]], .007, { radialSegments: 4 });
   head.mesh(frame.head, solid, 'HeroHead');
 
   // 骰运挂饰移到腰间：一颗小骰子挂在左腰，不再顶在头上

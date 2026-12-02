@@ -92,6 +92,34 @@ export class Part {
     return this.add(new THREE.LatheGeometry(pts, o.seg ?? 28, o.phiStart ?? 0, o.phiLength ?? Math.PI * 2), tint, o);
   }
 
+  /** 截面放样：每行 [cx, cy, cz, rx, rz]，自下而上；比球体叠罗汉更容易做出
+   *  连续的下颌—颧骨—颅顶轮廓，平面着色后是低多边形的硬朗切面。 */
+  loft(tint, sections, o = {}) {
+    const sides = o.sides ?? 16, phase = o.phase ?? Math.PI / sides;
+    const rows = sections.map(([x, y, z, rx, rz], row) => Array.from({ length: sides }, (_, i) => {
+      const a = i * Math.PI * 2 / sides + phase;
+      const p = [x + rx * Math.sin(a), y, z + rz * Math.cos(a)];
+      o.shape?.(p, a, row);
+      return p;
+    }));
+    const pos = [];
+    const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+    for (let k = 1; k < rows.length; k++) for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides, lo = rows[k - 1], hi = rows[k];
+      tri(lo[i], lo[j], hi[i]); tri(lo[j], hi[j], hi[i]);
+    }
+    for (const k of [0, rows.length - 1]) {
+      const [x, y, z] = sections[k];
+      for (let i = 0; i < sides; i++) {
+        const a = rows[k][i], b = rows[k][(i + 1) % sides];
+        tri([x, y, z], k ? a : b, k ? b : a);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return this.add(geo, tint, o);
+  }
+
   /** 关节过渡用的软体积：从 y=0 的关节中心向 -Y 延伸，两端收圆。
    *  用旋转体而不是胶囊，能做出上臂/前臂、大腿/小腿的自然粗细变化。 */
   limb(tint, o = {}) {

@@ -1,7 +1,7 @@
 # 马保国 GLB 资产交接
 
-- `model/mabaoguo.glb`：meshopt 压缩，9 段动作，251,328 B；造型说明：**长衫太极宗师**。
-- `asset-spec.json`：sha256 `275e77f957d4a723ad757ef174e34afbde52529315c2803feceb24941e8c58ae`、clip 时长与标准化契约。
+- `model/mabaoguo.glb`：meshopt 压缩，9 段动作，250,500 B；造型说明：**长衫太极宗师**。
+- `asset-spec.json`：sha256 `aaedca24390d21b2ef06a4e929ca4545395c3297e73bcc4cd3296f33fcdd3a7b`、clip 时长与标准化契约。
 - `src/rig.mjs`：本轮新增的实体几何造型；使用 `_shared/forge.mjs` 的球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片等实体件重新塑形，**不再 import** `client/src/battle3d/characters/mabaoguo.ts` 的旧程序化造型工厂。
 - `src/generate.mjs`：只复用 `_shared/bake-kit-character.mjs` 与 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同；传 `hairStyle:false`，头发/胡须由本角色自塑，避免通用发型层叠加。
 - 运行时：`client/src/battle3d/characters/collab-assets.ts` → `mabaoguo-glb-v2`；入口 `CHAMPION` 索引 4（0-based）；入口预载和战场预载都会加载。

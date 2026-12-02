@@ -7,7 +7,7 @@
   "status": "integrated",
   "integrationStatus": "integrated",
   "generatedAsset": "model/mabaoguo.glb",
-  "sha256": "275e77f957d4a723ad757ef174e34afbde52529315c2803feceb24941e8c58ae",
+  "sha256": "aaedca24390d21b2ef06a4e929ca4545395c3297e73bcc4cd3296f33fcdd3a7b",
   "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/mabaoguo.ts shape factory) + ../_shared/bake-kit-character.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -16,8 +16,8 @@
     "reason": "Local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "long vermilion Taoist robe with ivory lapel trim, cloud collar, long white beard, round gold spectacles, topknot and a clean rotating taiji emblem on the mid-back",
-    "silhouette": "tall slender Taoist master in a floor-length red robe with wide sleeves, ivory trim, long white beard and a rotating yin-yang emblem across the mid-back",
+    "style": "long vermilion Taoist robe with ivory lapel trim, cloud collar, solid long white beard, round gold spectacles, topknot and a clean rotating taiji emblem on the mid-back",
+    "silhouette": "tall slender Taoist master in a floor-length red robe with wide sleeves, ivory trim, a broad white moustache and long beard, and a rotating yin-yang emblem across the mid-back",
     "palette": [
       "vermilion robe",
       "ivory trim",
@@ -115,5 +115,5 @@
       "seconds": 0.7
     }
   ],
-  "notes": "马保国 2026-12-02 二次精修：上臂/前臂改两端收圆的软肢体，去掉肩/肘球；云肩改为贴肩云瓣，袖口改贴合织带；手改张开掌（掌心+拇指+四指）；耳鼻缩小、多绺白须、背后阴阳章下移到背中并去掉卦爻，像衣服上的刺绣而不是头顶光环。GLB 251,328 B。"
+  "notes": "马保国 2026-12-02 三轮审美重做：收窄下颌、缩小耳朵和鼻头；白须改成两撇厚八字胡 + 一整块垂到胸前的长须，前面压三道须绺，去掉绕嘴的细管；保留圆丝镜、白发髻、背中阴阳章。GLB 250,500 B，站高 1.434 m。"
 }

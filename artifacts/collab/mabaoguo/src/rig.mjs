@@ -131,8 +131,8 @@ export function createMabaoguoRig(scale) {
   head.ellipsoid(C.skin, .102, .092, .104, { pos: [0, -.085, .012], seg: 28, rings: 18 });
   head.ellipsoid(C.skinShade, .078, .030, .043, { pos: [0, -.155, .020], seg: 18, rings: 10 });
   for (const s of [-1, 1]) {
-    head.ellipsoid(C.skin, .019, .038, .019, { pos: [s * .125, .000, -.004], seg: 14, rings: 9 });
-    head.ellipsoid(C.skinShade, .009, .018, .008, { pos: [s * .129, .000, .010], seg: 10, rings: 8 });
+    head.ellipsoid(C.skin, .014, .028, .014, { pos: [s * .124, .000, -.004], seg: 14, rings: 9 });
+    head.ellipsoid(C.skinShade, .006, .013, .006, { pos: [s * .127, .000, .008], seg: 10, rings: 8 });
     head.ellipsoid(C.skinShade, .031, .010, .016, { pos: [s * .083, -.014, .103], seg: 12, rings: 8 });
     // 颧骨与法令纹，给长脸一点结构
     head.tube(C.skinShade, [[s * .068, -.055, .112], [s * .046, -.078, .126], [s * .020, -.085, .132]], .004, { radialSegments: 4 });
@@ -151,31 +151,34 @@ export function createMabaoguoRig(scale) {
   head.tube(C.gold, [[-.014, .026, .152], [0, .030, .155], [.014, .026, .152]], .0032, { radialSegments: 5 });
   for (const s of [-1, 1]) head.tube(C.gold, [[s * .091, .026, .149], [s * .122, .026, .10], [s * .130, .024, .015]], .0034, { radialSegments: 5 });
   // 鼻、鼻孔、口、下唇
-  head.ellipsoid(C.skin, .020, .026, .031, { pos: [0, -.006, .137], seg: 18, rings: 11 });
-  for (const s of [-1, 1]) head.sphere(C.skinShade, { r: .006, pos: [s * .016, -.024, .163], scale: [1, .7, .5], seg: 8, rings: 6 });
+  head.ellipsoid(C.skin, .010, .014, .010, { pos: [0, -.010, .132], seg: 16, rings: 10 });
+  for (const s of [-1, 1]) head.sphere(C.skinShade, { r: .0035, pos: [s * .011, -.026, .146], scale: [1, .7, .5], seg: 8, rings: 6 });
   head.tube(0x7f5547, [[-.025, -.080, .128], [0, -.086, .134], [.025, -.080, .128]], .0055, { radialSegments: 5 });
   head.tube(0x9b6b56, [[-.024, -.088, .128], [0, -.092, .132], [.024, -.088, .128]], .0035, { radialSegments: 4 });
   // 额纹 + 眼角纹
   for (const y of [.083, .094]) head.tube(C.skinShade, [[-.045, y, .106], [0, y + .004, .116], [.045, y, .106]], .0026, { radialSegments: 4 });
-  // 白须：八字胡、山羊须、侧须，分多绺而不是三根粗管
+  // 白须：两撇厚八字胡 + 一整块下垂长须，避免细管绕嘴
   for (const s of [-1, 1]) {
-    head.tube(C.hair, [[s * .014, -.060, .133], [s * .050, -.074, .139], [s * .085, -.092, .126], [s * .108, -.116, .108]], .010, { radialSegments: 6 });
-    head.tube(C.hairShade, [[s * .020, -.070, .132], [s * .055, -.090, .128], [s * .078, -.120, .104]], .0055, { radialSegments: 5 });
-    for (const k of [0, 1, 2]) {
-      head.tube(k === 1 ? C.hairShade : C.hair, [
-        [s * (.078 + k * .008), -.025, .082],
-        [s * (.100 + k * .006), -.105, .078],
-        [s * (.095 + k * .010), -.205 - k * .015, .060],
-        [s * (.082 + k * .012), -.255 - k * .018, .040],
-      ], .0085 - k * .0012, { radialSegments: 5 });
-    }
+    head.ellipsoid(C.hair, .048, .020, .022, { pos: [s * .038, -.060, .126], rot: [.08, 0, -s * .28], seg: 18, rings: 11 });
+    head.ellipsoid(C.hairShade, .030, .010, .010, { pos: [s * .040, -.070, .132], rot: [.08, 0, -s * .28], seg: 14, rings: 8 });
   }
-  for (let i = -2; i <= 2; i++) {
-    head.tube(i === 0 ? C.hair : C.hairShade, [
-      [i * .010, -.105, .120], [i * .014, -.185, .108],
-      [i * .020, -.270 - Math.abs(i) * .012, .086], [i * .018, -.325 - Math.abs(i) * .018, .060],
-    ], .010 - Math.abs(i) * .0015, { radialSegments: 5 });
+  head.ellipsoid(C.hair, .026, .014, .012, { pos: [0, -.096, .123], seg: 14, rings: 9 });
+  // 长须：从下巴垂到胸口，一整块放样，前面再压三道须绺
+  head.loft(C.hair, [
+    [0, -.130, .128, .036, .026],
+    [0, -.175, .158, .058, .034],
+    [0, -.235, .176, .052, .030],
+    [0, -.295, .182, .036, .021],
+    [0, -.345, .178, .014, .009],
+  ], { sides: 16 });
+  // 三道须绺 + 两侧边绺，让整块长须有纵向结构，不像围兜
+  for (const x of [-.026, 0, .026]) {
+    head.tube(C.hairShade, [[x, -.155, .184], [x * .92, -.235, .208], [x * .78, -.315, .206]], .0042, { radialSegments: 4 });
   }
+  for (const s of [-1, 1]) {
+    head.tube(C.hairShade, [[s * .044, -.175, .170], [s * .050, -.250, .194], [s * .040, -.315, .192]], .0052, { radialSegments: 5 });
+  }
+
   // 白发：后脑盖 + 鬓角 + 发髻 + 发簪
   head.ellipsoid(C.hair, .142, .092, .120, { pos: [0, .122, -.024], seg: 26, rings: 16 });
   head.ellipsoid(C.hairShade, .150, .075, .055, { pos: [0, .086, -.103], seg: 20, rings: 12 });
