@@ -10,7 +10,7 @@ const C = {
   green: 0x2f7a4d, greenDark: 0x1f5238, greenLight: 0x4f9562, moss: 0x6e9a62,
   ivory: 0xe7ddc6, ivoryDim: 0xbcb094, leather: 0x6a4a33, leatherDark: 0x473123,
   steel: 0xb9c3c8, steelDark: 0x69777c, gold: 0xd3a84a, ink: 0x26211d,
-  skin: 0xe5b596, skinShade: 0xc48e72, hair: 0x2b211b, hairLight: 0x493a2c,
+  skin: 0xe5b596, skinShade: 0xc48e72, hair: 0x4a3526, hairLight: 0x6b4c35, hairShade: 0x2c1f16,
   pants: 0x3b4135, boot: 0x2c3028, sole: 0xd6c9b4,
 };
 
@@ -180,10 +180,7 @@ export function createHeroTodayRig(scale) {
   // 微笑 + 下唇
   head.tube(0x8b5e4b, [[-.030, -.075, .118], [0, -.083, .125], [.031, -.073, .118]], .0048, { radialSegments: 5 });
   head.tube(0xa7745f, [[-.024, -.084, .118], [0, -.088, .122], [.025, -.082, .118]], .0028, { radialSegments: 4 });
-  // 发带 + 金扣
-  head.torus(C.ivory, .132, .015, { pos: [0, .086, .0], rot: [Math.PI / 2, 0, 0], scale: [1.04, 1, .94], seg: 30, arc: Math.PI * 1.78 });
-  head.box(C.gold, .026, .022, .014, { pos: [0, .086, .132], round: .006, roundSeg: 2 });
-  // 乱发：底盖 + 后脑 + 鬓角
+  // 乱发：底盖 + 后脑 + 鬓角；棕发和另外两只的白色发髻/黑色碗盖头拉开
   head.ellipsoid(C.hair, .137, .078, .118, { pos: [0, .155, -.020], seg: 26, rings: 16 });
   head.ellipsoid(C.hair, .146, .094, .086, { pos: [0, .060, -.092], seg: 24, rings: 16 });
   head.ellipsoid(C.hairLight, .142, .060, .046, { pos: [0, .134, -.102], seg: 20, rings: 12 });
@@ -191,44 +188,32 @@ export function createHeroTodayRig(scale) {
     head.tube(C.hair, [[s * .122, .055, -.008], [s * .143, -.005, -.010], [s * .130, -.082, -.010]], .014, { radialSegments: 6 });
     head.tube(C.hairShade, [[s * .100, .120, .020], [s * .124, .083, .020], [s * .130, .040, .006]], .0055, { radialSegments: 4 });
   }
-  // 七束长短不一的刘海，避免五根同样的粗管
-  const bangs = [
-    [-.108, .104, .040, .010], [-.073, .116, .048, .012], [-.038, .124, .038, .010],
-    [0, .130, .052, .011], [.038, .122, .036, .0095], [.073, .112, .046, .011], [.108, .102, .034, .009],
+  // 斜扫刘海：三束从右往左压过额头，露出眉眼，不再是七根竖条
+  const sweep = [
+    [[.108, .148, .070], [.060, .120, .146], [-.004, .098, .163], [-.066, .086, .146]],
+    [[.096, .158, .046], [.055, .134, .138], [.000, .116, .160]],
+    [[.066, .164, .048], [.030, .143, .148], [-.022, .126, .158]],
   ];
-  for (const [x, y, len, r] of bangs) {
-    head.tube(C.hair, [[x, .150, .108], [x * 1.16, y, .150], [x * 1.24, y - len, .160]], r, { radialSegments: 5 });
+  for (const [i, pts] of sweep.entries()) {
+    head.tube(i === 0 ? C.hair : C.hairLight, pts, i === 0 ? .015 : .010, { radialSegments: 5 });
   }
-  // 后脑小发束
-  head.tube(C.hair, [[0, .145, -.100], [.012, .195, -.140], [.025, .220, -.185]], .030, { radialSegments: 7 });
-  head.tube(C.hairShade, [[-.015, .135, -.105], [-.005, .175, -.145], [.005, .192, -.175]], .012, { radialSegments: 5 });
+  // 后颈短马尾：让背面也不是一顶黑帽
+  head.tube(C.hair, [[0, .070, -.102], [.018, .012, -.160], [.040, -.042, -.188]], .023, { radialSegments: 7 });
+  head.tube(C.hairShade, [[0, .060, -.108], [.012, .008, -.162], [.028, -.040, -.182]], .010, { radialSegments: 5 });
   head.mesh(frame.head, solid, 'HeroHead');
 
-  // 头顶六面骰 + 三枚小骰（同一 spin 组，场景自转）
-  const spin = new THREE.Group(); spin.name = 'spin'; spin.position.set(0, .04, 0);
+  // 骰运挂饰移到腰间：一颗小骰子挂在左腰，不再顶在头上
+  const spin = new THREE.Group(); spin.name = 'spin'; spin.position.set(-.178, -.080, .112);
   const dice = new Part();
-  dice.box(C.ivory, .16, .16, .16, { pos: [0, .08, 0], round: .018, roundSeg: 3 });
-  const pip = (x, y, z, n = 1) => {
-    for (let i = 0; i < n; i++) {
-      const ox = n === 1 ? 0 : (i % 2 ? .028 : -.028);
-      dice.sphere(PIP, { r: .012, pos: [x + ox, y, z], seg: 10, rings: 8 });
-    }
-  };
-  // 六个面：前 4、后 3、上 1、下 6、左 2、右 5
-  pip(-.028, .08, .081, 2); pip(.028, .08, .081, 2);
-  for (const [x, y] of [[-.026, .06], [.026, .06], [-.026, .10], [.026, .10]]) pip(x, y, -.081, 1);
-  pip(0, .161, 0, 1);
-  for (const [x, y] of [[-.03, .055], [0, .055], [.03, .055], [-.03, .08], [0, .08], [.03, .08]]) pip(x, -.001, 0, 1);
-  pip(-.081, .055, 0, 1); pip(-.081, .105, 0, 1);
-  for (const [x, y] of [[-.027, .06], [.027, .06], [-.027, .10], [.027, .10], [0, .08]]) pip(x, y, 0, 1);
-  dice.mesh(spin, solid, 'HeroDice');
-  for (const [x, y, z, r] of [[.17, .0, .0, .036], [-.15, .015, -.07, .03], [.01, .03, -.14, .026]]) {
-    const mini = new Part();
-    mini.box(C.ivory, r * 2, r * 2, r * 2, { pos: [x, .05 + y, z], round: .008, roundSeg: 2 });
-    mini.box(C.ink, r * .3, r * .3, .006, { pos: [x, .05 + y, z + r], round: .002, roundSeg: 1 });
-    mini.mesh(spin, solid, 'HeroMiniDice');
-  }
-  frame.headTop.add(spin);
+  dice.tube(C.leatherDark, [[0, .020, 0], [0, .080, 0]], .0038, { radialSegments: 4 });
+  dice.torus(C.leatherDark, .009, .003, { pos: [0, .020, 0], rot: [Math.PI / 2, 0, 0], seg: 12, tubeSeg: 5 });
+  dice.box(C.ivory, .034, .034, .034, { pos: [0, 0, 0], round: .006, roundSeg: 2 });
+  dice.sphere(C.ink, { r: .0034, pos: [0, 0, .018], seg: 8, rings: 6 });
+  for (const [x, y] of [[-.008, -.008], [.008, .008]]) dice.sphere(C.ink, { r: .0032, pos: [x, y, .018], seg: 8, rings: 6 });
+  dice.sphere(C.ink, { r: .0032, pos: [-.018, 0, 0], seg: 8, rings: 6 });
+  dice.sphere(C.ink, { r: .0032, pos: [0, .018, 0], seg: 8, rings: 6 });
+  dice.mesh(spin, solid, 'HeroDiceCharm');
+  frame.body.add(spin);
 
   function rest() {
     frame.pelvis.position.set(-.004, frame.hipY, 0); frame.pelvis.rotation.set(0, 0, .008);
@@ -283,4 +268,3 @@ export function createHeroTodayRig(scale) {
   };
 }
 
-const PIP = 0x2a2620;

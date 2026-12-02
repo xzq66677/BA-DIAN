@@ -7,7 +7,7 @@
   "status": "integrated",
   "integrationStatus": "integrated",
   "generatedAsset": "model/hero-today.glb",
-  "sha256": "8a342e8574d6f8bfe69e00925c39da8f64ed50b304c66848a109e7338dda42d2",
+  "sha256": "608300f8718bf2a213e9457bad07e9aa38e45499e348d88b60b76f8b378d143c",
   "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/hero-today.ts shape factory) + ../_shared/bake-kit-character.mjs",
   "preview": "preview/index.html",
   "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
@@ -16,8 +16,8 @@
     "reason": "Local procedural workflow; no external generation service required."
   },
   "artDirection": {
-    "style": "moss-green ranger armor with asymmetric layered pauldron, tattered dark-green cape, ivory neck scarf, leather cross strap, short sword and a six-faced ivory die crown with three mini dice",
-    "silhouette": "compact green ranger with a broad asymmetric shoulder, tattered cape and a readable ivory dice crown; short sword at the right hand and a sheath on the left hip",
+    "style": "moss-green ranger armor with asymmetric layered pauldron, tattered dark-green cape, ivory neck scarf, leather cross strap, short sword and a small ivory die charm hanging at the left hip",
+    "silhouette": "compact green ranger with a broad asymmetric shoulder, tattered cape, chestnut side-swept hair and a small die charm at the left hip; short sword at the right hand and a sheath on the left hip",
     "palette": [
       "moss green",
       "deep forest green",
@@ -33,7 +33,7 @@
     "footY": 0,
     "pivot": "feet center",
     "rootMotion": false,
-    "heightMeters": 1.513,
+    "heightMeters": 1.363,
     "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
   },
   "animationContract": {
@@ -115,5 +115,5 @@
       "seconds": 0.7
     }
   ],
-  "notes": "今日勇者 2026-12-02 二次精修：胸带改压扁皮带+铆钉，肩甲改三层压扁叶片，领口改深绿并下移围巾；上臂/前臂改软肢体，护腕包覆前臂；眼白加大、刘海抬高扇开；短剑补握柄缠绳、剑格、剑首、血槽；后脑补发量。GLB 284,340 B。"
+  "notes": "今日勇者 2026-12-02 二次精修：撤销头顶六面骰冠，骰运符号改成左腰一颗小骰挂饰；头发改棕色斜扫短发+后颈短马尾，与马保国白色发髻、大屁孩黑色碗盖头区分；补 hairShade 修掉发际白线。胸带改压扁皮带+铆钉，肩甲改三层压扁叶片，领口改深绿并下移围巾；上臂/前臂改软肢体，护腕包覆前臂；短剑补握柄缠绳、剑格、剑首、血槽。GLB 260,756 B，站高 1.363 m。"
 }

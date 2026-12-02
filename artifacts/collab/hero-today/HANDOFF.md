@@ -1,7 +1,7 @@
 # 今日勇者 GLB 资产交接
 
-- `model/hero-today.glb`：meshopt 压缩，9 段动作，284,340 B；造型说明：**骰运游侠**。
-- `asset-spec.json`：sha256 `8a342e8574d6f8bfe69e00925c39da8f64ed50b304c66848a109e7338dda42d2`、clip 时长与标准化契约。
+- `model/hero-today.glb`：meshopt 压缩，9 段动作，260,756 B；造型说明：**骰运游侠**。
+- `asset-spec.json`：sha256 `608300f8718bf2a213e9457bad07e9aa38e45499e348d88b60b76f8b378d143c`、clip 时长与标准化契约。
 - `src/rig.mjs`：本轮新增的实体几何造型；使用 `_shared/forge.mjs` 的球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片等实体件重新塑形，**不再 import** `client/src/battle3d/characters/hero-today.ts` 的旧程序化造型工厂。
 - `src/generate.mjs`：只复用 `_shared/bake-kit-character.mjs` 与 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同；传 `hairStyle:false`，头发/胡须由本角色自塑，避免通用发型层叠加。
 - 运行时：`client/src/battle3d/characters/collab-assets.ts` → `hero-today-glb-v2`；入口 `CHAMPION` 索引 7（0-based）；入口预载和战场预载都会加载。

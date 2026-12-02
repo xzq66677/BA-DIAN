@@ -10,7 +10,7 @@ const C = {
   hoodie: 0xc0443b, hoodieDark: 0x96332c, hoodieLight: 0xd35a4d,
   denim: 0x405a75, denimDark: 0x2c4055, denimLight: 0x567492,
   cream: 0xe9ddc4, skin: 0xf1c4a4, skinShade: 0xd79b7d, blush: 0xe89a80,
-  hair: 0x241f1c, hairLight: 0x3a3029, ink: 0x2a211c, band: 0xd8b89b,
+  hair: 0x241f1c, hairLight: 0x3a3029, hairShade: 0x140f0c, ink: 0x2a211c, band: 0xd8b89b,
   shoe: 0xe3ddd1, shoeAccent: 0xc0443b, sole: 0x6b6259, metal: 0xc6a15f,
 };
 
@@ -37,8 +37,8 @@ export function createDapihuaiRig(scale) {
   }
   // 背带裤胸兜 / 两条肩带
   body.cloth(C.denim, makeShape([[-.12, .10], [.12, .10], [.115, -.11], [0, -.15], [-.115, -.11]]), .018, { pos: [0, 0, .13], center: false, bevel: .004 });
-  body.tube(C.denim, [[-.12, .10, .13], [-.10, .23, .12], [-.11, .31, .06]], .022, { radialSegments: 6 });
-  body.tube(C.denim, [[.12, .10, .13], [.10, .23, .12], [.11, .31, .06]], .022, { radialSegments: 6 });
+  body.tube(C.denim, [[-.140, .060, .140], [-.176, .160, .062], [-.186, .245, -.020]], .021, { radialSegments: 6 });
+  body.tube(C.denim, [[.140, .060, .140], [.176, .160, .062], [.186, .245, -.020]], .021, { radialSegments: 6 });
   for (const s of [-1, 1]) {
     body.box(C.metal, .04, .035, .025, { pos: [s * .105, .215, .145], rot: [0, 0, 0], round: .008, roundSeg: 2 });
     body.box(C.ink, .018, .014, .01, { pos: [s * .105, .215, .16], round: .003, roundSeg: 1 });

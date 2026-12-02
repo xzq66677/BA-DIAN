@@ -1,7 +1,7 @@
 # 大屁孩 GLB 资产交接
 
-- `model/dapihuai.glb`：meshopt 压缩，9 段动作，208,460 B；造型说明：**爆裂幼崽**。
-- `asset-spec.json`：sha256 `0bd031f87d4ced6ada3cab74c35cd17bb3855ca247fb6316e8e34d32ee89b095`、clip 时长与标准化契约。
+- `model/dapihuai.glb`：meshopt 压缩，9 段动作，208,004 B；造型说明：**爆裂幼崽**。
+- `asset-spec.json`：sha256 `63b2b98c7b230e5120d895095f0829d73594e2514a792dea77895ad8db40baf5`、clip 时长与标准化契约。
 - `src/rig.mjs`：本轮新增的实体几何造型；使用 `_shared/forge.mjs` 的球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片等实体件重新塑形，**不再 import** `client/src/battle3d/characters/dapihuai.ts` 的旧程序化造型工厂。
 - `src/generate.mjs`：只复用 `_shared/bake-kit-character.mjs` 与 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同；传 `hairStyle:false`，头发/胡须由本角色自塑，避免通用发型层叠加。
 - 运行时：`client/src/battle3d/characters/collab-assets.ts` → `dapihuai-glb-v2`；入口 `CHAMPION` 索引 9（0-based）；入口预载和战场预载都会加载。
