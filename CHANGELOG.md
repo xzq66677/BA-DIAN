@@ -5,6 +5,207 @@
 
 ---
 
+## 2026-12-02 · 三只角色审美重做（去猴相）
+
+- 参考少年武士 undercut、反戴棒球帽胖小孩、Q 版关公长须三组图，今日勇者/大屁孩改成截面放样头型，马保国重做长须。
+- **今日勇者**：口鼻收平、耳朵缩小、眼型放大；短棕 undercut + 小发髻，去掉额前发带/骰冠。GLB **270,068 B**。
+- **大屁孩**：圆脸收短、口鼻收平；齐刘海碗盖改成反戴蓝色棒球帽 + 帽下碎发，闭嘴笑。GLB **212,964 B**。
+- **马保国**：耳鼻缩小；白须从细管改成两撇厚八字胡 + 整块下垂长须。GLB **250,500 B**。
+- 运行时高度 1.434 / 1.363 / 1.140（大屁孩实际站高 0.844）；入口模型、asset-spec、HANDOFF 与主视觉同步。
+
+## 2026-12-02 · 三只 GLB 二次精修：去掉球关节与木偶感
+
+### 变更
+- **共同**：新增/重写 `forge.mjs` 的 `limb()` 软肢体（两端收圆、旋转体接缝焊接后重算法线）、`fingers()` 掌心+拇指+四指、`shoe()` 鞋面/鞋头/后跟/鞋底分件；三只删除可见肩/肘球关节，改为同色肩窝与重叠软过渡。
+- **马保国**：云肩改三片贴肩云瓣，袖口改贴合织带；手改张开掌；耳鼻缩小、多绺白须；背后太极从肩后光环改成背中干净阴阳章；单掌推出幅度加大。GLB **251,328 B**。
+- **今日勇者**：撤销头顶骰冠，骰运符号改成左腰一颗小骰挂饰；头发改棕色斜扫短发+后颈短马尾，与马保国白色发髻、大屁孩黑色碗盖头区分；补 `hairShade` 修掉发际白线。胸带压扁并加铆钉，肩甲压成三层叶片；领口改深绿并下移围巾；短剑补握柄缠绳/剑格/剑首/血槽。GLB **260,756 B**。
+- **大屁孩**：删除肩球、帽环与呼啦圈下摆；卫衣帽改后颈软褶；上臂删横向鼓包；鞋改厚底运动鞋；背包补肩带/提手/拉链；后脑补发量；去掉脸部创可贴与抽绳。GLB **208,004 B**。
+- 运行时高度同步为 1.434 / 1.363 / 1.120（大屁孩实际站高 0.829）；GLB 体积测试上限提高到 320,000 B；入口静态模型、`asset-spec.json`、`HANDOFF.md` 与 `docs/screenshots-3d/` 主视觉同步。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：**23 assets OK**。
+- `tests/ui/collab-glb.test.ts`：**23 passed**。
+- `scripts/check-entrance.mjs`：**RESULT PASS**，`ERRORS []`；三只真实对局均 `failed: '0'`。
+
+---
+
+## 2026-12-02 · 三只 GLB 原创重制：长衫太极宗师 / 骰运游侠 / 爆裂幼崽
+
+### 变更
+- **不再复刻原程序化造型**：新增 `artifacts/collab/_shared/forge.mjs` 实体几何锻造台（球/椭球、胶囊、圆柱、圆角盒、旋转体、管、挤出布片），三只角色各自新增 `src/rig.mjs`；只复用 `kit.ts` 的 `buildFrame / makePoses / solidMaterial / ease / clamp` 关节合同，不再 import 原 `mabaoguo.ts / hero-today.ts / dapihuai.ts` 造型工厂。
+- **马保国**：红色拼块老人 → 朱红长衫太极宗师。长衫盖到小腿、前后开衩、象牙白大襟/立领/云肩/盘扣/腰带/玉扣/飘带；长白须、八字胡、山羊须、圆金丝镜、发髻发簪；太极盘改为肩后小型旋转“太极气环”（细象牙环 + 阴阳半片 + 双鱼眼 + 八组卦爻）；攻击改为单掌推出。GLB **216,972 B**。
+- **今日勇者**：绿色拼块 + 方块 → 骰运游侠。苔绿轻甲、双层破浪披风、左肩三层不对称护肩、象牙白颈巾、斜跨皮带、腰带金扣、右腰皮包；六面骰冠（六面点数 + 3 枚小骰）、发带乱发、右手短剑与左腰剑鞘。GLB **203,900 B**。
+- **大屁孩**：红卫衣拼块小孩 → 爆裂幼崽。超大圆头、碗盖短发、七束厚刘海、呆毛、黑豆眼白高光、圆鼻、咧嘴笑小牙、腮红、创可贴；红卫衣袋鼠兜/罗纹下摆/抽绳、牛仔背带裤金扣、火箭背包与小火箭挂件、厚底白球鞋。GLB **187,408 B**。
+- `bake-kit-character.mjs` 新增可选 `hairStyle` 参数（默认 `true`，旧角色不受影响）；三只重制角色传 `false`，头发/胡须自塑，避免通用发型层叠加。
+- 三只 visual id 升级为 `mabaoguo-glb-v2` / `hero-today-glb-v2` / `dapihuai-glb-v2`，高度同步为 1.461 / 1.452 / 1.131；入口静态模型、`asset-spec.json`、`HANDOFF.md`、`evidence/` 与 `docs/screenshots-3d/` 已同步。旧程序化 rig 继续作为加载失败兜底。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：**23 assets OK**；三只均 9 clips 与 sha256 对齐。
+- `scripts/check-entrance.mjs`：**RESULT PASS**，入口三只 `*-glb-v2` 全部命中，`ERRORS []`。
+- `scripts/check-battle-glb.mjs` 三只真实对局：均 `SELECTED`、`LOBBY 2 seats`、`data-failed=0`、`canvases:1`、`ERRORS []`。
+- `npm run typecheck:client` 通过；全量 `npm test`：**1081 passed / 74 files**；`npm run build` 通过。
+- 近景动作总览、三只并排图与入口/战场截图已归档：`docs/screenshots-3d/rework-trio-lineup.png`、`rework-*-sheet.png`、`docs/screenshots-3d/rework-*.png`；各资产 `evidence/` 已更新。
+
+### 边界
+- 神父本轮仍未触碰；工作区原有 priest 未提交实装不纳入本次交付。
+- 三只角色的技能、数值、9 段动作时长契约不变，本次只重制造型与局部攻击演出。
+
+## 2026-12-01 · 神父 GLB 精修：硬骨相、方肩线与非圆润剪裁
+
+### 变更
+- **头骨重做**：不再用球体或 Lathe 旋转体。改为八边截面逐环叠出的自定义头骨，前脸是平切面，颧骨向两侧撑开、下颌收窄、下巴削尖；侧脸保留颧骨/下颌切面，正面和 3/4 都不再是圆球或土豆形。头部整体缩短，帽檐压到眉线附近，避免露出大片圆额头。
+- **面部收敛**：去掉耳侧方片、护目镜式眼周方块和额头横条；保留并加强灰眉压眼、深眼窝、鹰钩鼻、法令纹、右颊疤、灰白八字胡、山羊胡、雪茄和烟灰。眉毛角度改为内低外高，强化教父式压迫感。
+- **肩线变硬**：两个球体垫肩改成六边形截锥肩甲 + 薄肩章，肩披改为八边形；长袍改成八片窄摆裁片，增加前襟叠门、酒红滚边、绳带、腰结、前襟垂带和口袋盖。
+- **胸腰细化**：白衬衫收成黑马甲上的小面积白领，不再是一整块白围兜；金十字增加双层压边和红宝石中心，追加金色怀表与链；玫瑰改成两层角面花瓣、深色花心、绿叶和花茎。
+- **配件精修**：fedora 改为十二边帽檐、十边帽冠，帽带、金扣、帽针细化；手杖改为多面银球 + 金属箍 + 六边杖身；圣经增加书脊、书页线、金扣和酒红书签；增加袖口、袖扣和金图章戒指。
+- 重新生成并 meshopt 压缩 `artifacts/collab/priest/model/priest.glb`：67,408 B → **76,580 B**，9 clips，预览实测高度 **1.683 m**，sha256 `e8b2427b6dbd3404b08e8654eaf9df1346e6a88b110879484e8adab5559f8c50`。
+- 同步 `asset-spec.json`（sha256 / heightMeters / 新版视觉描述 / visualRevision=2）、`HANDOFF.md`、`evidence/priest-idle.png`、`evidence/priest-attack.png`；新增 `docs/screenshots-3d/priest-godfather-front.png`、`priest-godfather-sheet.png`，替换旧版 `priest-godfather.png` / `priest-godfather-attack.png`。
+- 清理神父临时预览文件 `client/priest-preview.*`、`client/priest-raw.html`、`client/public/priest-{preview,raw}.glb`；正式预览页仍为 `artifacts/collab/priest/preview/index.html`。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：23 assets OK；神父 9 clips 与 sha256 全对上。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：24/24 通过。
+- 全量 `npm test`：**1077 passed / 73 files**；`npm run build` 通过。
+- 独立预览：9 段动作可切换；仅 favicon 404，无页面报错。
+
+### 边界
+- 神父仍是 **asset-only**：没有 `CharDef`、入口卡面和技能规则，不能从入口选角或进入真实对局。
+- 马保国、今日勇者、大屁孩的 GLB 沿用上一提交 `46500b4` 的成品，本轮没有视觉/数值改动。
+
+---
+
+## 2026-12-01 · 补齐三名缺失 GLB，新增神父独立资产
+
+### 新增
+- 盘点 19 名注册角色后确认，`mabaoguo`（马保国）、`hero-today`（今日勇者）、`dapihuai`（大屁孩）只有专属程序化 rig、没有 GLB；为其新增 `artifacts/collab/_shared/bake-kit-character.mjs`，逐帧采样 kit 骨骼并烘焙 `idle / walk / attack / cast / flinch / dead / revive / victory / crouch` 9 段动作。
+- 三只 GLB 经 meshopt 压缩后分别为：马保国 `mabaoguo.glb` 87,060 B、今日勇者 `hero-today.glb` 79,472 B、大屁孩 `dapihuai.glb` 80,336 B；均通过 `verify-assets` 的 9 clips 契约。
+- 新增神父独立 GLB：`artifacts/collab/priest/model/priest.glb`，meshopt 压缩后 67,408 B、9 clips；视觉为黑手党教父风牧师——黑长袍、fedora、白领、金十字、红玫瑰、雪茄、圣经与银头手杖。当前是 **asset-only**，没有 `CharDef` / 技能规则，不进入选角与对局。
+
+### 接入
+- `client/src/battle3d/characters/collab-assets.ts` 增加 `mabaoguo-glb-v1` / `hero-today-glb-v1` / `dapihuai-glb-v1`，并保留原程序化 rig 作为加载失败兜底。
+- 入口 `v5-entrance.html` 新增 3 个模型 URL 与预载；`menu-bundle.js` 重新生成。入口 6 只 GLB 角色（马保国、今日勇者、大屁孩、蜜蜂侠、麦克雷、小撸哥）均可预览。
+- `char-harness.html`、`scripts/check-entrance.mjs`、`scripts/check-battle-glb.mjs` 的允许列表/索引同步；三只角色分别位于入口索引 4 / 7 / 9。
+- 三只新资产各带 `asset-spec.json`、`HANDOFF.md`、`preview/index.html`、`evidence/`；神父同样补齐 spec、交接、预览和截图。
+- 入口静态模型同步到 `client/public/entrance/assets/models/`；截图归档到 `docs/screenshots-3d/missing-glb-trio.png`、`docs/screenshots-3d/priest-godfather*.png` 与 `docs/screenshots-entrance/select-*.png`。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：23 assets OK。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：24/24 通过。
+- `scripts/check-entrance.mjs`：14 tabs 可切换，6 个协作 GLB visual id 全部命中，`RESULT PASS`。
+- 马保国/今日勇者/大屁孩真实对局：`[data-failed=0]`、canvas 正常、页面报错 0。
+- 全量 `npm test`：**1077 passed / 73 files**；`npm run build` 通过。
+
+### 边界
+- 神父仅交付视觉资产，不能从入口选角或进入对局；若要实装，需要另补 `shared/src/characters/priest.ts` 的 CharDef、技能规则与入口卡面。
+- 三只新增角色仍沿用各自原有程序化 rig 的技能与数值，本次只替换视觉表现，不改规则。
+
+---
+
+## 2026-12-01 · 麦克雷体型改为西部牛仔
+
+### 变更
+- 重做麦克雷体型：胸廓改为上宽下窄的倒三角，腰带收进胸廓下缘，髋距和腿围收窄，腿部加长；去掉旧版的圆腹/梨形轮廓。
+- serape 缩短并收窄，外套后摆和领口同步收窄；保留宽檐帽、机械左肩、枪带、马刺、雪茄和左轮等西部牛仔识别件。
+- 重新生成并 meshopt 压缩 `mcree.glb`（90,316 B / 13 clips），更新 `asset-spec.json` 的 sha256 与美术描述。
+- 新透明立绘 `client/public/entrance/assets/characters3d/mcree.png` 已替换；入口选角、经典首页缩略图同步使用新图。
+- 入口 GLB 副本 `client/public/entrance/assets/models/mcree.glb` 已同步。
+
+### 验证
+- `node artifacts/collab/verify-assets.mjs`：19 assets OK。
+- `npx vitest run tests/ui/collab-glb.test.ts tests/ui/collab-verify-script.test.ts`：20/20 通过。
+- 默认入口选角 + GLB 预览、真实对局截图已复验；`scripts/verify-entrance-online.mjs` 13/13 PASS；全量 `npm test`：**1073 passed / 73 files**。
+
+---
+
+## 2026-12-01 · 麦克雷「午时已到」：躲藏后打不到
+
+### 变更
+- **午时已到**：锁定阶段仍只能选择**可见**目标；但开枪时目标若已**躲藏/隐身**，子弹**落空、不造成伤害**，不再穿透躲藏。锁定与瞄准状态会正常清理，目标可以靠躲藏规避这次必杀。
+- 仍保留：再过 3 个回合末开枪、物理秒杀（伤害 = 目标当前血量）、无视距离/反弹、尊重命数；麦克雷或目标提前死亡则哑火。
+- 同步更新麦克雷角色描述、卡面、状态提示、入口技能文案与规则文档 A-39/A-40。
+
+### 测试
+- `tests/character-mcree.test.ts` 新增 2 例：开枪前躲藏 → 落空且清理锁定；锁定阶段目标已躲藏 → 无法发动。当前 16/16 通过。
+- 全量 `npm test`：**1073 passed / 73 files**；`npm run typecheck:client`、`npm run build` 均通过。
+
+---
+
+## 2026-12-01 · GLB 资产与入口选角整合
+
+- **电影感入口**：角色池从 11 名扩展到 **14 名**，追加蜜蜂侠 / 麦克雷 / 小撸哥；入口 tab、3D 焦点预览、角色说明与 `CHAMPION xx / 14` 计数同步。
+- **GLB 预览链路**：入口 `menu-bundle.js` 由 `client/src/battle3d/render-entry.ts` 重建，暴露 `setCollaborationAssetUrl` / `preloadCollaborationAssets`；入口启动时预载 3 只 GLB，选中后直接复用真实 `createCharacterAsset`，不再落到 Humanoid 兜底。GLB 静态文件放在 `client/public/entrance/assets/models/`。
+- **入口立绘**：从 GLB 真实 WebGL 渲染生成透明底 620×820 角色图，接入入口 tab 与经典首页卡池；蜜蜂侠另出方形卡面图，避免 `object-fit: cover` 顶部裁切只剩透明留白。
+- **构建**：新增 `npm run build:entrance`；`npm run build` 先重建入口 bundle 再执行 Vite，避免入口 bundle 落后于角色代码。`client/src/battle3d/characters/collab-assets.ts` 对 GLTF 地址增加安全解析，Vite 下仍可静态收集 GLB，IIFE 入口下无 `import.meta` 时回退到运行时覆盖地址。
+- **战场验证**：默认入口分别选择 3 只新角色 → 创建含 AI 的房间 → 开始对局，`[data-testid="battle3d"]` `data-failed=0`、canvas 正常，蜜蜂侠/麦克雷/小撸哥均显示对应 GLB 造型；麦克雷卡面显示 6/6 弹夹与 0/2 翻滚装弹。
+- **回归**：入口 `scripts/verify-entrance-online.mjs` 13/13 PASS；`scripts/check-entrance.mjs` 14 个 tab 全部可切换，3 只 GLB 预览 id 均正确；`npm test` **1071 passed / 73 files**，`npm run typecheck:client`、`npm run build` 均通过。
+
+---
+
+## 2026-12-01 · 规则修正：蜜蜂侠数值 / 麦克雷六发弹夹 / 眩晕延后
+
+### 变更
+- **蜜蜂侠**：血量 **3 → 4**，基础攻击 **2 → 1**；振翅突袭仍自动飞抵目标房间，命中造成 **1 伤**。尖刺反击保持 **2 伤**、永久扣 1 点血量上限，只剩 1 血不能闪避。卡面、`desc` 与规则文档同步。
+- **麦克雷**：左轮改为 **6 发弹夹、初始满弹**，每次射击或治疗消耗 **2 发**。普攻 **只能打异房间目标**（同房间会被拒绝，提示「只能远程」），造成 **2 伤**，**不限使用次数**；子弹不足不能开枪。
+- **翻滚装弹**：消耗一次行动换到任意其他房间并**装满 6 发**，**每局最多 2 次**；删除普通「装弹」行动，空弹只能靠翻滚补弹。治疗子弹消耗 2 发回复至满血，满血时不可用。
+- **眩晕**：不再按自然回合数计时，改为**保留到目标下一次真正能行动的回合**。目标在该回合整回合无法行动（仍参与猜拳），引擎实际跳过其行动后才消耗；若本回合本来不能行动（没获得行动资格、已行动过、被其他效果跳过），状态继续保留。已在眩晕中的目标不重复刷新。
+- **午时已到**：文案与判定统一为**再过 3 个回合末**结算（发动后第 3 个回合末，平局也计时）；当时为物理秒杀、无视躲藏/距离/反弹、尊重命数（本轮已改为开枪时目标躲藏/隐身则落空）。
+- **AI**：麦克雷按「能开大先开大 → 残血先治疗 → 有子弹打异房间最残目标 → 空弹且翻滚次数未满则翻滚装弹」行动。
+
+### 测试
+- `npm test`：**1071 passed / 73 files**；`npm run typecheck:client`、服务端 `tsc --noEmit`、`npm run build` 均通过。
+- 角色回归：`tests/character-mcree.test.ts` 14 项、`tests/character-bee-hero.test.ts` 12 项、`tests/shared-cases.test.ts` 160 项全部通过。
+- 3D 资产未因数值改动重烘焙，仍为上一轮 GLB（蜜蜂 9 动作 / 麦克雷 13 动作 / 小撸哥 10 动作）。
+
+---
+
+## 2026-12-01 · 三只角色 3D 外观重做（第四轮）
+
+### 变更
+- **蜜蜂侠**：不再复用 `Humanoid` 人形骨架，改为自建飞行蜜蜂模型：横向黄黑条纹蜂腹、金色胸球、黑色复眼、金色触角、双对半透明蜂翼（独立 `WingL/WingR` 高频扇动）、六条分节腿与后腿花粉篮、腹部金色尾刺。`idle/walk/cast/crouch` 均为悬停/巡航/盘旋/低空，不再出现“人形蜂侠走路”。运行时 `visualId` 升级为 `bee-hero-glb-v2`，height 1.093。
+- **麦克雷**：躯干由方胸方腰改为收腰圆截面（14 边），默认方肩块隐藏，改为左肩机械护甲 + 右肩深色皮袖，手臂略外移；方腰带改圆截面，腿/臂圆柱 8 段升 12 段，serape 由 4 边改 8 边并收窄，胡须/八字胡/鬓角改为球体缩放；默认黄色方发块隐藏，帽子下移并后仰，帽檐不遮眼。仍沿用 `Humanoid` 关节与 13 段动作，`visualId` 升为 `mcree-glb-v2`。
+- **小撸哥**：从橙衫木棒升级为梨形矮壮身材，加入红头巾/飘带、金牙、粗眉、旧疤、左耳铜环、毛领皮马甲、不对称旧皮护肩与铜钉、前臂缠布、露指手套、宽腰封与三道布带、三个分身铜钱腰牌、包铁木棒（三道铁箍/铁钉/红布条/流苏）、绑腿/护膝/草鞋头，并强化 `split` 分裂姿态。`luge.ts` 为主要改造点，GLB 仍为 10 段动作，`visualId` 升为 `luge-glb-v2`。
+- 三只 GLB 均重新生成并 meshopt 压缩，`verify-assets.mjs` 19 个资产全过；新增 `roundMcreeBody` 共享身形修正，蜜蜂生成器改为独立 `BeeBody/Head/WingL/WingR` 节点。
+
+### 资产
+| 资产 | 大小 | sha256 | 动作数 |
+| --- | ---: | --- | ---: |
+| `artifacts/collab/bee-hero/model/bee-hero.glb` | 59,876 B | `69da1611f69130031e4c3676a87f71c835b41ab9393f6589eaaf7bc4f6a47d83` | 9 |
+| `artifacts/collab/mcree/model/mcree.glb` | 90,512 B | `026154456234517f1ec703ed6516584c5830ea47f4efe7ba9c91e1307aca1815` | 13 |
+| `artifacts/collab/luge/model/luge.glb` | 118,580 B | `454dfeec961092981c3f1b96e3257eb7a78ea96e0f1c944d5c7d41586332a73f` | 10 |
+
+### 测试
+- `npm test`：**1067 passed / 73 files**；`npm run build`、`npm run typecheck:client` 均通过。
+- 浏览器运行时：三只模型全部加载成功，`presentation.play('attack'/'walk')` 均为 true，控制台错误为空。
+
+---
+
+## 2026-12-01 · 新角色：蜜蜂侠 / 麦克雷（《拔典2》第 36 / 13 页）
+
+### 新增
+- **蜜蜂侠**（`bee-hero`）：血量 3、攻击 2。振翅突袭可锁定任意房间目标并自动飞抵（2 伤）；目标躲藏/隐身时「找不到目标」，攻击无效但仍消耗行动。受击时与来源判定（player 模式双方亲自出拳，平局再来一把）：赢则完全闪避，尖刺反击 2 伤、麻痹 1 回合（下回合无法行动）、**永久扣除来源 1 点血量上限**（下限 0.5）；输正常受伤。只剩 1 血无法闪避，精神秒杀 / 环境伤害不触发。
+- **麦克雷**（`mcree`）：血量 3、攻击 2。左轮 3 格弹巢（2 攻击弹 + 1 治疗弹）初始空：装弹装满；普攻远程 2 伤（可打同房间）、每局 ≤2 次；翻滚换位并同时装弹；治疗子弹回满。被动：敌人进入所在房间时眩晕 1 回合（下回合无法行动）。连续赢下 2 个回合判定后可发动「午时已到」（每局一次）：锁定可见目标，3 个回合末后物理秒杀（无视躲藏/距离/反弹，尊重命数）。
+- **通用硬控状态 `stunned`**：状态注册表新增 `skipsAction` 泛化标记，引擎在行动队列推进与行动合法性校验两处统一跳过；统一语义「下回合无法行动」，施加当回合不生效。
+- **通用角色钩子 `onPlayerEnterRoom`**：由移动唯一入口 `relocatePlayer` 在进入同房间（含塔内外切换）后分发，供靠近类被动使用；钩子不得再次移动玩家。
+- **客户端表现**：3D 调色板 / 程序化道具（蜂刺、左轮）、状态读取器（眩晕 / 午时锁定 / 瞄准 / 弹巢 / 本局普攻 / 连胜）、行动演出（装弹 / 翻滚 / 治疗弹 / 午时已到）与卡池文案。
+- **AI**：宗师策略注册表补齐两角色；麦克雷新增全难度 `aiPriorityAction`（空仓先装弹，避免 AI 卡壳）。
+- **测试**：新增 `tests/character-bee-hero.test.ts`（12 例）、`tests/character-mcree.test.ts`（10 例）；机制测试场新增 TC-C118~C122（共 157 例）。
+
+### 3D 资产（GLB）
+- 新增 `artifacts/collab/bee-hero/model/bee-hero.glb`（9 段动作，61,988 B）与 `artifacts/collab/mcree/model/mcree.glb`（13 段动作，59,980 B），均经 `@gltf-transform/cli optimize --compress meshopt` 压缩，保留 `EXT_meshopt_compression` / `KHR_mesh_quantization`。
+- 复用 `client/src/battle3d/rig.ts` 的 `Humanoid` 关节契约烘焙 AnimationClip：蜜蜂侠 `idle/walk/attack/cast/flinch/dead/revive/victory/crouch`；麦克雷另含 `reload/roll/heal/highNoon/crouch`。新增 `attackSting`、`attackShoot`、`reload`、`roll`、`healBullet`、`highNoon` 程序化姿态，并给关节稳定命名（Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back）。
+- 运行时接入 `client/src/battle3d/characters/collab-assets.ts`：`bee-hero-glb-v1`（height 1.62）、`mcree-glb-v1`（height 1.70）、`luge-glb-v1`（height 1.131）；`attackSwing/cheer/reviveRise` 映射到 GLB clip。`collaboration-presentations.ts` 的麦克雷 `reload` / `highNoon` 改播同名 clip。
+- 资产包附 `asset-spec.json`、`HANDOFF.md`、Vite 预览页；`verify-assets.mjs` 纳入两资产，`collab-glb.test.ts` 增加 meshopt + 体积上限断言。
+- **修复**：legacy `Humanoid` 头部相对躯干高度由 1.04 改为 0.64（`headHeight` 1.28 → 1.46），消除默认人形头部悬空；所有 GLB 与新角色共享该骨骼契约。
+
+### 文档
+- README 角色表（19 名）、`docs/GAME_RULES.md` 角色条目与假设 **A-33~A-40**、本 CHANGELOG 同步。
+
+### 测试
+- **1017 用例 / 71 文件全过**（含 E2E 14 例、机制测试场 157 例、GLB 资产验收 18 项）；生产构建通过。
+
+---
+
+
 ## 2026-11-30 · 小撸哥规则落地（Issue #2）
 
 ### 新增
@@ -17,13 +218,14 @@
   - 不能主动「回复」；宗师档 AI 会先补刀、再挑合适时机分裂、多目标时集火分摊。
 - **通用扩展点** `CharDef.onDamaged`：伤害扣血后、附加效果与淘汰判定前的钩子（小撸哥的多分身记账用它，后续按部位承伤的角色可直接复用）。
 - 3D 专属模型 `luge-v1`（矮壮短打 + 包铁木棒）、状态读取器（分身数量/各自血量 + 复活判定剩余次数）、卡池占位卡面（卡图待补）。
+- 3D 资产 `artifacts/collab/luge/model/luge.glb`（10 段动作，82,604 B，meshopt 压缩）：复用 `createLugeRig` 短身骨架，新增 `split` 分裂姿态；运行时接入 `luge-glb-v1`，`splitBody/swarmStrike` 行动对应 `split/attack`。
 
 ### 变更
 - `SkillJudgeKind` 增加 `'luge'`（技能内判定的类别，仅影响回放/日志标签与读取器）。
-- 花名册 15 → **16 名角色**（README 角色表补上老虎机侠与小撸哥两行）；AI 专家注册表同步注册 `luge` 打法（测试断言注册表覆盖全部在册角色）。
+- 花名册补齐老虎机侠与小撸哥两行；AI 专家注册表同步注册 `luge` 打法（测试断言注册表覆盖全部在册角色）。
 
 ### 文档
-- `docs/GAME_RULES.md` 新增小撸哥条目与 **A-33**（分裂口径、分身上限、伤害分配方式、判定对手来源），待确认项第 8 条记录待作者确认的三处歧义。
+- `docs/GAME_RULES.md` 新增小撸哥条目与 **A-33 / A-34**（分裂口径、分身上限、伤害分配方式、判定对手来源与通用找人接口），待确认项第 8 条记录待作者确认的三处歧义。
 
 ### 测试
 - 新增 `tests/character-luge.test.ts`（25 例：受击只分被打中的那个、主动分裂整窝、两代封顶与 4 个上限、复活形态为最后一级且不能再分裂、单体不溢出、AOE 碎多体、总伤 = 场上分身数、分裂体衰减、集火分摊与跨房间拒绝、真人自选判定对手、三局判定的成功/失败/次数上限/同人上限、player 模式完整判定流程、禁止回复、公开快照）。

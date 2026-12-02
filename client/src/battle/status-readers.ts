@@ -105,6 +105,24 @@ const GENERIC_EFFECT_PRESENTATION: Record<string, { icon: string; label: string;
     detail: '每回合初次判定输掉即当场自爆淘汰。',
     tone: 'bad',
   },
+  stunned: {
+    icon: '💫',
+    label: '眩晕',
+    detail: '保留到下一次真正能行动的回合，整回合无法行动（仍可参与猜拳）；若本回合本来不能行动则继续保留。',
+    tone: 'bad',
+  },
+  'high-noon-mark': {
+    icon: '🎯',
+    label: '午时已到·锁定',
+    detail: '已被麦克雷锁定：3 个回合末后开枪；开枪时躲藏/隐身会让子弹落空，否则物理秒杀（无视距离，但尊重命数）。',
+    tone: 'bad',
+  },
+  'aiming-high-noon': {
+    icon: '🌇',
+    label: '午时已到·瞄准',
+    detail: '正在瞄准：3 个回合末后开枪；目标躲藏/隐身则落空，否则物理秒杀。期间仍可正常行动。',
+    tone: 'warn',
+  },
 };
 
 /**
@@ -188,6 +206,47 @@ const readStatusEffects: PlayerStatusReader = (p, context) => {
       continue;
     }
     // 未知状态安全忽略
+  }
+  return items;
+};
+
+/** 麦克雷：弹夹 / 翻滚装弹次数 / 连胜 / 午时已到（快照 char 中为公开数据） */
+const readMcree: PlayerStatusReader = (p, context) => {
+  if (!p.alive || p.charId !== 'mcree') return [];
+  const c = p.char as Record<string, unknown>;
+  const bullets = Math.max(0, Math.min(typeof c.bullets === 'number' ? c.bullets : 0, 6));
+  const reloads = Math.max(0, Math.min(typeof c.reloadsUsed === 'number' ? c.reloadsUsed : 0, 2));
+  const streak = Math.min(typeof c.winStreak === 'number' ? c.winStreak : 0, 2);
+  const shotsLeft = Math.floor(bullets / 2);
+  const items: PlayerStatusItem[] = [{
+    key: 'mcree-chamber', icon: '🌵', label: '左轮弹夹', inventory: true,
+    value: `${bullets}/6 发（还能行动 ${shotsLeft} 次）`,
+    detail: '每次射击或治疗消耗2发；射击远程2伤、治疗回满。翻滚装弹每局最多2次，装填6发。',
+    tone: bullets >= 2 ? 'good' : bullets > 0 ? 'warn' : 'warn',
+  }, {
+    key: 'mcree-reloads', icon: '🔄', label: '翻滚装弹', inventory: true,
+    value: `${reloads}/2 次`,
+    detail: '翻滚换到其他房间并装满6发；每局只能装弹2次。',
+    tone: reloads < 2 ? 'neutral' : 'warn',
+  }, {
+    key: 'mcree-streak', icon: '🌇', label: '连胜回合', inventory: true,
+    value: `${streak}/2`,
+    detail: '连续赢下2个回合判定后可发动「午时已到」（每局一次）。',
+    tone: streak >= 2 ? 'good' : 'neutral',
+  }];
+  if (c.highNoonUsed === true) items.push({
+    key: 'mcree-highnoon-used', icon: '🌇', label: '午时已到', value: '本局已使用',
+    detail: '每局只能发动一次。', tone: 'neutral',
+  });
+  const highNoon = c.highNoon as { target?: string; fireRound?: number } | null | undefined;
+  if (highNoon && typeof highNoon.target === 'string') {
+    const target = context.players.find((other) => other.id === highNoon.target);
+    items.push({
+      key: 'mcree-highnoon', icon: '🌇', label: '午时已到·瞄准',
+      value: `${target?.name ?? '目标'} · 第 ${highNoon.fireRound ?? '?'} 回合末开枪`,
+      detail: '再过3个回合末开枪；目标躲藏/隐身则落空，否则物理秒杀（无视距离，但尊重命数）。',
+      tone: 'bad',
+    });
   }
   return items;
 };
@@ -292,6 +351,7 @@ export const PLAYER_STATUS_READERS = [
   readStatusEffects,
   readDomain,
   readCharacter,
+  readMcree,
   readSlotHero,
   readLuge,
   readGenericStatuses,

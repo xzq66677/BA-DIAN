@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-01",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "mcree",
+  "visualId": "mcree-glb-v2",
+  "status": "candidate-ready-for-review",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/mcree.glb",
+  "sha256": "61a244d068103313043527ed411dcad8a4d0251cb9362bc1bb256db3f55d31af",
+  "source": "src/generate.mjs + ../_shared/build-character-glb.mjs",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Explicit local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "lean, long-legged stylized low-poly western gunslinger: V-taper chest, narrow waist, slim limbs and long legs under a curled wide-brim hat, short red serape, stubble and cigar, mechanical left arm and brass revolver",
+    "silhouette": "broad shoulders above a narrow waist, long thin legs and a compact serape; the wide curled hat remains the dominant western silhouette, while the old rounded belly/wide belt is gone",
+    "palette": [
+      "dark red",
+      "brass gold",
+      "leather brown",
+      "warm skin"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.7,
+    "rig": "client/src/battle3d/rig.ts Humanoid joint contract (Root/Hips/Torso/Head/ArmL/ArmR/LegL/LegR/HandR/HeadTop/Back)"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.9
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "reload",
+        "seconds": 0.9
+      },
+      {
+        "name": "roll",
+        "seconds": 0.9
+      },
+      {
+        "name": "heal",
+        "seconds": 0.9
+      },
+      {
+        "name": "highNoon",
+        "seconds": 1.5
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.9
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "reload",
+      "seconds": 0.9
+    },
+    {
+      "name": "roll",
+      "seconds": 0.9
+    },
+    {
+      "name": "heal",
+      "seconds": 0.9
+    },
+    {
+      "name": "highNoon",
+      "seconds": 1.5
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ],
+  "runtime": {
+    "module": "client/src/battle3d/characters/collab-assets.ts",
+    "characterKey": "mcree",
+    "url": "artifacts/collab/mcree/model/mcree.glb",
+    "compression": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization"
+    ]
+  }
+}

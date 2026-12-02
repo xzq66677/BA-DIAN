@@ -6,20 +6,30 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { SnapPlayer } from '../../../../shared/src/protocol.js';
 import type { CharacterRig } from './index.js';
 import { slotMachineState } from '../../battle/slot-machine-state.js';
-const ghostUrl = new URL('../../../../artifacts/collab/ghost/model/ghost.glb', import.meta.url).href;
-const huntUrl = new URL('../../../../artifacts/collab/wild-hunt-heathcliff/model/wild-hunt-heathcliff-wraith.glb', import.meta.url).href;
-const archerUrl = new URL('../../../../artifacts/collab/skeleton-archer/model/skeleton-archer.glb', import.meta.url).href;
-const snakeUrl = new URL('../../../../artifacts/collab/flying-leech/model/flying-leech.glb', import.meta.url).href;
-const towerUrl = new URL('../../../../artifacts/collab/flying-leech/model/basalt-tower.glb', import.meta.url).href;
-const windUrl = new URL('../../../../artifacts/collab/flying-leech/model/wind-vortex.glb', import.meta.url).href;
-const slotHeroUrl = new URL('../../../../artifacts/collab/slot-hero/model/slot-hero.glb', import.meta.url).href;
-const chuixiaoUrl = new URL('../../../../artifacts/collab/chuixiao/model/chuixiao.glb', import.meta.url).href;
-const wuliuqiUrl = new URL('../../../../artifacts/collab/wuliuqi/model/wuliuqi.glb', import.meta.url).href;
-const bagunUrl = new URL('../../../../artifacts/collab/bagun/model/bagun.glb', import.meta.url).href;
-const ivanGirlUrl = new URL('../../../../artifacts/collab/ivan-girl/model/ivan-girl.glb', import.meta.url).href;
-const dajiankeUrl = new URL('../../../../artifacts/collab/dajianke/model/dajianke.glb', import.meta.url).href;
-const laodayeUrl = new URL('../../../../artifacts/collab/laodaye/model/laodaye.glb', import.meta.url).href;
-const nobodyUrl = new URL('../../../../artifacts/collab/nobody/model/nobody.glb', import.meta.url).href;
+
+const safeAssetUrl = (resolve: () => string): string => {
+  try { return resolve(); } catch { return ''; }
+};
+const ghostUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/ghost/model/ghost.glb', import.meta.url).href);
+const huntUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/wild-hunt-heathcliff/model/wild-hunt-heathcliff-wraith.glb', import.meta.url).href);
+const archerUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/skeleton-archer/model/skeleton-archer.glb', import.meta.url).href);
+const snakeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/flying-leech/model/flying-leech.glb', import.meta.url).href);
+const towerUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/flying-leech/model/basalt-tower.glb', import.meta.url).href);
+const windUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/flying-leech/model/wind-vortex.glb', import.meta.url).href);
+const slotHeroUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/slot-hero/model/slot-hero.glb', import.meta.url).href);
+const chuixiaoUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/chuixiao/model/chuixiao.glb', import.meta.url).href);
+const wuliuqiUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/wuliuqi/model/wuliuqi.glb', import.meta.url).href);
+const bagunUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/bagun/model/bagun.glb', import.meta.url).href);
+const ivanGirlUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/ivan-girl/model/ivan-girl.glb', import.meta.url).href);
+const dajiankeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/dajianke/model/dajianke.glb', import.meta.url).href);
+const laodayeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/laodaye/model/laodaye.glb', import.meta.url).href);
+const nobodyUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/nobody/model/nobody.glb', import.meta.url).href);
+const beeHeroUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/bee-hero/model/bee-hero.glb', import.meta.url).href);
+const mcreeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/mcree/model/mcree.glb', import.meta.url).href);
+const lugeUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/luge/model/luge.glb', import.meta.url).href);
+const mabaoguoUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/mabaoguo/model/mabaoguo.glb', import.meta.url).href);
+const heroTodayUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/hero-today/model/hero-today.glb', import.meta.url).href);
+const dapihuaiUrl = safeAssetUrl(() => new URL('../../../../artifacts/collab/dapihuai/model/dapihuai.glb', import.meta.url).href);
 
 type VisualState = Pick<SnapPlayer, 'alive' | 'char' | 'effects'>;
 export interface RoomDecoration {
@@ -68,11 +78,25 @@ const characters: Readonly<Record<string, Options>> = {
   dajianke: { url: dajiankeUrl, id: 'dajianke-glb-v1', height: 2.21, clips: { attackSwing: 'swing', cheer: 'victory' } },
   laodaye: { url: laodayeUrl, id: 'laodaye-glb-v1', height: 2.048, clips: { attackSwing: 'swing', cheer: 'victory' } },
   default: { url: nobodyUrl, id: 'nobody-glb-v1', height: 1.935, clips: { attackSwing: 'swing', cheer: 'victory' } },
+  // Issue #117 后续：蜜蜂侠/麦克雷复用程序化 Humanoid 关节契约烘焙的 GLB，保留 legacy 程序化 rig 作为加载失败兜底。
+  'bee-hero': { url: beeHeroUrl, id: 'bee-hero-glb-v2', height: 1.093, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  mcree: { url: mcreeUrl, id: 'mcree-glb-v2', height: 1.7, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  luge: { url: lugeUrl, id: 'luge-glb-v2', height: 1.089, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  // 缺失批次：复用 kit.ts 专属 rig 烘焙；原先只有 legacy Humanoid 回退。
+  mabaoguo: { url: mabaoguoUrl, id: 'mabaoguo-glb-v2', height: 1.434, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  'hero-today': { url: heroTodayUrl, id: 'hero-today-glb-v2', height: 1.363, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
+  dapihuai: { url: dapihuaiUrl, id: 'dapihuai-glb-v2', height: 1.140, clips: { attackSwing: 'attack', cheer: 'victory', reviveRise: 'revive' } },
 };
-const urls: Readonly<Record<string, string>> = {
+
+const urls: Record<string, string> = {
   ...Object.fromEntries(Object.entries(characters).map(([id, opt]) => [id, opt.url])),
   'basalt-tower': towerUrl, 'wind-vortex': windUrl,
 };
+
+/** 入口原型/独立预览可覆盖资产地址（构建后 bundle 不内联 GLB 时使用）。 */
+export function setCollaborationAssetUrl(id: string, url: string): void {
+  if (characters[id]) urls[id] = url;
+}
 const requests = new Map<string, Promise<void>>();
 const cache = new Map<string, GLTF>();
 async function preload(id: string): Promise<void> {

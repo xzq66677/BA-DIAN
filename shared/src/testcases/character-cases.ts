@@ -1604,7 +1604,83 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C118', name: '小撸哥：受击分裂，单体一刀最多碎一个分身', category: 'character', charId: 'luge', seed: 1126,
+    id: 'TC-C118', name: '蜜蜂侠：振翅突袭跨房间自动位移 1 伤', category: 'character', charId: 'bee-hero', seed: 1180,
+    desc: '攻击任意房间目标：自动飞抵其房间并造成 1 伤（血量4/攻击1）',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'bee-hero', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1180);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      const r = g.submitAction('A', { type: 'attack', targetId: 'B' });
+      const ok = r.ok && hpOf(g, 'B') === 19 && g.players.A.room === 'R2';
+      return check(ok, 'B 受到 1 伤（20→19），A 飞抵 R2',
+        `ok=${r.ok}, hpB=${hpOf(g, 'B')}, roomA=${g.players.A.room}`, g);
+    }),
+  },
+  {
+    id: 'TC-C119', name: '蜜蜂侠：受击判定胜 → 闪避 + 尖刺 2 伤 + 眩晕 + 永久 -1 上限', category: 'character', charId: 'bee-hero', seed: 1181,
+    desc: '受击判定成功：本次伤害完全闪避，反击 2 伤、眩晕到下一次可行动回合、血量上限永久 -1',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'bee-hero', room: 'R1' }, { id: 'B', char: 'hero-today', room: 'R1' }], 1181);
+      playThrows(g, [{ B: 'rock', A: 'scissors' }]); // B 获得行动资格
+      let i = 0;
+      const seq = [0, 1]; // 蜜蜂侠石头 vs B 剪刀 → 蜜蜂侠胜
+      const original = g.rng.int.bind(g.rng);
+      (g.rng as unknown as { int: (n: number) => number }).int = (n: number) => (i < seq.length ? Math.min(seq[i++], n - 1) : original(n));
+      const r = g.submitAction('B', { type: 'attack', targetId: 'A' });
+      const ok = r.ok && hpOf(g, 'A') === 4 && hpOf(g, 'B') === 1
+        && g.players.B.maxHp === 2 && g.hasStatus('B', 'stunned');
+      return check(ok, 'A 无伤，B 1 血 / 上限 2 / 眩晕',
+        `ok=${r.ok}, hpA=${hpOf(g, 'A')}, hpB=${hpOf(g, 'B')}, maxB=${g.players.B.maxHp}, stun=${g.hasStatus('B', 'stunned')}`, g);
+    }),
+  },
+  {
+    id: 'TC-C120', name: '麦克雷：6 发初始满弹，远程 2 伤消耗 2 发', category: 'character', charId: 'mcree', seed: 1182,
+    desc: '左轮 6 发初始满弹；跨房间命中 2 伤；每次消耗 2 发，普攻不限次数',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1182);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      const loaded = g.charState('A').bullets === 6;
+      const shot = g.submitAction('A', { type: 'attack', targetId: 'B' });
+      const ok = loaded && shot.ok && hpOf(g, 'B') === 18 && g.charState('A').bullets === 4;
+      return check(ok, '初始 6 发 → 开枪 2 伤并剩 4 发',
+        `loaded=${loaded}, shot=${shot.ok}, hpB=${hpOf(g, 'B')}, bullets=${g.charState('A').bullets}`, g);
+    }),
+  },
+  {
+    id: 'TC-C121', name: '麦克雷：敌人进入房间被眩晕，下一次能行动时跳过', category: 'character', charId: 'mcree', seed: 1183,
+    desc: '敌人移动进麦克雷房间 → 获得眩晕；下回合赢了判定也被整回合跳过',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2' }], 1183);
+      playThrows(g, [{ B: 'rock', A: 'scissors' }]);
+      const move = g.submitAction('B', { type: 'move', room: 'R1' });
+      const stunned = g.hasStatus('B', 'stunned');
+      playThrows(g, [{ B: 'rock', A: 'scissors' }]); // 第 2 回合 B 仍赢，但被眩晕跳过
+      const ok = move.ok && stunned && g.roundNo === 3 && hpOf(g, 'A') === 3 && !g.hasStatus('B', 'stunned');
+      return check(ok, '靠近后眩晕；第 2 回合被跳过、A 未受伤、跳过可行动回合后解除',
+        `move=${move.ok}, stunned=${stunned}, round=${g.roundNo}, hpA=${hpOf(g, 'A')}`, g);
+    }),
+  },
+  {
+    id: 'TC-C122', name: '麦克雷：连胜 2 回合后午时已到，3 回合末必杀', category: 'character', charId: 'mcree', seed: 1184,
+    desc: '连续赢 2 回合 → 锁定目标 → 再过 3 个回合末开枪秒杀',
+    run: () => run(() => {
+      const g = makeGame([{ id: 'A', char: 'mcree', room: 'R1' }, { id: 'B', char: 'default', room: 'R2', hp: 20 }], 1184);
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      actQueue(g, { A: { type: 'skip' } });
+      playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+      const activate = g.submitAction('A', { type: 'highNoon', targetId: 'B' });
+      const scheduled = g.deferred.some((e) => e.kind === 'mcree-highnoon');
+      for (let round = 3; round <= 5; round++) {
+        playThrows(g, [{ A: 'rock', B: 'scissors' }]);
+        actQueue(g, { A: { type: 'skip' } });
+      }
+      const ok = activate.ok && scheduled && !isAlive(g, 'B') && g.winner === 'A';
+      return check(ok, '第 5 回合末目标被必杀，A 获胜',
+        `activate=${activate.ok}, scheduled=${scheduled}, aliveB=${isAlive(g, 'B')}, winner=${g.winner}`, g);
+    }),
+  },
+  {
+
+    id: 'TC-C123', name: '小撸哥：受击分裂，单体一刀最多碎一个分身', category: 'character', charId: 'luge', seed: 1126,
     desc: '4/4 挨 1 伤普攻后对半分裂为两个分身；再一次 4 伤单体攻击只打碎一个分身（伤害不溢出）',
     run: () => run(() => {
       const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1126);
@@ -1618,7 +1694,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C119', name: '小撸哥：所有分身一起攻击（本体 2 + 每个分身 1）', category: 'character', charId: 'luge', seed: 1127,
+    id: 'TC-C124', name: '小撸哥：所有分身一起攻击（本体 2 + 每个分身 1）', category: 'character', charId: 'luge', seed: 1127,
     desc: '主动分裂成 2 个分身后普攻：各 1 伤，对 5 血目标造成 2 伤',
     run: () => run(() => {
       const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1127);
@@ -1630,7 +1706,7 @@ export const CHARACTER_CASES: TestCase[] = [
     }),
   },
   {
-    id: 'TC-C120', name: '小撸哥：最后一个分身倒下时的三局复活判定', category: 'character', charId: 'luge', seed: 1128,
+    id: 'TC-C125', name: '小撸哥：最后一个分身倒下时的三局复活判定', category: 'character', charId: 'luge', seed: 1128,
     desc: '判定赢满 2 局 → 扣对方 2 血并以 1 血次级小撸哥复活；失败或次数用尽即淘汰；判定次数记账 +1',
     run: () => run(() => {
       const g = makeGame([{ id: 'L', char: 'luge', room: 'R1' }, { id: 'B', char: 'default', room: 'R1' }], 1128);

@@ -16,7 +16,8 @@ export function hex(c: number): RGB {
 
 export type CharPropKind =
   | 'none' | 'stick' | 'flute' | 'scissors' | 'bomb' | 'dice'
-  | 'taiji' | 'hat' | 'magnet' | 'small' | 'band' | 'bow' | 'ghost' | 'lance' | 'tentacle';
+  | 'taiji' | 'hat' | 'magnet' | 'small' | 'band' | 'bow' | 'ghost' | 'lance' | 'tentacle'
+  | 'stinger' | 'revolver';
 
 export interface CharVisual {
   /** 棋子主体色 */
@@ -50,6 +51,8 @@ export const CHAR_VISUALS: Record<string, CharVisual> = {
   ghost: { color: 0x3b4d5e, accent: 0xbfe8ff, prop: 'ghost', scale: 1.02 }, // 鬼影：雾青+幽光
   'wild-hunt': { color: 0x7a2f2f, accent: 0xd8b04a, prop: 'lance', scale: 1.02 }, // 狂猎：暗红+金枪
   'water-snake': { color: 0x2f6f7a, accent: 0x9fd8e8, prop: 'tentacle', scale: 1.04 }, // 飞天水螅：水青+触手
+  'bee-hero': { color: 0xd8a61f, accent: 0x2a2620, prop: 'stinger', scale: 0.98 }, // 蜜蜂侠：蜜黄+黑纹+尾刺
+  mcree: { color: 0x9c3b2a, accent: 0xd8b04a, prop: 'revolver', scale: 1 },       // 麦克雷：暗红披风+金铜左轮
   luge: { color: 0xb0662f, accent: 0xd8a86a, prop: 'stick', scale: 0.94 },        // 小撸哥：赭橙+包铁木棒
 };
 

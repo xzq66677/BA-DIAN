@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+  <link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BA·DIAN V5.0 · 入口原型（四段式 · 实时 3D）</title>
@@ -68,7 +69,7 @@
 
   <!-- 选角面板 -->
   <div class="selPanel" id="selPanel">
-    <div class="chp" id="selChp">CHAMPION 01 / 11</div>
+    <div class="chp" id="selChp">CHAMPION 01 / 14</div>
     <div class="cname" id="selName">吹箫哥</div>
     <div class="ctitle" id="selTitle">远 音 · 吹 奏 者</div>
     <div class="crole" id="selRole">远程 · 只攻异房间</div>
@@ -110,6 +111,18 @@
 (function(){
 'use strict';
 const { THREE, createCharacterAsset } = window.BA;
+// 入口原型独立运行：GLB 不进 bundle，运行时显式指定六只协作角色资产。
+if (window.BA.setCollaborationAssetUrl) {
+  window.BA.setCollaborationAssetUrl('bee-hero', '../assets/models/bee-hero.glb');
+  window.BA.setCollaborationAssetUrl('mcree', '../assets/models/mcree.glb');
+  window.BA.setCollaborationAssetUrl('luge', '../assets/models/luge.glb');
+  window.BA.setCollaborationAssetUrl('mabaoguo', '../assets/models/mabaoguo.glb');
+  window.BA.setCollaborationAssetUrl('hero-today', '../assets/models/hero-today.glb');
+  window.BA.setCollaborationAssetUrl('dapihuai', '../assets/models/dapihuai.glb');
+}
+const COLLAB_READY = window.BA.preloadCollaborationAssets
+  ? window.BA.preloadCollaborationAssets(['bee-hero', 'mcree', 'luge', 'mabaoguo', 'hero-today', 'dapihuai']).catch(() => {})
+  : Promise.resolve();
 window.BAHair.install(THREE);
 window.BAStage.install(THREE);
 const stage=document.getElementById('stage');
@@ -157,6 +170,12 @@ function makeChar(id,x,z,faceYaw){
   scene.add(rig.root);
   const J=n=>rig.root.getObjectByName(n);
   rig.resetPose();
+  // GLB 协作资产：先按存活状态初始化，待机动画由 poseIdle 驱动。
+  if (rig.presentation) {
+    rig.presentation.updateState({ alive: true, char: {}, effects: [] }, true);
+    rig.resetPose();
+    rig.idle(0, 0);
+  }
   const NS=['pelvis','body','head','headTop','armL','elbowL','armR','elbowR','thighL','kneeL','thighR','kneeR'];
   const REST={};
   NS.forEach(n=>{const o=J(n);if(o)REST[n]={rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z,py:o.position.y,pz:o.position.z};});
@@ -169,6 +188,7 @@ function resetJoints(c){
 }
 // 通用待机：呼吸(躯干)+重心漂移+短暂侧视；腿与 root 位置不动 → 脚底锁定
 function poseIdle(c,t,k){
+  if(c.rig.presentation){ c.rig.idle(t,k); return; }
   resetJoints(c);
   const body=c.J('body'),head=c.J('head');
   const breath=Math.sin(t*1.9+c.phase),sway=Math.sin(t*0.82+c.phase),glance=Math.sin(t*0.55+c.phase*1.7);
@@ -189,6 +209,7 @@ function poseIdle(c,t,k){
 }
 // 吹箫哥点击回应：转向玩家 → 抬箫 → 回落（箫挂头部随头动，手随肘，不分离）
 function poseRespond(c,local,t){
+  if(c.rig.presentation){ c.rig.attackSwing(local); return; }
   poseIdle(c,t,1);
   const k=reduced?0.45:1;
   let L;
@@ -206,9 +227,9 @@ function poseRespond(c,local,t){
 }
 const RESPOND_DUR=2.4;
 
-// ── 角色池：11 名原生 rig 惰性创建，保留各自身形/道具/待机 ──
+// ── 角色池：8 名原生 rig + 6 只 GLB 协作角色，惰性创建并保留各自身形/道具/待机 ──
 // 吹箫哥专属实时动画沿用上一轮；其余角色用通用待机（呼吸+重心+侧视，脚底锁定）
-const CHAR_IDS=['chuixiao','gojo','bagun','laodaye','mabaoguo','wuliuqi','ivan-girl','hero-today','dajianke','dapihuai','default'];
+const CHAR_IDS=['chuixiao','gojo','bagun','laodaye','mabaoguo','wuliuqi','ivan-girl','hero-today','dajianke','dapihuai','default','bee-hero','mcree','luge'];
 const chars=[];                       // 已创建的角色实例
 const charMap={};
 function getChar(id,x,z,faceYaw){
@@ -419,6 +440,21 @@ const CHAMPS={
     skill:'【判定记忆】连续三次判定出现三种不同结果 → 暴走：随机一名玩家受精神攻击；连续三次相同 → 自爆。历史跨回合记忆。',
     trait:'矮小体型、呆毛发型的造型差异角色。判定连锁触发暴走或自爆。',
     quote:'「哇啊啊啊，我要暴走啦！」'},
+  'bee-hero':{name:'蜜蜂侠',title:'振 翅 · 蜂 刺',role:'飞行 · 闪避反击',stat:['血 4','攻 1'],frame:[0.72,0.86],
+    passive:'闪避尖刺 · 反击 2 伤',
+    skill:'【振翅突袭】锁定任意房间的敌人，自动飞抵其房间造成 1 伤；目标躲藏/隐身则找不到目标（仍消耗行动）。【闪避尖刺】受到可闪避伤害时与来源判定，赢则完全闪避，反击 2 伤并让来源眩晕到下一次能行动的回合、永久 -1 血量上限；只剩 1 血时不能闪避。',
+    trait:'飞行蜂形：悬停、巡航、俯冲均为空中姿态；蜂翼高频扇动，尾刺是反击武器。',
+    quote:'「找不到我，就说明你已经输了。」'},
+  mcree:{name:'麦克雷',title:'午 时 · 枪 手',role:'远程 · 六发左轮',stat:['血 3','攻 2'],frame:[1.0,1.08],
+    passive:'近身压制 · 眩晕',
+    skill:'【左轮射击】6 发弹夹初始满弹，每次消耗 2 发，远程（异房间）2 伤、不限次数。【治疗子弹】消耗 2 发回满血。【翻滚装弹】换到其他房间并装满 6 发，每局最多 2 次。【午时已到】连续赢 2 回合后可发动，再过 3 个回合末开枪；目标躲藏/隐身则落空，否则物理秒杀。',
+    trait:'收腰西部枪手：宽檐帽、短 serape、机械左肩与黄铜左轮；翻滚装弹有独立动作。',
+    quote:'「午时已到，别急着数秒。」'},
+  luge:{name:'小撸哥',title:'分 身 · 打 手',role:'分裂 · 人海压制',stat:['血 4','攻 2'],frame:[0.74,0.98],
+    passive:'受击分裂 · 最多两次',
+    skill:'【受击分裂】受到普通攻击（单次 ≤4 伤）且命中后仍存活会整窝对半分裂，也可主动分裂；血量与上限对半、总量守恒，最多 4 个。【分身集火】所有分身一起攻击，单体只落一个分身、伤害不溢出；分裂体攻击后上限 -1。【三局复活】最后一个分身倒下时与对手三局两胜判定，赢则扣对方 2 血并以 1 血次级形态复活。',
+    trait:'梨形矮壮打手：红头巾、毛领皮马甲、包铁木棒；分裂时整窝展开。',
+    quote:'「一个我倒下，还有一窝我站着。」'},
   default:{name:'无业游民',title:'平 凡 · 无 被 动',role:'无被动 · 默认棋子',stat:['血 2','攻 1'],frame:[1.0,0.96],
     passive:'无被动 · 默认角色',
     skill:'无被动（未选上角色者默认此角色）。血量 2，攻击 1。',
@@ -446,7 +482,7 @@ function selectViewFor(id){
 function selectChamp(i){
   selIndex=i;
   const id=selOrder[i],d=CHAMPS[id];
-  $('selChp').textContent='CHAMPION '+String(i+1).padStart(2,'0')+' / 11';
+  $('selChp').textContent='CHAMPION '+String(i+1).padStart(2,'0')+' / '+selOrder.length;
   $('selName').textContent=d.name;$('selTitle').textContent=d.title;
   $('selRole').textContent=d.role;
   $('selStat').innerHTML=d.stat.map(x=>'<b>'+x+'</b>').join('');
@@ -471,6 +507,7 @@ function selectChamp(i){
 }
 function enterSelect(){
   transition('选 择 出 战 角 色',()=>{
+    void COLLAB_READY.then(()=>{
     setPhase('select');
     $('lobbyHud').classList.remove('show');showSeatTags(false);
     moveTo(hero,_ha.x,_ha.y,_ha.z,0.4);hero.rotExtra=0;
@@ -478,7 +515,8 @@ function enterSelect(){
     selectViewFor(selOrder[selIndex]);camTo('select',1.0);
     $('selPanel').classList.add('show');$('selTabs').classList.add('show');
     $('rotHint').classList.add('show');$('confirmBtn').classList.add('show');$('selStage').classList.add('show');
-    subline('选 角 · 11 名 出 战 角 色','CHOOSE YOUR CHAMPION',2000);
+    subline('选 角 · '+selOrder.length+' 名 出 战 角 色','CHOOSE YOUR CHAMPION',2000);
+    });
   });
 }
 

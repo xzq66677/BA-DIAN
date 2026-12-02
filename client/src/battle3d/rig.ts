@@ -126,7 +126,7 @@ export class Humanoid {
     const eyeR = new THREE.Mesh(eyeGeo.clone(), eyeMat);
     eyeR.position.set(0.08, 0.03, 0.185);
     this.headGrp.add(this.headMesh, eyeL, eyeR);
-    this.headGrp.position.y = 1.04;
+    this.headGrp.position.y = 0.64;
     this.headTop.position.y = 0.2;
     this.headGrp.add(this.headTop);
     this.torso.add(this.headGrp);
@@ -139,6 +139,19 @@ export class Humanoid {
     this.hips.add(this.legL.pivot, this.legR.pivot, this.torso);
     this.root.add(this.hips);
     this.root.scale.setScalar(scale);
+
+    // 稳定节点名：GLB 导出/动画轨道与运行时共用同一套关节契约。
+    this.root.name = 'Root';
+    this.hips.name = 'Hips';
+    this.torso.name = 'Torso';
+    this.headGrp.name = 'Head';
+    this.legL.pivot.name = 'LegL';
+    this.legR.pivot.name = 'LegR';
+    this.armL.pivot.name = 'ArmL';
+    this.armR.pivot.name = 'ArmR';
+    this.handR.name = 'HandR';
+    this.headTop.name = 'HeadTop';
+    this.back.name = 'Back';
   }
 
   /** 所有材质（死亡灰化/透明度控制用） */
@@ -155,7 +168,7 @@ export class Humanoid {
 
   /** 头顶高度（名牌定位用） */
   headHeight(): number {
-    return 1.28 * this.root.scale.x;
+    return 1.46 * this.root.scale.x;
   }
 
   // ── 程序化动作（每帧调用；phase 为全局时间，walkSpeed 0..1） ──
@@ -205,6 +218,84 @@ export class Humanoid {
     this.hips.position.y = 0.06 * lift * (1 - swing);
     this.legL.pivot.rotation.x = 0.3 * lift - 0.3 * swing;
     this.legR.pivot.rotation.x = -0.2 * lift + 0.3 * swing;
+  }
+
+  /** 蜜蜂侠突刺：右臂向前下方刺出，身体前倾（t: 0..1 单次） */
+  attackSting(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.45 * k;
+    this.armR.pivot.rotation.z = -0.18 * k;
+    this.armL.pivot.rotation.x = 0.55 * k;
+    this.torso.rotation.x = 0.2 * k;
+    this.hips.position.y = -0.02 * k;
+    this.legL.pivot.rotation.x = 0.22 * k;
+    this.legR.pivot.rotation.x = -0.14 * k;
+    this.headGrp.rotation.x = 0.08 * k;
+  }
+
+  /** 麦克雷拔枪射击：右臂前平举，后坐力带动躯干（t: 0..1 单次） */
+  attackShoot(t: number): void {
+    const raise = Math.min(1, t / 0.28);
+    const recoil = t < 0.3 ? 0 : Math.min(1, (t - 0.3) / 0.18);
+    const settle = t < 0.55 ? 0 : Math.min(1, (t - 0.55) / 0.45);
+    const aim = raise * (1 - settle);
+    this.armR.pivot.rotation.x = -1.58 * aim - 0.18 * recoil * (1 - settle);
+    this.armR.pivot.rotation.z = -0.06;
+    this.armL.pivot.rotation.x = -0.35 * aim;
+    this.torso.rotation.x = -0.08 * aim + 0.12 * recoil * (1 - settle);
+    this.torso.rotation.z = 0.06 * recoil * (1 - settle);
+    this.headGrp.rotation.x = -0.04 * aim;
+    this.hips.position.y = 0.012 * aim;
+  }
+
+  /** 麦克雷装弹：左手压弹、右手转轮，躯干侧转（t: 0..1 单次） */
+  reload(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -0.85 * k;
+    this.armR.pivot.rotation.z = -0.55 * k;
+    this.armL.pivot.rotation.x = -1.05 * k;
+    this.armL.pivot.rotation.z = 0.42 * k;
+    this.torso.rotation.y = 0.24 * k;
+    this.headGrp.rotation.y = -0.2 * k;
+    this.hips.position.y = -0.015 * k;
+  }
+
+  /** 麦克雷翻滚：下蹲团身、侧肩前滚再起身（t: 0..1 单次） */
+  roll(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.hips.position.y = -0.16 * k;
+    this.hips.rotation.z = -0.32 * k;
+    this.torso.rotation.x = 0.32 * k;
+    this.torso.rotation.z = 0.18 * k;
+    this.headGrp.rotation.x = 0.2 * k;
+    this.armL.pivot.rotation.x = 0.95 * k;
+    this.armR.pivot.rotation.x = 1.05 * k;
+    this.armL.pivot.rotation.z = 0.45 * k;
+    this.armR.pivot.rotation.z = -0.45 * k;
+    this.legL.pivot.rotation.x = 0.7 * k;
+    this.legR.pivot.rotation.x = 0.9 * k;
+  }
+
+  /** 麦克雷治疗子弹：抬手按向胸前（t: 0..1 单次） */
+  healBullet(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.7 * k;
+    this.armR.pivot.rotation.z = -0.42 * k;
+    this.armL.pivot.rotation.x = -1.15 * k;
+    this.armL.pivot.rotation.z = 0.3 * k;
+    this.torso.rotation.x = 0.08 * k;
+    this.headGrp.rotation.x = 0.22 * k;
+  }
+
+  /** 麦克雷「午时已到」：右臂平举瞄准，披风与重心后压（t: 0..1 单次） */
+  highNoon(t: number): void {
+    const k = Math.sin(Math.PI * Math.min(1, t));
+    this.armR.pivot.rotation.x = -1.66 * k;
+    this.armR.pivot.rotation.z = 0.02;
+    this.armL.pivot.rotation.x = -0.28 * k;
+    this.torso.rotation.x = -0.1 * k;
+    this.headGrp.rotation.x = -0.06 * k;
+    this.hips.position.y = 0.015 * k;
   }
 
   /** 受击后仰（t: 0..1 单次） */
@@ -398,6 +489,41 @@ export function buildProp(kind: string): { hand?: THREE.Object3D; headTop?: THRE
       g.add(halo, core);
       g.name = 'spin';
       back = g;
+      break;
+    }
+    case 'stinger': {
+      // 蜜蜂侠：手持尾刺 + 背后半透明蜂翼（程序化拼装）
+      const g = new THREE.Group();
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.4, 8), std(0xf0c040, 0.35, 0.35));
+      spike.rotation.x = Math.PI / 2.05;
+      spike.position.set(0, 0.02, 0.16);
+      const wing = (side: number) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.13), std(0xf2f6ff, 0.25, 0.1));
+        w.position.set(side * 0.18, 0.12, -0.12);
+        w.rotation.z = side * 0.45;
+        w.rotation.y = side * 0.2;
+        return w;
+      };
+      g.add(spike, wing(-1), wing(1));
+      g.rotation.z = -0.12;
+      hand = g;
+      break;
+    }
+    case 'revolver': {
+      // 麦克雷：金铜左轮（枪管 + 转轮 + 木柄）
+      const g = new THREE.Group();
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.36, 10), std(0x9aa0aa, 0.28, 0.65));
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.03, 0.15);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 10), std(0xd8b04a, 0.4, 0.45));
+      drum.rotation.x = Math.PI / 2;
+      drum.position.set(0, 0.02, 0.0);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.2, 0.08), std(0x5a3a24, 0.72, 0.02));
+      grip.position.set(0, -0.1, -0.06);
+      grip.rotation.x = -0.3;
+      g.add(barrel, drum, grip);
+      g.rotation.y = -0.12;
+      hand = g;
       break;
     }
     case 'lance': {

@@ -47,6 +47,15 @@ export interface StatusDef {
   blockedActions?: readonly string[];
   endsOnDefeat?: boolean;
   announceOnApply?: boolean;
+  /**
+   * 硬控：持有者整个回合无法行动。
+   * 眩晕类状态使用「下一次可行动回合」语义：若目标本回合本来就不能行动
+   *（未获得行动资格、已经行动过、被其他效果跳过），状态保留到它下一次真正能行动时，
+   * 由引擎在行动队列推进处跳过并消耗（`consumeOnSkip`）。
+   */
+  skipsAction?: boolean;
+  /** 因该状态实际跳过一整次行动后，由引擎移除（用于「保留到下次可行动」的眩晕） */
+  consumeOnSkip?: boolean;
   roomFollower?(game: GameLike, owner: PlayerId, effect: ActiveStatusEffect): PlayerId | undefined;
   /** 回合末结算（所有回合，含平局回合）；引擎在每个回合的回合末调用 */
   tick?(ctx: StatusTickCtx): void;
@@ -65,6 +74,9 @@ export const MOUNTED_KIND = 'mounted';
 export const INSULTED_KIND = 'insulted';
 export const CRIPPLED_KIND = 'crippled';
 export const SEAL_KIND = 'seal';
+export const STUNNED_KIND = 'stunned';
+export const HIGH_NOON_MARK = 'high-noon-mark';
+export const AIMING_HIGH_NOON = 'aiming-high-noon';
 
 export function sealEntries(effect?: ActiveStatusEffect): ActionLock[] {
   const locks = effect?.data?.locks;
@@ -75,6 +87,25 @@ export function statusBlockingAction(effects: readonly Pick<PublicStatusEffect, 
   for (const { kind } of effects ?? []) {
     const def = statusDef(kind);
     if (def?.blockedActions?.includes(action)) return def.label;
+  }
+}
+
+/**
+ * 硬控（眩晕等）：持有者本回合能否行动。眩晕采用「下一次真正能行动的回合」语义，
+ * 不按自然回合数消耗；返回状态标签供日志/校验文案使用。
+ */
+export function statusSkipsAction(effects: readonly ActiveStatusEffect[] | undefined): string | undefined {
+  for (const effect of effects ?? []) {
+    const def = statusDef(effect.kind);
+    if (!def?.skipsAction) continue;
+    return def.label;
+  }
+}
+
+/** 实际跳过行动后，移除所有「跳过即消耗」的硬控（如眩晕）。 */
+export function consumeSkipStatusEffects(game: GameLike, player: PlayerId): void {
+  for (const effect of [...(game.players[player]?.effects ?? [])]) {
+    if (statusDef(effect.kind)?.consumeOnSkip) game.removeStatus(player, effect.kind);
   }
 }
 
@@ -365,6 +396,37 @@ const mounted: StatusDef = {
   },
 };
 
+/**
+ * 眩晕（麦克雷靠近被动 / 蜜蜂侠尖刺麻痹等通用硬控）：
+ * **保留下一次真正可行动的回合**，到那一刻被行动队列整回合跳过，然后移除。
+ * 如果目标本回合本来就不能行动（没赢下判定、已经行动过、被其他效果跳过），
+ * 状态不会在回合末白白消耗，而是继续保留到下一次能行动时。
+ */
+const stunned: StatusDef = {
+  kind: STUNNED_KIND,
+  label: '眩晕',
+  icon: '💫',
+  endsOnDefeat: true,
+  skipsAction: true,
+  consumeOnSkip: true,
+};
+
+/** 午时已到·锁定（麦克雷）：公开标记，仅展示与清理；真正的开枪由延迟事件结算 */
+const highNoonMark: StatusDef = {
+  kind: HIGH_NOON_MARK,
+  label: '午时已到·锁定',
+  icon: '🎯',
+  endsOnDefeat: true,
+};
+
+/** 午时已到·瞄准（麦克雷）：公开状态，仅展示与清理 */
+const aimingHighNoon: StatusDef = {
+  kind: AIMING_HIGH_NOON,
+  label: '午时已到·瞄准',
+  icon: '🌇',
+  endsOnDefeat: true,
+};
+
 /** 被辱骂（大贱客精神攻击计数）：跟随目标的聚合状态，stacks 为全体辱骂者累计次数（Issue #134）；
  *  任何辱骂者都追加同一份计数，累计 3 次由大贱客结算精神淘汰并移除状态（重置）。永久持续，无回合递减。 */
 const insulted: StatusDef = {
@@ -419,6 +481,9 @@ export const STATUS_REGISTRY: Record<string, StatusDef> = {
   [INSULTED_KIND]: insulted,
   [CRIPPLED_KIND]: crippled,
   [SEAL_KIND]: seal,
+  [STUNNED_KIND]: stunned,
+  [HIGH_NOON_MARK]: highNoonMark,
+  [AIMING_HIGH_NOON]: aimingHighNoon,
 };
 
 export function statusDef(kind: string): StatusDef | undefined {

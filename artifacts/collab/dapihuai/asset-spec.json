@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-02",
+  "workScope": "visual-assets-only",
+  "suggestedCharId": "dapihuai",
+  "visualId": "dapihuai-glb-v2",
+  "status": "integrated",
+  "integrationStatus": "integrated",
+  "generatedAsset": "model/dapihuai.glb",
+  "sha256": "87c0810c211629009ebd9219f489b72b634bc39e7e60d3621050516ea15d2596",
+  "source": "src/generate.mjs + src/rig.mjs + ../_shared/forge.mjs (solid-geometry rework; no import of client/src/battle3d/characters/dapihuai.ts shape factory) + ../_shared/bake-kit-character.mjs",
+  "preview": "preview/index.html",
+  "license": "project-internal procedural source; no downloaded or externally generated mesh or texture inputs",
+  "externalCredentials": {
+    "used": false,
+    "reason": "Local procedural workflow; no external generation service required."
+  },
+  "artDirection": {
+    "style": "chubby kid with a blue backwards baseball cap over short black hair, red oversized hoodie with kangaroo pocket, denim overalls with gold buckles, rocket backpack, chunky white sneakers and cheek blush",
+    "silhouette": "short explosive toddler with a round face, blue backwards cap, red hoodie, blue overalls and chunky sneakers; rocket backpack and ahoge break the silhouette",
+    "palette": [
+      "hoodie red",
+      "denim blue",
+      "dark brown hair",
+      "cream sole",
+      "antique gold"
+    ]
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "feet center",
+    "rootMotion": false,
+    "heightMeters": 1.14,
+    "rig": "kit rig bones (pelvis/body/head/headTop/armL/armR/elbowL/elbowR/thighL/thighR/kneeL/kneeR); baked by _shared/bake-kit-character.mjs, rendered as the GLB own skeleton"
+  },
+  "animationContract": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "idle",
+        "seconds": 2.64
+      },
+      {
+        "name": "walk",
+        "seconds": 1
+      },
+      {
+        "name": "attack",
+        "seconds": 0.9
+      },
+      {
+        "name": "cast",
+        "seconds": 1.2
+      },
+      {
+        "name": "flinch",
+        "seconds": 0.64
+      },
+      {
+        "name": "dead",
+        "seconds": 1.25
+      },
+      {
+        "name": "revive",
+        "seconds": 0.9
+      },
+      {
+        "name": "victory",
+        "seconds": 2.2
+      },
+      {
+        "name": "crouch",
+        "seconds": 0.7
+      }
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "seconds": 2.64
+    },
+    {
+      "name": "walk",
+      "seconds": 1
+    },
+    {
+      "name": "attack",
+      "seconds": 0.9
+    },
+    {
+      "name": "cast",
+      "seconds": 1.2
+    },
+    {
+      "name": "flinch",
+      "seconds": 0.64
+    },
+    {
+      "name": "dead",
+      "seconds": 1.25
+    },
+    {
+      "name": "revive",
+      "seconds": 0.9
+    },
+    {
+      "name": "victory",
+      "seconds": 2.2
+    },
+    {
+      "name": "crouch",
+      "seconds": 0.7
+    }
+  ],
+  "notes": "大屁孩 2026-12-02 三轮审美重做：头部改截面放样，收平口鼻、缩小耳朵、放大眼型；齐刘海碗盖改成反戴蓝色棒球帽 + 帽下碎发；嘴改成闭嘴笑，去掉创可贴/抽绳。GLB 212,964 B，实际站高 0.844 m（运行时 height 1.140，对应名牌高度）。"
+}
