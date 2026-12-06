@@ -1,0 +1,43 @@
+{
+  "desktop": {
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 142,
+      "triangles": 23860,
+      "geometries": 142,
+      "textures": 2
+    },
+    "renderer": {
+      "calls": 142,
+      "triangles": 23860,
+      "geometries": 142,
+      "textures": 2
+    }
+  },
+  "mobile": {
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 142,
+      "triangles": 23860,
+      "geometries": 142,
+      "textures": 2
+    },
+    "renderer": {
+      "calls": 142,
+      "triangles": 23860,
+      "geometries": 142,
+      "textures": 2
+    }
+  },
+  "errors": []
+}

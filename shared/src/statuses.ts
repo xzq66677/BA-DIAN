@@ -17,7 +17,7 @@
 
 import type { CharActionDef, GameLike } from './chardef.js';
 import { armRoundTrigger } from './round-triggers.js';
-import type { JudgeStep } from './types.js';
+import type { ActionLock, JudgeStep } from './types.js';
 import { fmtNum, type ActiveStatusEffect, type PlayerId, type PublicStatusEffect } from './types.js';
 
 export interface StatusTickCtx {
@@ -46,6 +46,7 @@ export interface StatusDef {
   immuneTraits?: readonly string[];
   blockedActions?: readonly string[];
   endsOnDefeat?: boolean;
+  announceOnApply?: boolean;
   roomFollower?(game: GameLike, owner: PlayerId, effect: ActiveStatusEffect): PlayerId | undefined;
   /** 回合末结算（所有回合，含平局回合）；引擎在每个回合的回合末调用 */
   tick?(ctx: StatusTickCtx): void;
@@ -63,6 +64,12 @@ export const POSSESSING_KIND = 'possessing';
 export const MOUNTED_KIND = 'mounted';
 export const INSULTED_KIND = 'insulted';
 export const CRIPPLED_KIND = 'crippled';
+export const SEAL_KIND = 'seal';
+
+export function sealEntries(effect?: ActiveStatusEffect): ActionLock[] {
+  const locks = effect?.data?.locks;
+  return Array.isArray(locks) ? locks : [];
+}
 
 export function statusBlockingAction(effects: readonly Pick<PublicStatusEffect, 'kind'>[] | undefined, action: string): string | undefined {
   for (const { kind } of effects ?? []) {
@@ -385,6 +392,25 @@ const crippled: StatusDef = {
   },
 };
 
+const seal: StatusDef = {
+  kind: SEAL_KIND,
+  label: '封印',
+  icon: '🔒',
+  announceOnApply: false,
+  tick: ({ game, owner, effect }) => {
+    const entries = sealEntries(effect);
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const lock = entries[i];
+      if (lock.remainingRounds === undefined) continue;
+      lock.remainingRounds--;
+      if (lock.remainingRounds > 0) continue;
+      entries.splice(i, 1);
+      game.log('state', `${game.getPlayer(owner).name} 的「${lock.label}」封印已到期解除`, undefined, true);
+    }
+    if (entries.length === 0) game.removeStatus(owner, SEAL_KIND);
+  },
+};
+
 export const STATUS_REGISTRY: Record<string, StatusDef> = {
   [BURNING_KIND]: burning,
   [POSSESSED_KIND]: possessed,
@@ -392,6 +418,7 @@ export const STATUS_REGISTRY: Record<string, StatusDef> = {
   [MOUNTED_KIND]: mounted,
   [INSULTED_KIND]: insulted,
   [CRIPPLED_KIND]: crippled,
+  [SEAL_KIND]: seal,
 };
 
 export function statusDef(kind: string): StatusDef | undefined {

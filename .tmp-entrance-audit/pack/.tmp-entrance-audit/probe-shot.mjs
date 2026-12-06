@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+p.on('pageerror', e => console.log('[pageerror]', e.message));
+p.on('console', m => { if (m.type()==='error') console.log('[err]', m.text()); });
+const t0 = Date.now();
+await p.goto(process.env.V8_URL, { waitUntil: 'domcontentloaded' });
+console.log('loaded', Date.now()-t0, 'ms');
+await p.waitForTimeout(9000);
+console.log('phase', await p.evaluate(() => window.__v8 && window.__v8.phase()));
+const t1 = Date.now();
+await p.screenshot({ path: '.tmp-entrance-audit/v8/probe-shot.png', timeout: 90000 });
+console.log('shot', Date.now()-t1, 'ms');
+await b.close();

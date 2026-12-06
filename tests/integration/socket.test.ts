@@ -6,8 +6,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 
-import { PROTOCOL_VERSION, type GameSnapshot } from '../../shared/src/protocol.js';
+import { PROTOCOL_VERSION, type GameSnapshot, type RoomUpdate } from '../../shared/src/protocol.js';
 import { roomMapConfig } from '../../shared/src/map-config.js';
+import { Room } from '../../server/src/room.js';
 
 import { startTestServer, type TestServer } from '../support/test-server.js';
 
@@ -22,9 +23,9 @@ afterAll(async () => {
   await server?.close();
 });
 
-function connect(protoVer?: number): Promise<ClientSocket> {
+function connect(protoVer?: number, chatDelta?: boolean): Promise<ClientSocket> {
   return new Promise((resolve, reject) => {
-    const s = ioClient(server.url, { transports: ['websocket'], transportOptions: { websocket: { agent: server.agent } }, auth: { protoVer } });
+    const s = ioClient(server.url, { transports: ['websocket'], transportOptions: { websocket: { agent: server.agent } }, auth: { protoVer, chatDelta } });
     s.once('connect', () => resolve(s));
     s.once('connect_error', (error) => { s.disconnect(); reject(error); });
   });
@@ -58,6 +59,96 @@ function waitFor(s: ClientSocket, event: string, timeoutMs = 5000): Promise<Reco
 }
 
 describe('拔典联机系统', () => {
+  it('同设备多人只收一份快照，状态补发仅发给请求者', async () => {
+    const host = await connect();
+    const guest = await connect();
+    const hostUpdates: RoomUpdate[] = [];
+    const guestUpdates: RoomUpdate[] = [];
+    host.on('room:update', (state: RoomUpdate) => hostUpdates.push(state));
+    guest.on('room:update', (state: RoomUpdate) => guestUpdates.push(state));
+    try {
+      const { code, seats } = await emit<{ code: string; seats: { playerId: string; token: string }[] }>(
+        host, 'room:create', { name: '房主', localPlayers: ['房主', '本地玩家'] },
+      );
+      const credentials = { code, ...seats[0] };
+      await emit(guest, 'room:join', { code, name: '房客' });
+      await emit(host, 'lobby:roomsReq', {});
+      await emit(guest, 'lobby:roomsReq', {});
+      hostUpdates.length = guestUpdates.length = 0;
+      for (const [event, extra] of [
+        ['room:setAI', { difficulty: 'hard' }], ['room:start', { seed: 10 }], ['room:restart', {}],
+      ] as const) {
+        expect(await emit(host, event, { ...credentials, ...extra })).toMatchObject({ ok: true });
+      }
+      await emit(guest, 'lobby:roomsReq', {});
+      expect(hostUpdates).toHaveLength(3);
+      expect(guestUpdates).toHaveLength(3);
+      expect(await emit(host, 'game:state', { code })).toMatchObject({ ok: true });
+      await emit(guest, 'lobby:roomsReq', {});
+      expect(hostUpdates).toHaveLength(4);
+      expect(hostUpdates.at(-1)).toMatchObject({ catchUp: true, you: seats[0].playerId });
+      expect(guestUpdates).toHaveLength(3);
+    } finally {
+      host.disconnect();
+      guest.disconnect();
+    }
+  });
+
+  it('最后一个真人断线后开始计时，重连恢复房间，重新离线后才过期', async () => {
+    const { rooms, sweepIdleRooms } = await import('../../server/src/index.js');
+    const host = await connect();
+    const resumed = await connect();
+    try {
+      const { code, seats } = await emit<{ code: string; seats: { playerId: string; token: string }[] }>(
+        host, 'room:create', { name: '房主' },
+      );
+      const room = rooms.get(code)!;
+      expect(seats[0].token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+      sweepIdleRooms(Date.now() + Room.IDLE_TTL_MS * 2);
+      expect(rooms.has(code)).toBe(true);
+      host.disconnect();
+      await expect.poll(() => room.seats[0].connected).toBe(false);
+      sweepIdleRooms(room.lastHumanSeenAt + Room.IDLE_TTL_MS - 1);
+      expect(rooms.has(code)).toBe(true);
+      expect(await emit(resumed, 'room:reconnect', { code, ...seats[0] })).toMatchObject({ ok: true });
+      sweepIdleRooms(Date.now() + Room.IDLE_TTL_MS * 2);
+      expect(rooms.has(code)).toBe(true);
+      resumed.disconnect();
+      await expect.poll(() => room.seats[0].connected).toBe(false);
+      sweepIdleRooms(room.lastHumanSeenAt + Room.IDLE_TTL_MS);
+      expect(rooms.has(code)).toBe(false);
+    } finally {
+      host.disconnect();
+      resumed.disconnect();
+    }
+  });
+
+  it('新客户端接收单条聊天增量，并兼容旧客户端的房间更新', async () => {
+    const host = await connect(PROTOCOL_VERSION, true);
+    const legacy = await connect();
+    try {
+      const { code, seats } = await emit<{ code: string; seats: { playerId: string; token: string }[] }>(
+        host, 'room:create', { name: '房主' },
+      );
+      await emit(legacy, 'room:join', { code, name: '房客' });
+      await emit(host, 'lobby:roomsReq', {});
+      await emit(legacy, 'lobby:roomsReq', {});
+      let fullUpdates = 0;
+      host.on('room:update', () => fullUpdates++);
+      const delta = waitFor(host, 'room:chatMessage');
+      const previousClientUpdate = waitFor(legacy, 'room:update');
+      const data = { code, ...seats[0], text: '你好' };
+      expect(await emit(host, 'room:chat', data)).toMatchObject({ ok: true });
+      expect(await delta).toMatchObject({ code, message: { name: '房主', text: '你好' } });
+      expect(await previousClientUpdate).toMatchObject({ lobby: { chat: [{ name: '房主', text: '你好' }] } });
+      expect(await emit(host, 'room:chat', data)).toMatchObject({ ok: false });
+      expect(fullUpdates).toBe(0);
+    } finally {
+      host.disconnect();
+      legacy.disconnect();
+    }
+  });
+
   it('接受当前版本与旧客户端，拒绝不兼容版本', async () => {
     const legacy = await connect();
     const current = await connect(PROTOCOL_VERSION);

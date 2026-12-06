@@ -91,6 +91,7 @@ interface Entity {
   nameEl: HTMLDivElement;
   avatar: HTMLDivElement;
   stick: THREE.Object3D | null;
+  spin?: THREE.Object3D;
   bobPhase: number;
   pose: PoseTask;              // 当前动作
   curRoom: string;
@@ -131,6 +132,7 @@ export class BattleScene3D {
 
   private entities = new Map<string, Entity>();
   private rooms = new Map<string, RoomView>();
+  private roomLava = new WeakMap<RoomView, THREE.Object3D>();
   private fxList: { fx: FxInstance; start: number }[] = [];
   private tweens: Tween[] = [];
   private raf = 0;
@@ -148,6 +150,10 @@ export class BattleScene3D {
   private topologyKey = '';
   private contextTimer: number | undefined;
   private readonly floatLabels = new Map<HTMLDivElement, FloatingLabel>();
+  private overlayWidth = 0;
+  private overlayHeight = 0;
+  private dirty = true;
+  private wasBusy = false;
 
   // 相机
   private aspect = 1.5;
@@ -155,6 +161,13 @@ export class BattleScene3D {
   private readonly director = new CameraDirector();
   private lookCur = new THREE.Vector3(0, 1.1, 0);
   private camTarget = new THREE.Vector3();
+  private cameraLookGoal = new THREE.Vector3();
+  private cameraPositionGoal = new THREE.Vector3();
+  private walkPoint = new THREE.Vector3();
+  private walkAhead = new THREE.Vector3();
+  private walkLocal = new THREE.Vector3();
+  private walkFacing = new THREE.Vector3();
+  private parentRotation = new THREE.Quaternion();
   private shot: Shot = 'overview';
   private shakeAmp = 0;
   /** 打击感慢动作截止（elapsed 秒）：致命/重击瞬间全体演出短暂减速 */
@@ -182,6 +195,7 @@ export class BattleScene3D {
   }
 
   private syncDecorations(snapshot: SnapLite, immediate: boolean): void {
+    this.dirty = true;
     const requests = new Map<string, NonNullable<ReturnType<typeof roomDecoration>>>();
     for (const player of snapshot.players) {
       const request = roomDecoration(player.charId, player.room, player);
@@ -311,11 +325,19 @@ export class BattleScene3D {
     const room = this.provider.createRoom(anchor, {
       canPick: (rid) => this.canPickRoom(rid),
       pick: (rid) => this.hooks.onPickRoom(rid),
-      hover: (rid) => { this.hoveredRoom = rid; },
+      hover: (rid) => {
+        const previous = this.rooms.get(this.hoveredRoom);
+        this.hoveredRoom = rid;
+        if (previous) this.paintRoom(previous);
+        const hovered = this.rooms.get(rid);
+        if (hovered && hovered !== previous) this.paintRoom(hovered);
+      },
     });
     this.scene.add(room.group);
     this.overlay.appendChild(room.label);
     this.rooms.set(room.rid, room);
+    const lava = room.group.getObjectByName('lava');
+    if (lava) this.roomLava.set(room, lava);
     return room;
   }
 
@@ -405,6 +427,7 @@ export class BattleScene3D {
       nameEl: plate.querySelector('.b3-nm-text')!,
       avatar: plate.querySelector('.b3-av')!,
       stick: asset.stick,
+      spin: rig.root.getObjectByName('spin'),
       bobPhase: Math.random() * Math.PI * 2,
       pose: { kind: 'idle', t: 0, dur: Infinity },
       curRoom: p.room, inRoomStructure: p.char.inTower === true, shownHp: p.hp, deadPose: false, invisible: false, alive: p.alive, walk: null, lunge: null, squash: null,
@@ -426,7 +449,7 @@ export class BattleScene3D {
   }
 
   private reconcileSlots(room: RoomView, players: SnapPlayerLite[]): void {
-    const occupants = stableMembers(players.filter(p => p.room === room.rid));
+    const occupants = stableMembers(players);
     const ids = new Set(occupants.map(p => p.id));
     for (const [pid, index] of room.slots) {
       if (!ids.has(pid) || index >= room.anchor.spawns.length) room.slots.delete(pid);
@@ -461,8 +484,16 @@ export class BattleScene3D {
     const fog = this.scene.fog as THREE.Fog;
     fog.far = fog.near + (conditions?.fogDistance ?? 42);
     fog.color.setHex(conditions?.fogColor ?? this.provider.sky);
-    for (const room of this.rooms.values()) this.reconcileSlots(room, snap.players);
-    const players = new Map(snap.players.filter(p => this.map.rooms.has(p.room)).map(p => [p.id, p]));
+    const occupants = new Map<string, SnapPlayerLite[]>();
+    const players = new Map<string, SnapPlayerLite>();
+    for (const player of snap.players) {
+      if (!this.map.rooms.has(player.room)) continue;
+      players.set(player.id, player);
+      const members = occupants.get(player.room);
+      if (members) members.push(player);
+      else occupants.set(player.room, [player]);
+    }
+    for (const room of this.rooms.values()) this.reconcileSlots(room, occupants.get(room.rid) ?? []);
     for (const [pid, e] of this.entities) if (!players.has(pid)) this.removeEntity(e);
     for (const p of players.values()) this.syncEntity(this.ensureEntity(p), p, snap, immediate, moveSeconds);
     this.syncDecorations(snap, immediate || this.reduced);
@@ -476,10 +507,14 @@ export class BattleScene3D {
 
     // 房间状态
     const machines = snap.players.map(slotMachineState);
+    const pendingByRoom = new Map<string, NonNullable<SnapLite['deferred']>[number]>();
+    for (const event of snap.deferred ?? []) {
+      if (event.kind === 'ivan' && !pendingByRoom.has(event.room)) pendingByRoom.set(event.room, event);
+    }
     for (const room of this.rooms.values()) {
-      const members = snap.players.filter((x) => x.room === room.rid && x.alive);
+      const members = (occupants.get(room.rid) ?? []).filter((p) => p.alive);
       const acting = !!snap.currentActor && members.some((m) => m.id === snap.currentActor);
-      const pendingD = snap.deferred?.find((d) => d.kind === 'ivan' && d.room === room.rid);
+      const pendingD = pendingByRoom.get(room.rid);
       const pending = !!pendingD;
       const winnerHere = snap.phase === 'over' && !!snap.winner && members.some((m) => m.id === snap.winner);
       const domainHere = members.some((m) => m.char.domain === true);
@@ -536,6 +571,7 @@ export class BattleScene3D {
   }
 
   private paintRoom(room: RoomView): void {
+    this.dirty = true;
     const pickable = this.canPickRoom(room.rid);
     const selected = pickable && this.selectedRoom === room.rid;
     const hovered = pickable && this.hoveredRoom === room.rid;
@@ -687,9 +723,11 @@ export class BattleScene3D {
   }
 
   private removeFx(rec: { fx: FxInstance; start: number }): void {
+    const index = this.fxList.indexOf(rec);
+    if (index < 0) return;
     this.scene.remove(rec.fx.object);
     rec.fx.dispose();
-    this.fxList = this.fxList.filter((r) => r !== rec);
+    this.fxList.splice(index, 1);
   }
 
   // ── 演出命令 ───────────────────────────────────────────────
@@ -1179,7 +1217,7 @@ export class BattleScene3D {
   private updateOverlay(): void {
     positionOverlay({
       camera: this.camera, lookZ: this.lookCur.z,
-      w: this.container.clientWidth, h: this.container.clientHeight,
+      w: this.overlayWidth, h: this.overlayHeight,
       rooms: this.rooms, entities: this.entities, floatLabels: this.floatLabels,
       currentActor: this.lastSnapshot?.currentActor,
       targetablePids: this.targetablePids, selectedPlayer: this.selectedPlayer, myIds: this.myIds,
@@ -1290,7 +1328,10 @@ export class BattleScene3D {
 
   // ── 对外控制 ──────────────────────────────────────────────
 
-  setTargetable(pids: string[]): void { this.targetablePids = new Set(pids); }
+  setTargetable(pids: string[]): void {
+    this.targetablePids = new Set(pids);
+    this.dirty = true;
+  }
 
   private canPickRoom(room: string): boolean {
     return this.roomPickMode && room !== this.blockedRoom && room !== this.excludedRoom
@@ -1307,11 +1348,15 @@ export class BattleScene3D {
     for (const r of this.rooms.values()) this.paintRoom(r);
   }
 
-  setReducedMotion(on: boolean): void { this.reduced = on; }
+  setReducedMotion(on: boolean): void {
+    this.reduced = on;
+    this.dirty = true;
+  }
 
   setLowEffects(on: boolean): void {
     if (this.lowEffects === on) return;
     this.lowEffects = on;
+    this.dirty = true;
     this.container.dataset.lowEffects = String(on);
     this.renderer.setPixelRatio(on ? 1 : this.pixelRatio);
   }
@@ -1348,7 +1393,8 @@ export class BattleScene3D {
     this.director.cancel();
     this.shakeAmp = 0;
     this.hitStopUntil = 0;
-    for (const fx of this.fxList.slice()) this.removeFx(fx);
+    while (this.fxList.length) this.removeFx(this.fxList[this.fxList.length - 1]);
+    this.dirty = true;
     for (const node of this.floatLabels.keys()) node.remove();
     this.floatLabels.clear();
     this.tweens.length = 0;
@@ -1422,8 +1468,11 @@ export class BattleScene3D {
   }
 
   resize = (): void => {
-    const w = this.container.clientWidth || 800;
-    const h = this.container.clientHeight || 500;
+    this.overlayWidth = this.container.clientWidth;
+    this.overlayHeight = this.container.clientHeight;
+    this.dirty = true;
+    const w = this.overlayWidth || 800;
+    const h = this.overlayHeight || 500;
     this.aspect = w / h;
     this.camPose = defaultPose(this.aspect, this.map.rooms.size || 4);
     this.camera.aspect = this.aspect;
@@ -1470,42 +1519,42 @@ export class BattleScene3D {
     if (this.tweens.some((t) => t.dead)) this.tweens = this.tweens.filter((t) => !t.dead);
 
     // 特效
-    for (const rec of this.fxList.slice()) {
+    for (let index = this.fxList.length - 1; index >= 0; index--) {
+      const rec = this.fxList[index];
       const alive = rec.fx.update(dt, this.elapsed - rec.start);
       if (!alive) this.removeFx(rec);
     }
 
     // 实体动画
+    let movingActors = false;
     for (const e of this.entities.values()) {
+      movingActors ||= Boolean(e.walk || e.lunge || (e.deadPose && e.rig.root.visible)
+        || (e.alive && (Number.isFinite(e.pose.dur) || e.pose.kind === 'cheer')));
       // 行走位移
       if (e.walk) {
         e.walk.t += dt / e.walk.dur;
         const t = Math.min(1, e.walk.t);
         const it = 1 - t;
-        const p = e.walk.curve?.(t) ?? e.walk.from.clone().multiplyScalar(it * it)
-          .add(e.walk.ctrl.clone().multiplyScalar(2 * it * t))
-          .add(e.walk.to.clone().multiplyScalar(t * t));
+        const p = e.walk.curve?.(t) ?? this.walkPoint.copy(e.walk.from).multiplyScalar(it * it)
+          .addScaledVector(e.walk.ctrl, 2 * it * t)
+          .addScaledVector(e.walk.to, t * t);
         const parent = e.group.parent;
         if (parent) {
-          const local = parent.worldToLocal(p.clone());
+          const local = parent.worldToLocal(this.walkLocal.copy(p));
           e.group.position.copy(local);
           e.group.position.y = e.walk.curve ? p.y : Math.sin(Math.PI * t) * 0.68;
         }
         // 面向行进方向
         const aheadT = Math.min(1, t + 0.04);
         const it2 = 1 - aheadT;
-        const ahead = e.walk.curve?.(aheadT) ?? e.walk.from.clone().multiplyScalar(it2 * it2)
-          .add(e.walk.ctrl.clone().multiplyScalar(2 * it2 * aheadT))
-          .add(e.walk.to.clone().multiplyScalar(aheadT * aheadT));
+        const ahead = e.walk.curve?.(aheadT) ?? this.walkAhead.copy(e.walk.from).multiplyScalar(it2 * it2)
+          .addScaledVector(e.walk.ctrl, 2 * it2 * aheadT)
+          .addScaledVector(e.walk.to, aheadT * aheadT);
         const dir = ahead.sub(p);
         if (dir.lengthSq() > 0.0001) {
           const worldYaw = Math.atan2(dir.x, dir.z);
-          const parentYaw = parent
-            ? Math.atan2(
-              new THREE.Vector3(0, 0, 1).applyQuaternion(parent.getWorldQuaternion(new THREE.Quaternion())).x,
-              new THREE.Vector3(0, 0, 1).applyQuaternion(parent.getWorldQuaternion(new THREE.Quaternion())).z,
-            )
-            : 0;
+          const facing = parent && this.walkFacing.set(0, 0, 1).applyQuaternion(parent.getWorldQuaternion(this.parentRotation));
+          const parentYaw = facing ? Math.atan2(facing.x, facing.z) : 0;
           e.group.rotation.y = worldYaw - parentYaw;
         }
         if (t >= 1) {
@@ -1589,10 +1638,7 @@ export class BattleScene3D {
         e.rig.setOpacity(o);
       }
       // 道具旋转（骰子/太极盘/磁环）
-      for (const spinName of ['spin']) {
-        const spin = e.rig.root.getObjectByName(spinName);
-        if (spin && e.alive) spin.rotation.y += dt * 1.8;
-      }
+      if (e.spin && e.alive) e.spin.rotation.y += dt * 1.8;
     }
 
     const updatedRigs = new Set<string>();
@@ -1617,7 +1663,6 @@ export class BattleScene3D {
         delete r.label.dataset.effect;
         this.paintRoom(r);
       }
-      if (this.roomPickMode) this.paintRoom(r);
       if (r.pendingIvan && !this.reduced && !this.lowEffects) {
         r.beaconMat.opacity = 0.6 + Math.sin(this.elapsed * 5) * 0.35;
         if (r.bombMarker) r.bombMarker.position.y = PLATFORM_H + 1.35 + Math.sin(this.elapsed * 2.6) * 0.12;
@@ -1625,18 +1670,21 @@ export class BattleScene3D {
       if (r.dome && !this.reduced && !this.lowEffects) {
         (r.dome.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(this.elapsed * 2.2) * 0.05;
       }
-      const lava = r.group.getObjectByName('lava');
+      const lava = this.roomLava.get(r);
       if (lava && !this.reduced && !this.lowEffects) {
-        (lava as THREE.Mesh).scale.y = 1 + Math.sin(this.elapsed * 3.2) * 0.25;
+        lava.scale.y = 1 + Math.sin(this.elapsed * 3.2) * 0.25;
       }
     }
     this.scenery.animate?.(dt, this.elapsed, !this.lowEffects && !this.reduced);
 
     this.updateCamera(dt);
-    const busy = movingDecorations || this.tweens.length > 0 || this.fxList.length > 0 || this.dragging || this.camMoving
-      || Array.from(this.entities.values()).some(e => e.walk || e.lunge);
+    const busy = movingActors || movingDecorations || this.tweens.length > 0 || this.fxList.length > 0
+      || this.dragging || this.camMoving || this.shakeAmp > 0.001 || this.floatLabels.size > 0;
+    this.dirty ||= this.wasBusy && !busy;
+    this.wasBusy = busy;
     const minFrame = busy ? (this.lowEffects ? 0.027 : 0) : 0.05;
-    if (this.elapsed - this.lastRender >= minFrame) {
+    if ((busy || this.dirty || (!this.lowEffects && !this.reduced)) && this.elapsed - this.lastRender >= minFrame) {
+      this.dirty = false;
       this.lastRender = this.elapsed;
       this.scenery.beforeRender?.(this.realElapsed, !this.lowEffects && !this.reduced);
       this.updateOverlay();
@@ -1647,8 +1695,8 @@ export class BattleScene3D {
   private updateCamera(dt: number): void {
     const frame = this.director.frame(this.camPose, this.elapsed, this.reduced);
     this.shot = frame.shot;
-    const look = new THREE.Vector3(frame.look.x, 1.1, frame.look.z);
-    const position = new THREE.Vector3(frame.position.x, frame.position.y, frame.position.z);
+    const look = this.cameraLookGoal.set(frame.look.x, 1.1, frame.look.z);
+    const position = this.cameraPositionGoal.set(frame.position.x, frame.position.y, frame.position.z);
     const blend = this.reduced ? 1 : 1 - Math.exp(-dt * 6.2);
     // Smooth the unshaken pose. Shake never changes the orbit or framing state.
     this.camTarget.lerp(position, this.camTarget.lengthSq() < 1 ? 1 : blend);

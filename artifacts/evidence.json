@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "runId": "pass3-lobby",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": null,
+      "report": "artifacts/inspector/desktop.json"
+    },
+    {
+      "mode": "mobile",
+      "state": null,
+      "report": "artifacts/inspector/mobile.json"
+    }
+  ],
+  "artifacts": [
+    "client/public/art/lobby-key-art-v1.webp",
+    "client/public/art/character-redesign-sheet-v1.webp"
+  ]
+}

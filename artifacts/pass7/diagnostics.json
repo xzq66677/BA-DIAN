@@ -1,0 +1,100 @@
+{
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 143,
+      "triangles": 23506,
+      "geometries": 143,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  },
+  "announcements": [
+    "13:00:38❗穿岛阵风袭来，浮岛的云和微尘随风漂移。0.8s",
+    "13:00:38⏱️第 2 回合 · 隐藏出拳 ——0.8s",
+    "13:00:38⏱️第 1 回合行动结束，进入回合末结算0.8s",
+    "13:00:38❗第 1 回合小结：AI_2、AI_3 获得行动资格；AI_3 移动到 R1；AI_2 移动到 …0.8s",
+    "13:00:38🚶AI_2 R2→R11.9s",
+    "13:00:38⏱️等待 AI_2（今日勇者，位于 P2-z813）行动0.8s",
+    "13:00:38🚶AI_3 R3→R11.9s",
+    "13:00:38⏱️等待 AI_3（无业游民，位于 P3-e1vo）行动0.8s",
+    "13:00:38🔀行动顺序（二次判定胜负决定，输者先动）：AI_3 → AI_20.8s",
+    "13:00:38🎲行动排序（子轮 1，AI_2:布，AI_3:石头）：AI_2 胜出 → AI_3 优先行动0.8s",
+    "13:00:38⏱️行动排序出拳（子轮 1）：等待 AI_2、AI_3 出拳0.8s",
+    "13:00:38·二次判定只决定行动先后、不剥夺行动资格；输者整组先动、赢者整组靠后，同侧继续判定0.8s",
+    "13:00:38⏱️第 1 回合 · 行动排序判定（二次判定：资格者亲自出拳）——0.8s",
+    "13:00:38🎲初次判定结果：AI_2、AI_3 获得行动资格；视觉验收 无资格0.8s",
+    "13:00:38🎲判定（视觉验收:石头，AI_2:布，AI_3:布）：分出胜负0.8s",
+    "13:00:25⏱️第 1 回合 · 隐藏出拳 ——0.8s",
+    "13:00:25·AI_3（无业游民）初始位置 R3，血量 20.8s",
+    "13:00:25·AI_2（今日勇者）初始位置 R2，血量 30.8s",
+    "13:00:25·视觉验收（五条悟）初始位置 R1，血量 30.8s",
+    "13:00:25⏱️游戏开始：3 名玩家，随机种子 29205000340.8s"
+  ],
+  "active": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 144,
+      "triangles": 23506,
+      "geometries": 144,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  },
+  "announcementDrawerTop": {
+    "top": 88,
+    "headerHeight": 84
+  },
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 144,
+      "triangles": 23506,
+      "geometries": 144,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 import { io, type Socket } from 'socket.io-client';
 import { PROTOCOL_VERSION, supportsProtocol } from '../../shared/src/protocol.js';
-import type { Identity, RoomListEntry, RoomUpdate } from '../../shared/src/protocol.js';
+import type { ChatMessage, Identity, RoomListEntry, RoomUpdate } from '../../shared/src/protocol.js';
 import type { MapConfig } from '../../shared/src/map-config.js';
 import type { ActionRequest, AiDifficulty, InteractionKind, Throw } from '../../shared/src/types.js';
 
@@ -25,6 +25,7 @@ class Net {
   reconnectListeners: (() => void)[] = [];
   lobbyRoomsListeners: ((rooms: RoomListEntry[]) => void)[] = [];
   dissolvedListeners: ((code: string) => void)[] = [];
+  private chatListeners = new Set<(code: string, message: ChatMessage) => void>();
   connected = false;
 
   connect(): Promise<void> {
@@ -60,7 +61,7 @@ class Net {
       transports: ['websocket', 'polling'],
       tryAllTransports: true,
       path: prefix + '/socket.io',
-      auth: { protoVer: PROTOCOL_VERSION },
+      auth: { protoVer: PROTOCOL_VERSION, chatDelta: true },
     });
     socket.on('connect', () => {
       this.connected = true;
@@ -68,8 +69,11 @@ class Net {
       const main = this.identities[0];
       if (!code || !main) return;
       void this.reconnect(code, main.playerId, main.token).then((result) => {
-        if (result.ok && this.currentCode === code) {
+        if (this.currentCode !== code) return;
+        if (result.ok) {
           for (const fn of this.reconnectListeners) fn();
+        } else if (result.error === '房间不存在' || result.error === '身份验证失败') {
+          for (const fn of this.dissolvedListeners) fn(code);
         }
       });
     });
@@ -84,6 +88,9 @@ class Net {
     });
     socket.on('room:dissolved', (r: { code: string }) => {
       for (const fn of this.dissolvedListeners) fn(r.code);
+    });
+    socket.on('room:chatMessage', ({ code, message }: { code: string; message: ChatMessage }) => {
+      for (const fn of this.chatListeners) fn(code, message);
     });
     return socket;
   }
@@ -117,12 +124,21 @@ class Net {
     };
   }
 
+  onChat(fn: (code: string, message: ChatMessage) => void): () => void {
+    this.chatListeners.add(fn);
+    return () => this.chatListeners.delete(fn);
+  }
+
   chat(code: string, playerId: string, token: string, text: string) {
     return this.emit('room:chat', { code, playerId, token, text });
   }
 
-  requestLobbyRooms() {
-    return this.emit('lobby:roomsReq', {});
+  async requestLobbyRooms() {
+    const result = await this.emit('lobby:roomsReq', {});
+    if (result.ok && Array.isArray(result.rooms)) {
+      for (const fn of this.lobbyRoomsListeners) fn(result.rooms);
+    }
+    return result;
   }
 
   private emit(event: string, data: Record<string, unknown>): Promise<Record<string, unknown>> {

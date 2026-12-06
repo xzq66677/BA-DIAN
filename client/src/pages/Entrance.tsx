@@ -1,5 +1,5 @@
 /**
- * V5.0 电影感入口（游客态）。
+ * V8.0 电影感入口「断月台 · 夜弈」（游客态）。
  *
  * 设计意图：视觉层是一套自包含的 HTML/Three.js 原型（public/entrance/），
  * 通过同源 iframe 承载，零改原型内部；本组件只做两件事：
@@ -39,13 +39,25 @@ interface BridgePayload {
 interface FlowState { sel?: string; phase?: string; }
 
 const ENTRANCE_SRC = (() => {
-  const stage = new URLSearchParams(window.location.search).get('stage');
-  return 'entrance/prototypes/v5-entrance.html' + (stage ? '?stage=' + encodeURIComponent(stage) : '');
+  const q = new URLSearchParams(window.location.search);
+  // V8「断月台 · 夜弈」为默认入口；?entrance=v5 可回退到旧版
+  if (q.get('entrance') === 'v5') {
+    const stage = q.get('stage');
+    return 'entrance/prototypes/v5-entrance.html' + (stage ? '?stage=' + encodeURIComponent(stage) : '');
+  }
+  return 'entrance/prototypes/v8-entrance.html';
 })();
+
+interface FlowHandle {
+  state(): FlowState;
+  setBusy?(on: boolean): void;
+  playTransition?(): void;
+  clearTransition?(): void;
+}
 
 interface PendingRoom {
   mode: 'create' | 'join';
-  proceed: (map: MapConfig) => void;
+  proceed: (map: MapConfig, code: string) => void;
 }
 interface RoomConfig {
   name: string;
@@ -55,6 +67,7 @@ interface RoomConfig {
 
 export default function Entrance({ onEnter }: { onEnter: (code: string, identities: EnterIdentity[]) => void }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const flowRef = useRef<FlowHandle | null>(null);
   const onEnterRef = useRef(onEnter);
   onEnterRef.current = onEnter;
   const busyRef = useRef(false);
@@ -63,6 +76,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
   const [weather, setWeather] = useState(true);
   const [mapId, setMapId] = useState<MapConfig['id']>('floating-ruins');
   const [pending, setPending] = useState<PendingRoom | null>(null);
+  const [joinCode, setJoinCode] = useState('');
 
   // 房间配置：与经典入口 Home 的 name / localCount / aiCount 对齐
   const [name, setName] = useState(() => (localStorage.getItem('badian-name') || '').trim() || defaultName());
@@ -90,6 +104,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
       if (busyRef.current) return;
       busyRef.current = true;
       setBusy(true);
+      flowRef.current?.setBusy?.(true);
       setError('');
       void (async () => {
         try {
@@ -115,6 +130,8 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
               : (r.error || '进入房间失败'));
             busyRef.current = false;
             setBusy(false);
+            flowRef.current?.setBusy?.(false);
+            flowRef.current?.clearTransition?.();
             return;
           }
           // 创建房间后按配置补 AI（经典入口「单人开局(+AI)」等价能力），失败不阻断进房
@@ -132,6 +149,8 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
           setError(String(err));
           busyRef.current = false;
           setBusy(false);
+          flowRef.current?.setBusy?.(false);
+          flowRef.current?.clearTransition?.();
         }
       })();
     };
@@ -141,7 +160,7 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
 
   // 原型加载完成后挂桥（同源访问 contentWindow，不改原型文件本身）
   const onFrameLoad = () => {
-    const w = frameRef.current?.contentWindow as (Window & { __flow?: { state(): FlowState } }) | null;
+    const w = frameRef.current?.contentWindow as (Window & { __flow?: FlowHandle }) | null;
     if (!w) return;
     let tries = 0;
     const hook = () => {
@@ -157,21 +176,16 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
         if (tries++ < 50) window.setTimeout(hook, 100);
         return;
       }
+      flowRef.current = flow;
       let mode: 'create' | 'join' = 'create';
-      let code = '';
       const origCreate = create.onclick, origJoin = join.onclick, origConfirm = confirm.onclick;
-      create.onclick = function () { mode = 'create'; code = ''; if (origCreate) origCreate.call(this); };
-      join.onclick = function () {
-        const input = w.prompt('输入房间邀请码', '') || '';
-        if (!input.trim()) return;
-        code = input;
-        mode = 'join';
-        if (origJoin) origJoin.call(this);
-      };
+      create.onclick = function () { mode = 'create'; if (origCreate) origCreate.call(this); };
+      join.onclick = function () { mode = 'join'; setJoinCode(''); if (origJoin) origJoin.call(this); };
       confirm.onclick = function () {
         const button = this;
-        const proceed = (map: MapConfig) => {
+        const proceed = (map: MapConfig, code: string) => {
           if (origConfirm) origConfirm.call(button);
+          flow.playTransition?.();
           const st = flow.state();
           // 等转场动画播完再切到真实房间，避免观感割裂
           window.setTimeout(() => {
@@ -183,9 +197,9 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
               charId: st.sel || 'default',
               map,
             }, window.location.origin);
-          }, 900);
+          }, 1100);
         };
-        // 创建与加入都先弹宿主设置框（填昵称等），确认后再走真实网络
+        // 创建与加入都先弹宿主设置框（昵称/邀请码等），确认后再走真实网络
         setPending({ mode, proceed });
       };
     };
@@ -196,6 +210,11 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
     if (!pending) return;
     const finalName = name.trim();
     if (!finalName) { setError('请先填写昵称'); return; }
+    const code = joinCode.trim().toUpperCase();
+    if (pending.mode === 'join' && !/^[A-Z0-9]{4}$/.test(code)) {
+      setError('请输入 4 位房间邀请码');
+      return;
+    }
     // 二次校验：即使 UI 选项被绕开，也不把注定被服务端拒绝的组合发出去。
     if (pending.mode === 'create' && localCount + aiCount > MAX_ROOM_SEATS) {
       setError(`房间最多 ${MAX_ROOM_SEATS} 人，请减少本机玩家或 AI 数量`);
@@ -206,11 +225,11 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
     setError('');
     const next = pending.proceed;
     setPending(null);
-    next(roomMapConfig(mapId, weather));
+    next(roomMapConfig(mapId, weather), code);
   };
 
   return (
-    <div className="entrance-shell">
+    <div className={busy ? 'entrance-shell is-busy' : 'entrance-shell'}>
       <iframe
         ref={frameRef}
         className="entrance-frame"
@@ -224,6 +243,23 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
         <div className="entrance-settings-backdrop">
           <section className="entrance-settings" role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
             <h2 id="room-settings-title">{pending.mode === 'create' ? '创建房间' : '加入房间'}</h2>
+            <p className="entrance-settings-sub">
+              {pending.mode === 'create' ? '断月台 · 夜弈' : '输入好友的邀请码，登上同一座石台'}
+            </p>
+            {pending.mode === 'join' && (
+              <label className="entrance-field entrance-field-code">
+                <span>房间邀请码（4 位）</span>
+                <input
+                  type="text"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))}
+                  maxLength={4}
+                  placeholder="如 A7K2"
+                  autoFocus
+                  className="entrance-code-input"
+                />
+              </label>
+            )}
             <label className="entrance-field">
               <span>昵称（必填，本设备会记住）</span>
               <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={12} placeholder="输入昵称" />
@@ -249,8 +285,16 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
                 {mapId === 'floating-ruins' && (
                   <fieldset>
                     <legend>天气与泥潭（悬浮遗迹）</legend>
-                    <label><input type="radio" name="entrance-weather" checked={weather} onChange={() => setWeather(true)} /> 开启</label>
-                    <label><input type="radio" name="entrance-weather" checked={!weather} onChange={() => setWeather(false)} /> 关闭</label>
+                    <div className="entrance-seg">
+                      <label className={weather ? 'on' : ''}>
+                        <input type="radio" name="entrance-weather" checked={weather} onChange={() => setWeather(true)} />
+                        <span>开启</span>
+                      </label>
+                      <label className={!weather ? 'on' : ''}>
+                        <input type="radio" name="entrance-weather" checked={!weather} onChange={() => setWeather(false)} />
+                        <span>关闭</span>
+                      </label>
+                    </div>
                   </fieldset>
                 )}
               </>
@@ -262,7 +306,6 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
           </section>
         </div>
       )}
-      {busy && <div className="entrance-toast">正在进入房间…</div>}
       {error && (
         <div className="entrance-error">
           <span>{error}</span>
@@ -272,3 +315,5 @@ export default function Entrance({ onEnter }: { onEnter: (code: string, identiti
     </div>
   );
 }
+
+

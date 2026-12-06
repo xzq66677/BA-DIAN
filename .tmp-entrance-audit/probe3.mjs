@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1400, height: 800 } });
+p.on('pageerror', e => console.log('[pageerror]', e.message));
+await p.goto('http://localhost:5174/', { waitUntil: 'networkidle' });
+await p.waitForTimeout(8000);
+const fr = p.frames().find(f => f.url().includes('v8-entrance'));
+console.log('frame?', !!fr);
+await fr.evaluate(() => document.getElementById('createBtn').click());
+await p.waitForTimeout(1800);
+await fr.evaluate(() => document.getElementById('confirmBtn').click());
+await p.waitForTimeout(800);
+console.log(await p.evaluate(() => ({ modal: !!document.querySelector('.entrance-settings'), html: document.querySelector('.entrance-shell')?.innerHTML.length })));
+await p.screenshot({ path: '.tmp-entrance-audit/v8/probe-modal.png' });
+await b.close();

@@ -1,0 +1,308 @@
+{
+  "generatedAt": "2026-11-28T11:13:51.987Z",
+  "method": "Three.js r187 in Chromium/SwiftShader. Standard SkeletonUtils.retargetClip is recorded as a diagnostic. Custom comparison retargets shared bones from each model rest pose, transfers rest-relative world rotation and height-normalized pelvis translation, then compares 8 phases.",
+  "errors": [],
+  "utilityDiagnostics": {
+    "bagunToIvan": {
+      "trackCount": 19,
+      "thighSamples": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "thighSampleTravel": 0
+    },
+    "ivanToBagun": {
+      "trackCount": 19,
+      "thighSamples": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "thighSampleTravel": 0
+    }
+  },
+  "results": [
+    {
+      "label": "bagun-walk-to-ivan",
+      "sourceBones": 23,
+      "targetBones": 32,
+      "sharedBones": 18,
+      "sourceDuration": 1,
+      "sourceTracks": [
+        "UpperArmL.quaternion",
+        "ForearmL.quaternion",
+        "HandL.quaternion",
+        "UpperArmR.quaternion",
+        "ForearmR.quaternion",
+        "HandR.quaternion",
+        "ThighL.quaternion",
+        "ThighR.quaternion",
+        "ShinL.quaternion",
+        "ShinR.quaternion",
+        "FootL.quaternion",
+        "FootR.quaternion",
+        "Pelvis.position",
+        "Chest.quaternion",
+        "CoatTail.quaternion",
+        "SashTail.quaternion"
+      ],
+      "missingSourceTargets": [
+        "CoatTail",
+        "SashTail"
+      ],
+      "maxPositionNormalizedByHeight": 0.032408090330583963,
+      "maxWorldMotionQuaternionErrorRadians": 0.00013397153974205748,
+      "maxScale": 4.2698774627147884e-8,
+      "maxSourceMotion": 0.37999999973305243,
+      "maxTargetMotion": 0.37999999973305243,
+      "nonFinite": 0,
+      "samples": [
+        {
+          "ratio": 0,
+          "maxPositionNormalizedByHeight": 0.0030453341887842654,
+          "maxWorldMotionQuaternionErrorRadians": 5.16191365590357e-8,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.020000105207168235,
+          "targetMotion": 0.020000045455082414,
+          "movedBones": 9
+        },
+        {
+          "ratio": 0.125,
+          "maxPositionNormalizedByHeight": 0.026620806506216246,
+          "maxWorldMotionQuaternionErrorRadians": 0.00007122116579362732,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26870056448655427,
+          "targetMotion": 0.26870056448655427,
+          "movedBones": 15
+        },
+        {
+          "ratio": 0.25,
+          "maxPositionNormalizedByHeight": 0.032408090330583963,
+          "maxWorldMotionQuaternionErrorRadians": 0.000008740671101573779,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.37999999973305243,
+          "targetMotion": 0.37999999973305243,
+          "movedBones": 15
+        },
+        {
+          "ratio": 0.375,
+          "maxPositionNormalizedByHeight": 0.026620805551081785,
+          "maxWorldMotionQuaternionErrorRadians": 0.00007122116579362732,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26870056448655427,
+          "targetMotion": 0.26870056448655427,
+          "movedBones": 15
+        },
+        {
+          "ratio": 0.5,
+          "maxPositionNormalizedByHeight": 0.008082624104533842,
+          "maxWorldMotionQuaternionErrorRadians": 7.300048299977715e-8,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.09384551709926887,
+          "targetMotion": 0.09384549321034003,
+          "movedBones": 9
+        },
+        {
+          "ratio": 0.625,
+          "maxPositionNormalizedByHeight": 0.01575754156120473,
+          "maxWorldMotionQuaternionErrorRadians": 0.0000066793779800216765,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26870056448655427,
+          "targetMotion": 0.26870056448655427,
+          "movedBones": 15
+        },
+        {
+          "ratio": 0.75,
+          "maxPositionNormalizedByHeight": 0.022717934507662553,
+          "maxWorldMotionQuaternionErrorRadians": 0.00013397153974205748,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.37999999973305243,
+          "targetMotion": 0.37999999973305243,
+          "movedBones": 15
+        },
+        {
+          "ratio": 0.875,
+          "maxPositionNormalizedByHeight": 0.01575754119168684,
+          "maxWorldMotionQuaternionErrorRadians": 0.000002973817836545436,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26870056448655427,
+          "targetMotion": 0.26870056448655427,
+          "movedBones": 15
+        }
+      ]
+    },
+    {
+      "label": "ivan-walk-to-bagun",
+      "sourceBones": 32,
+      "targetBones": 23,
+      "sharedBones": 18,
+      "sourceDuration": 1.2000000476837158,
+      "sourceTracks": [
+        "ThighL.quaternion",
+        "ThighR.quaternion",
+        "ShinL.quaternion",
+        "ShinR.quaternion",
+        "FootL.quaternion",
+        "FootR.quaternion",
+        "Pelvis.quaternion",
+        "Pelvis.position",
+        "Chest.quaternion",
+        "Spine.quaternion",
+        "Head.quaternion",
+        "Mouth.scale",
+        "PigtailL1.quaternion",
+        "PigtailL2.quaternion",
+        "PigtailL3.quaternion",
+        "PigtailR1.quaternion",
+        "PigtailR2.quaternion",
+        "PigtailR3.quaternion",
+        "EyeL.quaternion",
+        "EyeR.quaternion",
+        "EyelidL.scale",
+        "EyelidR.scale"
+      ],
+      "missingSourceTargets": [
+        "Mouth",
+        "PigtailL1",
+        "PigtailL2",
+        "PigtailL3",
+        "PigtailR1",
+        "PigtailR2",
+        "PigtailR3",
+        "EyeL",
+        "EyeR",
+        "EyelidL",
+        "EyelidR"
+      ],
+      "maxPositionNormalizedByHeight": 0.03268840413927425,
+      "maxWorldMotionQuaternionErrorRadians": 0.000004449637438259814,
+      "maxScale": 4.2698774627147884e-8,
+      "maxSourceMotion": 0.5719428303208309,
+      "maxTargetMotion": 0.5719428303208334,
+      "nonFinite": 0,
+      "samples": [
+        {
+          "ratio": 0,
+          "maxPositionNormalizedByHeight": 0.02401101088894753,
+          "maxWorldMotionQuaternionErrorRadians": 0.0000042266796346369765,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26929916750016447,
+          "targetMotion": 0.2692991675001628,
+          "movedBones": 16
+        },
+        {
+          "ratio": 0.125,
+          "maxPositionNormalizedByHeight": 0.03024646474143527,
+          "maxWorldMotionQuaternionErrorRadians": 0.000004226784701433783,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.48305712989289623,
+          "targetMotion": 0.48305712989289623,
+          "movedBones": 17
+        },
+        {
+          "ratio": 0.25,
+          "maxPositionNormalizedByHeight": 0.03268840413927425,
+          "maxWorldMotionQuaternionErrorRadians": 0.0000042266796346369765,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.5719428303208309,
+          "targetMotion": 0.5719428303208334,
+          "movedBones": 17
+        },
+        {
+          "ratio": 0.375,
+          "maxPositionNormalizedByHeight": 0.030246463693065943,
+          "maxWorldMotionQuaternionErrorRadians": 0.000004226784701433783,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.4830570924366408,
+          "targetMotion": 0.4830570924366408,
+          "movedBones": 17
+        },
+        {
+          "ratio": 0.5,
+          "maxPositionNormalizedByHeight": 0.024011010888947536,
+          "maxWorldMotionQuaternionErrorRadians": 0.0000042266796346369765,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.26929916750016447,
+          "targetMotion": 0.2692991675001628,
+          "movedBones": 16
+        },
+        {
+          "ratio": 0.625,
+          "maxPositionNormalizedByHeight": 0.0051264456174499404,
+          "maxWorldMotionQuaternionErrorRadians": 0.000004226574565228356,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.07748773049851343,
+          "targetMotion": 0.0774877304985077,
+          "movedBones": 17
+        },
+        {
+          "ratio": 0.75,
+          "maxPositionNormalizedByHeight": 0.0033078662750475225,
+          "maxWorldMotionQuaternionErrorRadians": 0.000004226889765618968,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.07987459853723827,
+          "targetMotion": 0.07987459853724384,
+          "movedBones": 17
+        },
+        {
+          "ratio": 0.875,
+          "maxPositionNormalizedByHeight": 0.005126458041531454,
+          "maxWorldMotionQuaternionErrorRadians": 0.000004449637438259814,
+          "maxScale": 4.2698774627147884e-8,
+          "sourceMotion": 0.0774878144778974,
+          "targetMotion": 0.0774878144778974,
+          "movedBones": 17
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    "ivan-bagun-walk-0",
+    "ivan-bagun-walk-0.25",
+    "ivan-bagun-walk-0.5",
+    "ivan-bagun-walk-0.75"
+  ]
+}

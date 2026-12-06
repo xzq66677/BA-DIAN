@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<title>拔典 · 断月台</title>
+<link rel="stylesheet" href="v8.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <!-- 胶片质感叠加（不拦截鼠标） -->
+  <div class="fx fx-grain" aria-hidden="true"></div>
+  <div class="fx fx-vignette" aria-hidden="true"></div>
+  <div class="fx fx-haze" aria-hidden="true"></div>
+  <div class="bar bar-top" aria-hidden="true"></div>
+  <div class="bar bar-bottom" aria-hidden="true"></div>
+
+  <!-- 载入 -->
+  <div id="boot" class="boot">
+    <div class="boot-mark">BA · DIAN</div>
+    <div class="boot-line"><i></i></div>
+    <div class="boot-text">断 月 台 · 载 入 中</div>
+  </div>
+
+  <!-- 开场字卡 -->
+  <div id="card" class="card" aria-hidden="true">
+    <div class="card-cn">断 月 台</div>
+    <div class="card-en">THE BROKEN MOON TERRACE</div>
+  </div>
+
+  <button id="skipIntro" class="skip" type="button">跳过开场<span>SKIP</span></button>
+
+  <!-- 主菜单 -->
+  <section id="menu" class="scene menu-scene" aria-label="主菜单">
+    <div class="menu-scrim" aria-hidden="true"></div>
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="hud-latin">BA · DIAN</span>
+        <span class="hud-sub">断 月 台</span>
+      </div>
+      <div class="hud-tools">
+        <button id="soundBtn" class="tool" type="button" aria-pressed="false"><span class="tool-ico">♪</span><span class="tool-txt">声音</span></button>
+      </div>
+    </header>
+
+    <div class="title-block">
+      <div class="logo-row">
+        <h1 class="logo-wrap"><img id="logo" src="../assets/v8/title-badian.png" alt="拔典" draggable="false"></h1>
+        <div class="seal" aria-hidden="true"><span>典</span></div>
+      </div>
+      <div class="logo-latin">B A &nbsp;·&nbsp; D I A N</div>
+      <div class="title-rule"><i></i><b>石台之上 · 一决生死</b></div>
+      <nav class="menu" aria-label="入口">
+        <button id="createBtn" class="mi" type="button" data-en="CREATE ROOM">
+          <i class="mi-idx">壹</i><span class="mi-cn">创建房间</span><span class="mi-en">CREATE ROOM</span><i class="mi-arw"></i>
+        </button>
+        <button id="joinBtn" class="mi" type="button" data-en="JOIN ROOM">
+          <i class="mi-idx">贰</i><span class="mi-cn">加入房间</span><span class="mi-en">JOIN ROOM</span><i class="mi-arw"></i>
+        </button>
+        <button id="howBtn" class="mi" type="button" data-en="HOW TO PLAY">
+          <i class="mi-idx">叁</i><span class="mi-cn">玩法说明</span><span class="mi-en">HOW TO PLAY</span><i class="mi-arw"></i>
+        </button>
+      </nav>
+      <div class="title-foot">石头 · 剪刀 · 布 &nbsp;/&nbsp; 每一种棋子，都藏着一种活下去的方式</div>
+    </div>
+
+    <div class="char-hint" id="charHint"><i></i>轻触角色 · 他 会 回 应</div>
+
+    <div class="subtitle" id="subtitle" aria-live="polite">
+      <div class="sub-cn"></div><div class="sub-en"></div>
+    </div>
+  </section>
+
+  <!-- 选角 -->
+  <section id="select" class="scene select-scene" aria-label="选择出战角色">
+    <button id="backMenu" class="back" type="button"><i></i>返 回</button>
+
+    <div class="sel-head">
+      <div class="sel-cap"><span id="selIdx">CHAMPION 01 / 11</span><i></i></div>
+      <h2 id="selName">吹箫哥</h2>
+      <div class="sel-title" id="selTitle">远 音 · 吹 奏 者</div>
+      <div class="sel-role" id="selRole">远程 · 只攻异房间</div>
+      <div class="sel-stats" id="selStats"></div>
+      <div class="sel-rule"></div>
+      <dl class="sel-facts">
+        <div><dt>被 动</dt><dd id="selPassive"></dd></div>
+        <div><dt>技 能</dt><dd id="selSkill"></dd></div>
+        <div><dt>特 点</dt><dd id="selTrait"></dd></div>
+      </dl>
+      <blockquote class="sel-quote" id="selQuote"></blockquote>
+    </div>
+
+    <div class="sel-roster" id="roster" role="listbox" aria-label="角色列表"></div>
+
+    <div class="sel-actions">
+      <div class="sel-tip">左 右 拖 动 可 旋 转 查 看</div>
+      <button id="confirmBtn" class="confirm" type="button"><span>确 认 出 战</span><i></i></button>
+    </div>
+  </section>
+
+  <!-- 玩法说明 -->
+  <section id="how" class="how" aria-label="玩法说明">
+    <div class="how-inner">
+      <header class="how-head">
+        <div class="how-cap">HOW TO PLAY</div>
+        <h2>石 台 之 上 · 一 决 生 死</h2>
+        <button id="howClose" class="how-close" type="button">返 回</button>
+      </header>
+      <div class="how-cols">
+        <article>
+          <h3>一 · 出 拳</h3>
+          <p>每回合所有存活玩家同时出拳：石头、剪刀或布。赢家对输家造成伤害，平局无人受伤。伤害落到同一房间内的目标身上，站位因此比出拳更早决定生死。</p>
+        </article>
+        <article>
+          <h3>二 · 走 位</h3>
+          <p>房间之间用栈桥相连。你可以移动到相邻房间、躲藏、观察，或把别人推进泥潭。每个角色都有专属的行动方式，同样的手牌在不同站位上价值完全不同。</p>
+        </article>
+        <article>
+          <h3>三 · 出 战</h3>
+          <p>开局选择一名角色。血量归零即淘汰，活到最后的玩家获胜。创建房间后可邀请好友，或加入 AI 补位；一台设备也可以让多名玩家轮流出手。</p>
+        </article>
+      </div>
+      <div class="how-foot"><span>10 席 · 11 名角色 · 一局约 10 分钟</span><span>BA · DIAN / 断月台</span></div>
+    </div>
+  </section>
+
+  <!-- 进入房间的转场 -->
+  <div id="gateTransition" class="gate-transition" aria-hidden="true"><div class="gt-cn">入 席</div><div class="gt-en">ENTER THE TERRACE</div></div>
+
+  <!-- 把焦点交给真实宿主时的等待提示 -->
+  <div id="enterToast" class="enter-toast" role="status">正 在 进 入 房 间 …</div>
+</div>
+
+<script src="glb-bundle.js"></script>
+<script src="menu-bundle.js"></script>
+<script src="hair-style-kit.js"></script>
+<script src="v8.js"></script>
+</body>
+</html>

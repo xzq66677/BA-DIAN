@@ -16,8 +16,8 @@
  */
 
 import { parseBattleEvent, type BattleEvent, type LogLike } from './events.js';
-import { actionPresentationDuration, isMajorActionPresentation } from './action-presentation.js';
 import { isOverlayFx } from './fx-overlays.js';
+import { BASE_PRESENTATION_TIMINGS, eventPresentation } from './presentation-registry.js';
 
 export type Speed = 1 | 2 | 4;
 /** normal：按事件语义节奏播放；fast：拥堵压缩（跳过低重要度） */
@@ -96,26 +96,6 @@ export interface PaceProfile {
   turboPendingEvents: number;
 }
 
-const BASE_CURRENT: Record<string, number> = {
-  action: 340,
-  area: 380,
-  attackDecl: 200,
-  damage: 640,
-  heal: 620,
-  move: 600,
-  eliminate: 850,
-  // S 级演出（Phase D 分级）：关键复活给足金色爆发 + 起身的可读时长
-  revive: 820,
-  // 今日勇者运势（全局播报一次）：掷点结果需要可读
-  fortune: 900,
-  miss: 340,
-  trigger: 460,
-  domain: 850,
-  // 重大事件（V3）：投掷飞行与爆炸落点需要可辨认的过程时间
-  ivanThrow: 1000,
-  ivanBoom: 1100,
-};
-
 /** 按比例放大基础时长（阈值也要同步放宽，否则更慢的时长会更容易触发压缩） */
 function scaleBase(base: Record<string, number>, k: number): Record<string, number> {
   const out: Record<string, number> = {};
@@ -128,7 +108,7 @@ export const PACE_PROFILES: Record<PaceId, PaceProfile> = {
     id: 'current',
     label: '现有速度（1×）',
     note: 'V2 线上表现，未改动基线。',
-    base: BASE_CURRENT,
+    base: BASE_PRESENTATION_TIMINGS,
     fastMs: 260,
     fastMajorMs: 320,
     fastReducedMs: 155,
@@ -146,7 +126,7 @@ export const PACE_PROFILES: Record<PaceId, PaceProfile> = {
     id: 'relaxed',
     label: '舒缓（1.45×）',
     note: '一次攻击 ≈1.7s，够看清「谁打谁、掉多少血」；推荐默认。',
-    base: scaleBase(BASE_CURRENT, 1.45),
+    base: scaleBase(BASE_PRESENTATION_TIMINGS, 1.45),
     fastMs: 380,
     fastMajorMs: 480,
     fastReducedMs: 200,
@@ -164,7 +144,7 @@ export const PACE_PROFILES: Record<PaceId, PaceProfile> = {
     id: 'cinematic',
     label: '从容（1.85×）',
     note: '一次攻击 ≈2.2s，带明显停顿，适合大屏/观战。',
-    base: scaleBase(BASE_CURRENT, 1.85),
+    base: scaleBase(BASE_PRESENTATION_TIMINGS, 1.85),
     fastMs: 460,
     fastMajorMs: 600,
     fastReducedMs: 240,
@@ -182,7 +162,7 @@ export const PACE_PROFILES: Record<PaceId, PaceProfile> = {
     id: 'slow',
     label: '慢速（2.3×）',
     note: '一次攻击 ≈2.7s，逐帧可读，回合会明显变长。',
-    base: scaleBase(BASE_CURRENT, 2.3),
+    base: scaleBase(BASE_PRESENTATION_TIMINGS, 2.3),
     fastMs: 560,
     fastMajorMs: 760,
     fastReducedMs: 300,
@@ -220,17 +200,10 @@ export function eventMs(e: BattleEvent, mode: QueueMode, speed: Speed, reduced: 
   if (mode === 'fast') {
     return reduced ? pace.fastReducedMs : isMajorEvent(e) ? pace.fastMajorMs : pace.fastMs;
   }
-  let base = pace.base[e.kind] ?? Math.round(300 * (pace.base.action / BASE_CURRENT.action));
-  if (e.kind === 'action') {
-    const presentationMs = actionPresentationDuration(e.fx);
-    if (presentationMs !== undefined) {
-      base = Math.round(presentationMs * (pace.base.action / BASE_CURRENT.action));
-    }
-  }
-  // 多段伤害段间紧凑（总时长仍覆盖斩击动画）
-  if (e.kind === 'damage' && e.segment && e.segment.total > 1) base = pace.damageSegmentMs;
-  // 致命伤害衔接淘汰演出，停留更久
-  if (e.kind === 'damage' && e.lethal) base = pace.damageLethalMs;
+  const actionScale = pace.base.action / BASE_PRESENTATION_TIMINGS.action;
+  let base = eventPresentation(e.kind)?.queueDuration?.(e, {
+    actionScale, damageSegmentMs: pace.damageSegmentMs, damageLethalMs: pace.damageLethalMs,
+  }) ?? pace.base[e.kind] ?? Math.round(300 * actionScale);
   if (reduced) base = Math.min(base, pace.reducedCapMs);
   return Math.round(base / speed);
 }
@@ -243,7 +216,7 @@ export function estimateMs(clusters: EventCluster[], pace: PaceProfile): number 
     for (const e of c.events) {
       if (c.mode === 'fast' && droppableInFast(e)) continue;
       total += pace.base[e.kind] ?? 300;
-      if (e.kind === 'damage' && e.lethal) total += 260;
+      total += eventPresentation(e.kind)?.backlogExtraMs?.(e) ?? 0;
     }
   }
   return total;
@@ -251,7 +224,7 @@ export function estimateMs(clusters: EventCluster[], pace: PaceProfile): number 
 
 /** fast 模式下丢弃的低重要度事件（日志面板仍有完整信息） */
 function droppableInFast(e: BattleEvent): boolean {
-  return e.kind === 'attackDecl' || e.kind === 'trigger' || e.kind === 'miss';
+  return eventPresentation(e.kind)?.dropInFast === true;
 }
 
 /**
@@ -260,10 +233,8 @@ function droppableInFast(e: BattleEvent): boolean {
  * 玩家理解「这局怎么赢的」的关键演出，快照只能呈现结果、无法呈现过程。
  */
 function isMajorEvent(e: BattleEvent): boolean {
-  return e.kind === 'eliminate' || e.kind === 'revive' || e.kind === 'domain'
-    || e.kind === 'ivanThrow' || e.kind === 'ivanBoom' || e.kind === 'fortune'
-    || (e.kind === 'action' && isMajorActionPresentation(e.fx))
-    || (e.kind === 'damage' && !!e.lethal);
+  const major = eventPresentation(e.kind)?.major;
+  return typeof major === 'function' ? major(e) : major === true;
 }
 
 function clusterHasMajor(c: EventCluster): boolean {
@@ -324,7 +295,7 @@ export class BattleEventQueue {
     for (const cluster of [this.current, ...this.clusters]) {
       if (!cluster) continue;
       if (cluster.lead?.fx && isOverlayFx(cluster.lead.fx)) return true;
-      if (cluster.events.some((e) => e.kind === 'action' && !!e.fx && isOverlayFx(e.fx))) return true;
+      if (cluster.events.some((e) => eventPresentation(e.kind)?.closesCluster && !!e.fx && isOverlayFx(e.fx))) return true;
     }
     return false;
   }
@@ -363,10 +334,18 @@ export class BattleEventQueue {
    * 追加日志（增量）。按 seq 去重后解析、分簇、入队并调度播放。
    * 只做演出，不触碰任何游戏状态。
    */
-  pushLogs(logs: LogLike[]): void {
+  pushLogs(logs: LogLike[], sorted = false): void {
     if (this.disposed) return;
-    const fresh = Array.from(new Map(logs.filter(l => l.seq > this.seqCursor).map(l => [l.seq, l])).values())
-      .sort((a, b) => a.seq - b.seq);
+    let fresh: LogLike[];
+    if (sorted) {
+      let start = logs.length;
+      while (start > 0 && logs[start - 1].seq > this.seqCursor) start--;
+      fresh = logs.slice(start);
+    } else {
+      const bySeq = new Map<number, LogLike>();
+      for (const log of logs) if (log.seq > this.seqCursor) bySeq.set(log.seq, log);
+      fresh = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+    }
     if (fresh.length === 0) return;
     this.seqCursor = fresh[fresh.length - 1].seq;
 
@@ -401,7 +380,7 @@ export class BattleEventQueue {
     for (const c of batch) {
       c.mode = mode;
       if (c.events.length > 160) {
-        const opener = c.events.find(event => event.kind === 'area' || event.kind === 'ivanBoom');
+        const opener = c.events.find(event => eventPresentation(event.kind)?.keepAsOpener);
         const recent = c.events.slice(-159);
         c.events = opener && !recent.includes(opener) ? [opener, ...recent] : recent;
       }
@@ -570,7 +549,7 @@ export function assembleClusters(events: BattleEvent[]): EventCluster[] {
   const clusters: EventCluster[] = [];
   let cur: EventCluster | null = null;
   for (const e of events) {
-    if (e.kind === 'action') {
+    if (eventPresentation(e.kind)?.closesCluster) {
       if (!cur) cur = { events: [], mode: 'normal' };
       cur.lead = e;
       clusters.push(cur);

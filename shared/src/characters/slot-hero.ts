@@ -22,7 +22,7 @@
 import type { CharActionContext, CharActionDef, CharDef, CharacterAiContext } from '../chardef.js';
 import type { ActionRequest, ActionResult, DeferredEvent, PlayerId, RoomId } from '../types.js';
 import { fmtNum } from '../types.js';
-import { sealAction, sealableActions, sealedAction } from '../action-locks.js';
+import { availableSealActions, sealAction, sealableActions, sealedAction } from '../action-locks.js';
 import { dealRoomDamage } from '../damage.js';
 import { registerDeferredKind } from '../deferred-registry.js';
 import { CRIPPLED_KIND } from '../statuses.js';
@@ -292,13 +292,13 @@ const slotHero: CharDef = {
     spinAction(4),
     {
       name: 'slotKey',
+      chooseSealedAction: true,
       label: '使用钥匙（封印）',
       desc: '消耗一把钥匙，永久封印任意一人一个「除攻击之外」的行动（任意距离、无视躲藏）。',
       targetHint: 'anyPlayer',
       unavailableReason: ({ game, actor }) => {
         if (st(game, actor).keys <= 0) return '没有钥匙（抽奖出现 2 个及以上钥匙符号可获得）';
-        const canSeal = game.aliveIds().some(pid => pid !== actor
-          && sealableActions(game, pid).some(({ action }) => !sealedAction(game, pid, action)));
+        const canSeal = game.aliveIds().some(pid => pid !== actor && availableSealActions(game, pid).length > 0);
         return canSeal ? null : '当前没有可封印的行动';
       },
       validate: (ctx) => {

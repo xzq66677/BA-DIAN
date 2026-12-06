@@ -1,0 +1,90 @@
+{
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 144,
+      "triangles": 25094,
+      "geometries": 144,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  },
+  "announcements": [
+    "12:44:54❗穿岛阵风袭来，浮岛的云和微尘随风漂移。0.8s",
+    "12:44:54⏱️第 2 回合 · 隐藏出拳 ——0.8s",
+    "12:44:54⏱️第 1 回合行动结束，进入回合末结算0.8s",
+    "12:44:54❗第 1 回合小结：回合判定平局（三人循环）0.8s",
+    "12:44:54🎲判定（视觉验收:石头，AI_2:剪刀，AI_3:布）：三人循环，平局——本回合无人获得行动资格…0.8s",
+    "12:44:49⏱️第 1 回合 · 隐藏出拳 ——0.8s",
+    "12:44:49·AI_3（吹箫哥）初始位置 R3，血量 30.8s",
+    "12:44:49·AI_2（马保国）初始位置 R2，血量 40.8s",
+    "12:44:49·视觉验收（五条悟）初始位置 R1，血量 30.8s",
+    "12:44:49⏱️游戏开始：3 名玩家，随机种子 24248198530.8s"
+  ],
+  "active": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 145,
+      "triangles": 25094,
+      "geometries": 145,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  },
+  "announcementDrawerTop": {
+    "top": 88,
+    "headerHeight": 84
+  },
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "dpr": 1,
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 145,
+      "triangles": 25094,
+      "geometries": 145,
+      "textures": 2
+    },
+    "init": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "software": true,
+      "pixelRatio": 1
+    }
+  }
+}

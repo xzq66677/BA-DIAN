@@ -69,6 +69,9 @@ io.use((socket, next) => {
 });
 
 const rooms = new Map<string, Room>();
+const LOBBY_SUBSCRIBERS = 'lobby:subscribers';
+const CHAT_COOLDOWN_MS = 300;
+let lobbyBroadcastTimer: ReturnType<typeof setTimeout> | undefined;
 
 function genRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -81,30 +84,45 @@ function getRoom(code: string): Room | undefined {
   return rooms.get(code.toUpperCase());
 }
 
-/** 广播房间状态（大厅 + 游戏快照 + 增量日志） */
-/** 向全部客户端广播房间列表（大厅房间列表用） */
+/** 房间列表只推给未入房的连接，并合并短时间内多次变动。 */
 function broadcastLobby(): void {
-  const list = [...rooms.values()].map((r) => r.listEntry());
-  io.emit('lobby:rooms', { rooms: list });
+  if (lobbyBroadcastTimer) return;
+  lobbyBroadcastTimer = setTimeout(() => {
+    lobbyBroadcastTimer = undefined;
+    if (!io.sockets.adapter.rooms.has(LOBBY_SUBSCRIBERS)) return;
+    io.to(LOBBY_SUBSCRIBERS).emit('lobby:rooms', { rooms: [...rooms.values()].map((room) => room.listEntry()) });
+  }, 50);
+  lobbyBroadcastTimer.unref();
+}
+
+function sendToRoomDevices(room: Room, send: (socket: Socket, playerId: PlayerId) => void): void {
+  const sent = new Set<string>();
+  for (const seat of room.seats) {
+    if (!seat.socketId || sent.has(seat.socketId)) continue;
+    const socket = io.sockets.sockets.get(seat.socketId);
+    if (!socket) continue;
+    sent.add(socket.id);
+    send(socket, seat.playerId);
+  }
 }
 
 function broadcastRoom(room: Room): void {
-  const snap = room.game ? room.game.snapshot() : null;
+  const snap = room.gameSnapshot(true);
+  const lobby = room.lobbySnapshot();
   // 增量日志：房间级单游标，只发新条目（seq 去重由客户端处理；上限 Room.MAX_BROADCAST_LOGS）
   const newLogs = room.takeNewLogs();
   // 全局播报：与 newLogs 同批派生，所有座位共用同一份（内容/顺序/ts 完全一致）
   const announces = room.toAnnouncements(newLogs);
-  for (const seat of room.seats) {
-    if (!seat.socketId) continue;
-    io.to(seat.socketId).emit('room:update', {
+  sendToRoomDevices(room, (socket, playerId) => {
+    socket.emit('room:update', {
       v: PROTOCOL_VERSION,
-      lobby: room.lobbySnapshot(),
+      lobby,
       game: snap,
       newLogs,
       announces,
-      you: seat.playerId,
+      you: playerId,
     } satisfies RoomUpdate);
-  }
+  });
 }
 
 /**
@@ -112,35 +130,50 @@ function broadcastRoom(room: Room): void {
  */
 function dissolveRoom(room: Room): void {
   io.to(room.code).emit('room:dissolved', { code: room.code });
-  for (const seat of room.seats) {
-    if (seat.socketId) {
-      const s = io.sockets.sockets.get(seat.socketId);
-      if (s) s.data.roomCode = undefined;
-    }
-  }
+  sendToRoomDevices(room, (socket) => moveToLobby(socket, room));
   room.dispose();
   rooms.delete(room.code);
   broadcastLobby();
 }
 
+export function sweepIdleRooms(now = Date.now()): void {
+  for (const room of rooms.values()) {
+    if (room.isIdle(now)) dissolveRoom(room);
+  }
+}
+
 /** 向单个 socket 定向补发房间状态（断线重连：附带最近日志，不影响其它座位的广播游标） */
 function sendRoomStateTo(room: Room, socketId: string): void {
+  const newLogs = room.catchUpLogs();
   io.to(socketId).emit('room:update', {
     v: PROTOCOL_VERSION,
     lobby: room.lobbySnapshot(),
-    game: room.game ? room.game.snapshot() : null,
-    newLogs: room.catchUpLogs(),
-    announces: room.catchUpAnnouncements(),
+    game: room.gameSnapshot(),
+    newLogs,
+    announces: room.toAnnouncements(newLogs),
     catchUp: true,
     you: room.seatBySocket(socketId)[0]?.playerId ?? null,
   } satisfies RoomUpdate);
 }
 
+function moveToRoom(socket: Socket, room: Room): void {
+  socket.leave(LOBBY_SUBSCRIBERS);
+  socket.join(room.code);
+  socket.data.roomCode = room.code;
+}
+
+function moveToLobby(socket: Socket, room: Room): void {
+  if (socket.data.roomCode === room.code) {
+    socket.data.roomCode = undefined;
+    socket.join(LOBBY_SUBSCRIBERS);
+  }
+  socket.leave(room.code);
+}
+
 function releaseRoomSocket(room: Room, socketId?: string): void {
   if (!socketId || room.seatBySocket(socketId).length > 0) return;
   const socket = io.sockets.sockets.get(socketId);
-  if (socket?.data.roomCode === room.code) socket.data.roomCode = undefined;
-  socket?.leave(room.code);
+  if (socket) moveToLobby(socket, room);
 }
 
 io.on('connection', (socket: Socket) => {
@@ -175,19 +208,18 @@ io.on('connection', (socket: Socket) => {
       const room = new Room(code, { map: parseMapConfig(data.map) });
       rooms.set(code, room);
       room.onBroadcast = broadcastRoom;
-      room.onGameOver = () => io.to(code).emit('game:over', { winner: room.game?.winner ?? null });
+      room.onGameOver = () => {
+        io.to(code).emit('game:over', { winner: room.game?.winner ?? null });
+        broadcastLobby();
+      };
       const first = room.addSeat(names[0], data.charId || 'default', 'human');
-      first.socketId = socket.id;
-      first.connected = true;
       // 单设备多人：同一 socket 绑定多个本地身份
       for (let i = 1; i < names.length; i++) {
         const seat = room.addSeat(names[i], data.charId || 'default', 'local');
         seat.deviceHostId = first.playerId;
-        seat.socketId = socket.id;
-        seat.connected = true;
       }
-      socket.join(code);
-      socket.data.roomCode = code;
+      room.bindDevice(first, socket.id);
+      moveToRoom(socket, room);
       ack?.({ ok: true, code, seats: room.seats.map((s) => ({ playerId: s.playerId, name: s.name, token: s.token })) });
       broadcastRoom(room);
       broadcastLobby();
@@ -214,10 +246,8 @@ io.on('connection', (socket: Socket) => {
       return;
     }
     const seat = room.addSeat(data.name || `玩家${room.seats.length + 1}`, data.charId || 'default', 'human');
-    seat.socketId = socket.id;
-    seat.connected = true;
-    socket.join(room.code);
-    socket.data.roomCode = room.code;
+    room.bindDevice(seat, socket.id);
+    moveToRoom(socket, room);
     ack?.({ ok: true, code: room.code, seats: [{ playerId: seat.playerId, name: seat.name, token: seat.token }] });
     broadcastRoom(room);
     broadcastLobby();
@@ -233,8 +263,7 @@ io.on('connection', (socket: Socket) => {
     if (active && active !== room) { ack?.({ ok: false, error: '请先退出当前房间' }); return; }
     const previous = room.bindDevice(seat, socket.id);
     for (const id of previous) releaseRoomSocket(room, id);
-    socket.join(room.code);
-    socket.data.roomCode = room.code;
+    moveToRoom(socket, room);
     ack?.({ ok: true, code: room.code, playerId: seat.playerId, name: seat.name });
     // 重连后权限检查：状态照常下发，禁止通过重连绕过行动限制（提交仍校验当前行动者）
     // 日志补发只发给重连的这个 socket（最近 N 条，客户端按 seq 去重）；
@@ -270,9 +299,12 @@ io.on('connection', (socket: Socket) => {
     if (!room) { ack?.({ ok: false, error: '房间不存在' }); return; }
     const seat = currentSeat(room, data.playerId, data.token);
     if (!seat || !room.isHost(data.playerId)) { ack?.({ ok: false, error: '仅房主可添加AI' }); return; }
-    if (data.difficulty) room.setAiDifficulty(data.difficulty);
     const free = remainingSeats(room.seats.length);
     if (free <= 0) { ack?.({ ok: false, error: `房间已满（最多 ${MAX_ROOM_SEATS} 人）` }); return; }
+    if (data.difficulty) {
+      const result = room.setAiDifficulty(data.difficulty, false);
+      if (!result.ok) { ack?.(result); return; }
+    }
     const count = Math.max(0, Math.min(Math.floor(data.count ?? 1), free));
     for (let i = 0; i < count; i++) {
       // 角色选择：显式指定 > 随机（注册表内随机）
@@ -294,7 +326,6 @@ io.on('connection', (socket: Socket) => {
     if (!room.isHost(data.playerId)) { ack?.({ ok: false, error: '仅房主可调整 AI 难度' }); return; }
     const r = room.setAiDifficulty(data.difficulty);
     ack?.(r);
-    broadcastRoom(room);
   });
 
   socket.on('room:removeSeat', (data: { code: string; playerId: PlayerId; token: string; targetId: PlayerId }, ack?: (r: unknown) => void) => {
@@ -346,7 +377,6 @@ io.on('connection', (socket: Socket) => {
     const r = room.start(data.seed);
     if (!r.ok) { ack?.(r); return; }
     ack?.({ ok: true, seed: room.game?.seed });
-    broadcastRoom(room);
     broadcastLobby();
   });
 
@@ -358,7 +388,6 @@ io.on('connection', (socket: Socket) => {
     if (!autoStart && room.state !== 'over') { ack?.({ ok: false, error: '本局结束后可以重新选角' }); return; }
     const r = room.restart({ autoStart });
     ack?.(r);
-    if (autoStart) broadcastRoom(room);
     if (r.ok || autoStart) broadcastLobby();
   });
 
@@ -379,8 +408,7 @@ io.on('connection', (socket: Socket) => {
     if (!seat) { ack?.({ ok: false, error: '身份验证失败' }); return; }
     const mine = room.seatBySocket(socket.id);
     const broadcasted = room.removeParticipants(mine.map((s) => s.playerId), 'left');
-    if (room.seatBySocket(socket.id).length === 0) socket.data.roomCode = undefined;
-    socket.leave(room.code);
+    moveToLobby(socket, room);
     // 没有真人可继续 → 默认解散（只剩 AI 的房间没有存在意义）
     if (room.seats.length === 0 || room.humanSeats().length === 0) {
       ack?.({ ok: true, dissolved: true });
@@ -389,6 +417,7 @@ io.on('connection', (socket: Socket) => {
     }
     ack?.({ ok: true, dissolved: false });
     if (!broadcasted) broadcastRoom(room);
+    broadcastLobby();
   });
 
   // ── 退出旧房间（逃生口） ──
@@ -410,8 +439,7 @@ io.on('connection', (socket: Socket) => {
       return;
     }
     const broadcasted = room.removeParticipants(mine.map((s) => s.playerId), 'left');
-    socket.data.roomCode = undefined;
-    socket.leave(room.code);
+    moveToLobby(socket, room);
     if (room.seats.length === 0 || room.humanSeats().length === 0) {
       ack?.({ ok: true, dissolved: true, detached: true, code: room.code });
       dissolveRoom(room);
@@ -419,6 +447,7 @@ io.on('connection', (socket: Socket) => {
     }
     ack?.({ ok: true, dissolved: false, detached: true, code: room.code });
     if (!broadcasted) broadcastRoom(room);
+    broadcastLobby();
   });
 
   // ── 游戏操作 ──
@@ -457,7 +486,8 @@ io.on('connection', (socket: Socket) => {
   socket.on('game:state', (data: { code: string }, ack?: (r: unknown) => void) => {
     const room = getRoom(data.code || '');
     if (!room) { ack?.({ ok: false, error: '房间不存在' }); return; }
-    broadcastRoom(room);
+    if (room.seatBySocket(socket.id).length === 0) { ack?.({ ok: false, error: '身份验证失败' }); return; }
+    sendRoomStateTo(room, socket.id);
     ack?.({ ok: true });
   });
 
@@ -498,6 +528,7 @@ io.on('connection', (socket: Socket) => {
       seat.connected = false;
       seat.socketId = undefined;
     }
+    room.updateHumanPresence();
     broadcastRoom(room);
   });
 
@@ -523,19 +554,43 @@ io.on('connection', (socket: Socket) => {
     if (!room) { ack?.({ ok: false, error: '房间不存在' }); return; }
     const seat = currentSeat(room, data.playerId, data.token);
     if (!seat) { ack?.({ ok: false, error: '身份验证失败' }); return; }
-    const text = (data.text || '').trim();
+    const text = typeof data.text === 'string' ? data.text.trim() : '';
     if (!text) { ack?.({ ok: false, error: '消息为空' }); return; }
-    room.addChat(seat.name, text);
+    const deviceSeat = room.seatOf(seat.deviceHostId ?? seat.playerId) ?? seat;
+    if (deviceSeat.lastChatAt !== undefined && Date.now() - deviceSeat.lastChatAt < CHAT_COOLDOWN_MS) {
+      ack?.({ ok: false, error: '发言太快了，请稍后再试' });
+      return;
+    }
+    const message = room.addChat(seat.name, text);
+    deviceSeat.lastChatAt = message.ts;
     ack?.({ ok: true });
-    broadcastRoom(room);
+    let legacyUpdate: Omit<RoomUpdate, 'you'> | undefined;
+    sendToRoomDevices(room, (recipient, playerId) => {
+      if (recipient.handshake.auth.chatDelta === true) {
+        recipient.emit('room:chatMessage', { code: room.code, message });
+      } else {
+        legacyUpdate ??= {
+          v: PROTOCOL_VERSION, lobby: room.lobbySnapshot(), game: room.gameSnapshot(), newLogs: [],
+        };
+        recipient.emit('room:update', { ...legacyUpdate, you: playerId });
+      }
+    });
   });
 
   // 新客户端连接时推送房间列表
+  socket.join(LOBBY_SUBSCRIBERS);
   socket.emit('lobby:rooms', { rooms: [...rooms.values()].map((r) => r.listEntry()) });
 });
 
 /** 启动监听（作为主模块运行时自动调用；测试可手动调用） */
 export function startServer(port: number = PORT): void {
+  const roomSweep = setInterval(sweepIdleRooms, 60_000);
+  roomSweep.unref();
+  httpServer.once('close', () => {
+    clearInterval(roomSweep);
+    clearTimeout(lobbyBroadcastTimer);
+    lobbyBroadcastTimer = undefined;
+  });
   httpServer.listen(port, () => {
     console.log(`[拔典] 服务端已启动: http://localhost:${port}`);
   });

@@ -7,7 +7,7 @@
  * - 单设备多人（local）：所有人同一块屏 → 不布防
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Room } from '../server/src/room.js';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -65,6 +65,26 @@ describe('超时兜底只在「有人等」时布防', () => {
     expect(hasTimeoutLog(room)).toBe(true);
   });
 
+  it('重开时旧局的超时任务失效，新局按自己的时间布防', () => {
+    vi.useFakeTimers();
+    const room = makeRoom(['human', 'human']);
+    try {
+      expect(room.start(11).ok).toBe(true);
+      const firstGame = room.game!;
+      vi.advanceTimersByTime(20);
+      expect(room.restart({ autoStart: true }).ok).toBe(true);
+      expect(room.game).not.toBe(firstGame);
+      vi.advanceTimersByTime(20);
+      expect(hasTimeoutLog(room)).toBe(false);
+      expect(firstGame.logs.some((log) => log.text.includes('超时'))).toBe(false);
+      vi.advanceTimersByTime(20);
+      expect(hasTimeoutLog(room)).toBe(true);
+    } finally {
+      room.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it('单设备多人（local）：不布防', async () => {
     const room = makeRoom(['local', 'local']);
     room.start(11);
@@ -83,19 +103,27 @@ describe('超时兜底只在「有人等」时布防', () => {
     expect(hasTimeoutLog(room)).toBe(true);
   });
 
-  it('AI 驱动被打断时由看门狗自动恢复（不再依赖超时代打）', async () => {
+  it('AI 驱动被打断时由看门狗自动恢复（不再依赖超时代打）', () => {
+    vi.useFakeTimers();
     const room = makeRoom(['human', 'ai']);
-    room.start(11);
-    const g = room.game!;
-    expect(g.submittedIds.length).toBeGreaterThan(0); // AI 开局即出拳
+    try {
+      room.start(11);
+      const g = room.game!;
+      const ai = room.seats.find((s) => s.type === 'ai')!;
+      expect(g.submittedIds).toEqual([ai.playerId]);
 
-    // 人为抹掉已提交记录，模拟「kickAI 中途被异常打断」的卡死现场
-    g.submittedIds = [];
-    g.pendingThrows = {};
-    await sleep(1700);
+      // 模拟 AI 驱动被打断，验证首个看门狗周期时恢复。
+      g.submittedIds = [];
+      g.pendingThrows = {};
+      vi.advanceTimersByTime(Room.AI_WATCHDOG_INTERVAL_MS - 1);
+      expect(g.submittedIds).toEqual([]);
+      vi.advanceTimersByTime(1);
 
-    // 看门狗只补驱动 AI，不替真人出拳
-    expect(g.submittedIds.length).toBeGreaterThan(0);
-    expect(g.phase).toBe('rps1');
+      expect(g.submittedIds).toEqual([ai.playerId]);
+      expect(g.phase).toBe('rps1');
+    } finally {
+      room.dispose();
+      vi.useRealTimers();
+    }
   });
 });

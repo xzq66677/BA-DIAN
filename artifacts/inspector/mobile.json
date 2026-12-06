@@ -1,0 +1,51 @@
+{
+  "url": "http://localhost:5173",
+  "mode": "mobile",
+  "state": null,
+  "requestedState": null,
+  "appliedState": null,
+  "runId": "pass3-lobby",
+  "seed": null,
+  "screenshotPath": "artifacts/inspector/mobile.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 50,
+      "y": 317,
+      "width": 290,
+      "height": 280
+    },
+    "drawingBuffer": {
+      "width": 580,
+      "height": 560
+    },
+    "alphaPixels": 4274,
+    "variance": 232,
+    "colorBuckets": 139,
+    "metrics": {
+      "colorBuckets": 191,
+      "colorEntropyBits": 4.26,
+      "edgeDensity": 0.135,
+      "luminance": {
+        "mean": 62.4,
+        "p5": 30.1,
+        "p95": 146.8,
+        "contrast": 116.6
+      },
+      "dominantColorShare": 0.282,
+      "nonBackgroundShare": 0.718
+    },
+    "renderBudget": null,
+    "diagnostics": null
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

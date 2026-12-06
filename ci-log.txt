@@ -1,0 +1,297 @@
+﻿2026-11-28T03:45:55.4018459Z Current runner version: '2.338.2'
+2026-11-28T03:45:55.4044712Z ##[group]Runner Image Provisioner
+2026-11-28T03:45:55.4045597Z Hosted Compute Agent
+2026-11-28T03:45:55.4046206Z Version: 20261111.635
+2026-11-28T03:45:55.4046980Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-28T03:45:55.4047778Z Build Date: 2026-11-11T01:49:01Z
+2026-11-28T03:45:55.4048550Z Worker ID: {13c2fb91-b748-48f6-8cac-ea5e035da1fc}
+2026-11-28T03:45:55.4049344Z Region: northcentralus
+2026-11-28T03:45:55.4050014Z Cloud: Azure
+2026-11-28T03:45:55.4050687Z ##[endgroup]
+2026-11-28T03:45:55.4052811Z ##[group]Operating System
+2026-11-28T03:45:55.4053604Z Ubuntu
+2026-11-28T03:45:55.4054185Z 26.04.1
+2026-11-28T03:45:55.4054732Z LTS
+2026-11-28T03:45:55.4055326Z ##[endgroup]
+2026-11-28T03:45:55.4055955Z ##[group]Runner Image
+2026-11-28T03:45:55.4056623Z Image: ubuntu-26.04
+2026-11-28T03:45:55.4057286Z Version: 20261122.9.1
+2026-11-28T03:45:55.4058553Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-28T03:45:55.4060283Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-28T03:45:55.4061568Z ##[endgroup]
+2026-11-28T03:45:55.4062866Z ##[group]GITHUB_TOKEN Permissions
+2026-11-28T03:45:55.4065077Z Contents: read
+2026-11-28T03:45:55.4065867Z Metadata: read
+2026-11-28T03:45:55.4066470Z ##[endgroup]
+2026-11-28T03:45:55.4068802Z Secret source: Actions
+2026-11-28T03:45:55.4069808Z Cache mode: write
+2026-11-28T03:45:55.4070590Z Prepare workflow directory
+2026-11-28T03:45:55.4426359Z Prepare all required actions
+2026-11-28T03:45:55.4477092Z Getting action download info
+2026-11-28T03:45:55.6571974Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-28T03:45:55.7582730Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-11-28T03:45:55.9306324Z Complete job name: Test and build
+2026-11-28T03:45:56.0209902Z ##[group]Run actions/checkout@v4
+2026-11-28T03:45:56.0211055Z with:
+2026-11-28T03:45:56.0211585Z   repository: xzq66677/BA-DIAN
+2026-11-28T03:45:56.0215678Z   token: ***
+2026-11-28T03:45:56.0216193Z   ssh-strict: true
+2026-11-28T03:45:56.0216690Z   ssh-user: git
+2026-11-28T03:45:56.0217202Z   persist-credentials: true
+2026-11-28T03:45:56.0217764Z   clean: true
+2026-11-28T03:45:56.0218263Z   sparse-checkout-cone-mode: true
+2026-11-28T03:45:56.0218844Z   fetch-depth: 1
+2026-11-28T03:45:56.0219349Z   fetch-tags: false
+2026-11-28T03:45:56.0219846Z   show-progress: true
+2026-11-28T03:45:56.0220345Z   lfs: false
+2026-11-28T03:45:56.0220812Z   submodules: false
+2026-11-28T03:45:56.0221431Z   set-safe-directory: true
+2026-11-28T03:45:56.0221998Z   allow-unsafe-pr-checkout: false
+2026-11-28T03:45:56.0222832Z ##[endgroup]
+2026-11-28T03:45:56.3424294Z Syncing repository: xzq66677/BA-DIAN
+2026-11-28T03:45:56.3427094Z ##[group]Getting Git version info
+2026-11-28T03:45:56.3428181Z Working directory is '/home/runner/work/BA-DIAN/BA-DIAN'
+2026-11-28T03:45:56.3429772Z [command]/usr/bin/git version
+2026-11-28T03:45:56.3432979Z git version 2.56.1
+2026-11-28T03:45:56.3455735Z ##[endgroup]
+2026-11-28T03:45:56.3471235Z Temporarily overriding HOME='/home/runner/work/_temp/2fc69d8b-4bec-4b68-b94d-7153d65f09e2' before making global git config changes
+2026-11-28T03:45:56.3473797Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T03:45:56.3476762Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BA-DIAN/BA-DIAN
+2026-11-28T03:45:56.3557972Z Deleting the contents of '/home/runner/work/BA-DIAN/BA-DIAN'
+2026-11-28T03:45:56.3561898Z ##[group]Initializing the repository
+2026-11-28T03:45:56.3567496Z [command]/usr/bin/git init /home/runner/work/BA-DIAN/BA-DIAN
+2026-11-28T03:45:56.3695362Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-28T03:45:56.3697633Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-28T03:45:56.3700074Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-28T03:45:56.3702047Z hint: call:
+2026-11-28T03:45:56.3703080Z hint:
+2026-11-28T03:45:56.3704286Z hint: 	git config --global init.defaultBranch <name>
+2026-11-28T03:45:56.3705705Z hint:
+2026-11-28T03:45:56.3707187Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-28T03:45:56.3709294Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-28T03:45:56.3711198Z hint:
+2026-11-28T03:45:56.3712362Z hint: 	git branch -m <name>
+2026-11-28T03:45:56.3713547Z hint:
+2026-11-28T03:45:56.3715080Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-28T03:45:56.3724171Z Initialized empty Git repository in /home/runner/work/BA-DIAN/BA-DIAN/.git/
+2026-11-28T03:45:56.3729362Z [command]/usr/bin/git remote add origin https://github.com/xzq66677/BA-DIAN
+2026-11-28T03:45:56.3800424Z ##[endgroup]
+2026-11-28T03:45:56.3802372Z ##[group]Disabling automatic garbage collection
+2026-11-28T03:45:56.3804475Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-28T03:45:56.3854470Z ##[endgroup]
+2026-11-28T03:45:56.3856551Z ##[group]Setting up auth
+2026-11-28T03:45:56.3864102Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T03:45:56.3915659Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T03:45:56.4562352Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T03:45:56.4623801Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T03:45:56.4957248Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T03:45:56.4993984Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T03:45:56.5270524Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-28T03:45:56.5308677Z ##[endgroup]
+2026-11-28T03:45:56.5309644Z ##[group]Fetching the repository
+2026-11-28T03:45:56.5318607Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +eb30a120305f80c92d5b4d1e64d470a4773b8a66:refs/remotes/pull/101/merge
+2026-11-28T03:45:59.6104658Z From https://github.com/xzq66677/BA-DIAN
+2026-11-28T03:45:59.6107275Z  * [new ref]         eb30a120305f80c92d5b4d1e64d470a4773b8a66 -> pull/101/merge
+2026-11-28T03:45:59.6113162Z ##[endgroup]
+2026-11-28T03:45:59.6114873Z ##[group]Determining the checkout info
+2026-11-28T03:45:59.6116312Z ##[endgroup]
+2026-11-28T03:45:59.6119508Z [command]/usr/bin/git sparse-checkout disable
+2026-11-28T03:45:59.6185969Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-28T03:45:59.6216970Z ##[group]Checking out the ref
+2026-11-28T03:45:59.6220235Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/101/merge
+2026-11-28T03:46:00.0949724Z Note: switching to 'refs/remotes/pull/101/merge'.
+2026-11-28T03:46:00.0950270Z 
+2026-11-28T03:46:00.0950614Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-28T03:46:00.0951896Z changes and commit them, and you can discard any commits you make in this
+2026-11-28T03:46:00.0952717Z state without impacting any branches by switching back to a branch.
+2026-11-28T03:46:00.0953094Z 
+2026-11-28T03:46:00.0953397Z If you want to create a new branch to retain commits you create, you may
+2026-11-28T03:46:00.0953964Z do so (now or later) by using -c with the switch command. Example:
+2026-11-28T03:46:00.0954279Z 
+2026-11-28T03:46:00.0954519Z   git switch -c <new-branch-name>
+2026-11-28T03:46:00.0954743Z 
+2026-11-28T03:46:00.0955308Z Or undo this operation with:
+2026-11-28T03:46:00.0955523Z 
+2026-11-28T03:46:00.0955678Z   git switch -
+2026-11-28T03:46:00.0955858Z 
+2026-11-28T03:46:00.0956149Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-28T03:46:00.0956559Z 
+2026-11-28T03:46:00.0956996Z HEAD is now at eb30a12 Merge dfb046f6439c9bd0aaf49d3734b1ef961d475f1b into 93f70ae973eff5f8fbfc214cdb7b3a3ca38c2e38
+2026-11-28T03:46:00.0978512Z ##[endgroup]
+2026-11-28T03:46:00.1034003Z [command]/usr/bin/git log -1 --format=%H
+2026-11-28T03:46:00.1061138Z eb30a120305f80c92d5b4d1e64d470a4773b8a66
+2026-11-28T03:46:00.1435429Z ##[group]Run actions/setup-node@v4
+2026-11-28T03:46:00.1435780Z with:
+2026-11-28T03:46:00.1436029Z   node-version: 24
+2026-11-28T03:46:00.1436276Z   cache: npm
+2026-11-28T03:46:00.1436508Z   always-auth: false
+2026-11-28T03:46:00.1436760Z   check-latest: false
+2026-11-28T03:46:00.1439536Z   token: ***
+2026-11-28T03:46:00.1439801Z ##[endgroup]
+2026-11-28T03:46:00.2954900Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-11-28T03:46:00.2982071Z (node:2424) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-28T03:46:00.2983506Z ##[group]Environment details
+2026-11-28T03:46:00.3006729Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-28T03:46:00.7524838Z node: v24.22.3
+2026-11-28T03:46:00.7525137Z npm: 11.19.1
+2026-11-28T03:46:00.7525381Z yarn: 1.22.22
+2026-11-28T03:46:00.7525953Z ##[endgroup]
+2026-11-28T03:46:00.7548516Z [command]/opt/hostedtoolcache/node/24.22.3/x64/bin/npm config get cache
+2026-11-28T03:46:00.8727746Z /home/runner/.npm
+2026-11-28T03:46:01.0063792Z Cache hit for: node-cache-Linux-x64-npm-eff8c5621a831422097cbcb834a1f40bd9a469e118b595fb902008c63421eaa3
+2026-11-28T03:46:01.0178877Z (node:2424) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-28T03:46:01.6117642Z Received 40689348 of 40689348 (100.0%), 79.0 MBs/sec
+2026-11-28T03:46:01.6118597Z Cache Size: ~39 MB (40689348 B)
+2026-11-28T03:46:01.6145515Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f1fc679d-b91d-44e4-af64-c2d3dfb97532/cache.tzst -P -C /home/runner/work/BA-DIAN/BA-DIAN --use-compress-program unzstd
+2026-11-28T03:46:01.7468172Z Cache restored successfully
+2026-11-28T03:46:01.7489599Z Cache restored from key: node-cache-Linux-x64-npm-eff8c5621a831422097cbcb834a1f40bd9a469e118b595fb902008c63421eaa3
+2026-11-28T03:46:01.7708242Z ##[group]Run npm ci
+2026-11-28T03:46:01.7708579Z [36;1mnpm ci[0m
+2026-11-28T03:46:01.7755641Z shell: /usr/bin/bash -e {0}
+2026-11-28T03:46:01.7755919Z ##[endgroup]
+2026-11-28T03:46:05.8753204Z 
+2026-11-28T03:46:05.8761701Z added 252 packages, and audited 253 packages in 4s
+2026-11-28T03:46:05.8762158Z 
+2026-11-28T03:46:05.8762454Z 44 packages are looking for funding
+2026-11-28T03:46:05.8762955Z   run `npm fund` for details
+2026-11-28T03:46:05.8937444Z 
+2026-11-28T03:46:05.8937910Z 6 vulnerabilities (3 moderate, 1 high, 2 critical)
+2026-11-28T03:46:05.8938326Z 
+2026-11-28T03:46:05.8938715Z To address all issues (including breaking changes), run:
+2026-11-28T03:46:05.8939288Z   npm audit fix --force
+2026-11-28T03:46:05.8939543Z 
+2026-11-28T03:46:05.8939740Z Run `npm audit` for details.
+2026-11-28T03:46:05.9710256Z ##[group]Run npm test -- --exclude tests/ui/e2e.test.ts --maxWorkers=2 --minWorkers=1
+2026-11-28T03:46:05.9711473Z [36;1mnpm test -- --exclude tests/ui/e2e.test.ts --maxWorkers=2 --minWorkers=1[0m
+2026-11-28T03:46:05.9757862Z shell: /usr/bin/bash -e {0}
+2026-11-28T03:46:05.9758264Z ##[endgroup]
+2026-11-28T03:46:06.0948738Z 
+2026-11-28T03:46:06.0949423Z > badian-game@1.0.0 test
+2026-11-28T03:46:06.0950373Z > vitest run --exclude tests/ui/e2e.test.ts --maxWorkers=2 --minWorkers=1
+2026-11-28T03:46:06.0951361Z 
+2026-11-28T03:46:06.4581967Z 
+2026-11-28T03:46:06.4584451Z [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90m/home/runner/work/BA-DIAN/BA-DIAN[39m
+2026-11-28T03:46:06.4585727Z 
+2026-11-28T03:46:07.0141790Z  [32m✓[39m tests/ui/map-playback.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+2026-11-28T03:46:07.4713081Z  [32m✓[39m tests/character-water-snake.test.ts [2m([22m[2m27 tests[22m[2m)[22m[90m 42[2mms[22m[39m
+2026-11-28T03:46:08.0862771Z  [32m✓[39m tests/skill-judge.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 328[2mms[22m[39m
+2026-11-28T03:46:08.0872053Z    [33m[2m✓[22m[39m 房间层：AI 代出与真人超时[2m > [22m两名真人：判定出拳超时由服务端代掷 [33m302[2mms[22m[39m
+2026-11-28T03:46:08.0878072Z  [32m✓[39m tests/integration/socket.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1160[2mms[22m[39m
+2026-11-28T03:46:08.0879761Z    [33m[2m✓[22m[39m 拔典联机系统[2m > [22m断线重连后广播恢复（自动重绑定座位） [33m410[2mms[22m[39m
+2026-11-28T03:46:08.4252491Z  [32m✓[39m tests/announce.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+2026-11-28T03:46:08.6857171Z  [32m✓[39m tests/character-wild-hunt.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+2026-11-28T03:46:08.9396949Z  [32m✓[39m tests/battle-events.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+2026-11-28T03:46:09.3584917Z  [32m✓[39m tests/ui/slot-drop-fx.test.ts [2m([22m[2m10 tests[22m[2m)[22m[90m 114[2mms[22m[39m
+2026-11-28T03:46:09.5974663Z  [32m✓[39m tests/slot-hero.test.ts [2m([22m[2m24 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+2026-11-28T03:46:09.8334527Z  [32m✓[39m tests/character-ghost.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+2026-11-28T03:46:10.0683381Z  [32m✓[39m tests/character-hunchback.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+2026-11-28T03:46:10.3828268Z  [32m✓[39m tests/integration/ai-difficulty.test.ts [2m([22m[2m26 tests[22m[2m)[22m[90m 91[2mms[22m[39m
+2026-11-28T03:46:10.8851169Z  [32m✓[39m tests/order-rps2.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 278[2mms[22m[39m
+2026-11-28T03:46:11.1223276Z  [32m✓[39m tests/domain.test.ts [2m([22m[2m22 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+2026-11-28T03:46:11.5414550Z  [32m✓[39m tests/integration/room-exit.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 207[2mms[22m[39m
+2026-11-28T03:46:11.8735022Z  [32m✓[39m tests/replay.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 107[2mms[22m[39m
+2026-11-28T03:46:12.7204209Z  [32m✓[39m tests/ui/character-assets.test.ts [2m([22m[2m152 tests[22m[2m)[22m[33m 499[2mms[22m[39m
+2026-11-28T03:46:12.9300656Z  [32m✓[39m tests/pace.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+2026-11-28T03:46:13.3188918Z  [32m✓[39m tests/integration/gojo-domain-match.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 175[2mms[22m[39m
+2026-11-28T03:46:13.5621458Z  [32m✓[39m tests/floating-ruins.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 25[2mms[22m[39m
+2026-11-28T03:46:13.7627228Z  [32m✓[39m tests/ui/slot-presentation.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+2026-11-28T03:46:13.9858384Z  [32m✓[39m tests/action-lock.test.ts [2m([22m[2m10 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+2026-11-28T03:46:14.2351731Z  [32m✓[39m tests/integration/ai-sim.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 35[2mms[22m[39m
+2026-11-28T03:46:14.4648094Z  [32m✓[39m tests/room-logseq.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+2026-11-28T03:46:14.6785078Z  [32m✓[39m tests/dapihuai-trigger.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+2026-11-28T03:46:14.8990804Z  [32m✓[39m tests/broadcast-cursor.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+2026-11-28T03:46:15.2435559Z  [32m✓[39m tests/ui/hair-style.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 92[2mms[22m[39m
+2026-11-28T03:46:18.0681930Z  [32m✓[39m tests/timeout.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 2610[2mms[22m[39m
+2026-11-28T03:46:18.0683232Z    [33m[2m✓[22m[39m 超时兜底只在「有人等」时布防[2m > [22mAI 驱动被打断时由看门狗自动恢复（不再依赖超时代打） [33m1701[2mms[22m[39m
+2026-11-28T03:46:18.2912698Z  [32m✓[39m tests/reveal.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+2026-11-28T03:46:18.5160552Z  [32m✓[39m tests/interaction.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+2026-11-28T03:46:18.7348778Z  [32m✓[39m tests/stats.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+2026-11-28T03:46:19.1561753Z  [32m✓[39m tests/ui/gojo-asset.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 145[2mms[22m[39m
+2026-11-28T03:46:19.3761805Z  [32m✓[39m tests/entrance-identity.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+2026-11-28T03:46:19.6158789Z  [32m✓[39m tests/win-condition.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+2026-11-28T03:46:19.8516400Z  [32m✓[39m tests/judge-streak.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+2026-11-28T03:46:20.0882944Z  [32m✓[39m tests/ui/room-decorations.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+2026-11-28T03:46:20.4545997Z  [32m✓[39m tests/shared-cases.test.ts [2m([22m[2m144 tests[22m[2m)[22m[90m 70[2mms[22m[39m
+2026-11-28T03:46:20.6716374Z  [32m✓[39m tests/room-cap.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+2026-11-28T03:46:22.4733309Z  [32m✓[39m tests/ui/components.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 464[2mms[22m[39m
+2026-11-28T03:46:23.5406440Z  [32m✓[39m tests/ui/slot-machine-overlay.test.tsx [2m([22m[2m19 tests[22m[2m)[22m[33m 312[2mms[22m[39m
+2026-11-28T03:46:25.0173119Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mshows live HP values and routes nameplate and health-bar clicks separately
+2026-11-28T03:46:25.0175844Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0177144Z 
+2026-11-28T03:46:25.0178991Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mgojo: drives attacks and room movement on the mounted rig, returning to idle
+2026-11-28T03:46:25.0181340Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0182117Z 
+2026-11-28T03:46:25.0183634Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mlaodaye: drives attacks and room movement on the mounted rig, returning to idle
+2026-11-28T03:46:25.0185561Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0186243Z 
+2026-11-28T03:46:25.0187612Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mgojo: isolates hit flash, hiding and death; revival restores the asset palette
+2026-11-28T03:46:25.0189481Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0190140Z 
+2026-11-28T03:46:25.0191734Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mlaodaye: isolates hit flash, hiding and death; revival restores the asset palette
+2026-11-28T03:46:25.0194356Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0195158Z 
+2026-11-28T03:46:25.0196720Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mkeeps death and revival clocks through late presentation commands and room updates
+2026-11-28T03:46:25.0198868Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0199618Z 
+2026-11-28T03:46:25.0231308Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mdoes not animate a released model after an in-flight hit and miss
+2026-11-28T03:46:25.0233672Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0234400Z 
+2026-11-28T03:46:25.0235654Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mreuses unchanged assets, releases only the leaver, and releases the re-entry on teardown
+2026-11-28T03:46:25.0237222Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0237964Z 
+2026-11-28T03:46:25.0239176Z [90mstdout[2m | tests/ui/gojo-lifecycle.test.ts[2m > [22m[2mGojo entity lifecycle[2m > [22m[2mreplaces the model on a charId change and preserves the original stick and unknown fallback
+2026-11-28T03:46:25.0240400Z [22m[39m[b3d] scene-init { renderer: [32m''[39m, software: [33mfalse[39m, pixelRatio: [33m1[39m } round=-1 phase= 
+2026-11-28T03:46:25.0241036Z 
+2026-11-28T03:46:25.0241769Z  [32m✓[39m tests/ui/gojo-lifecycle.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 526[2mms[22m[39m
+2026-11-28T03:46:25.7515729Z [90mstdout[2m | tests/ui/battle3d.test.ts[2m > [22m[2mgllog 诊断日志[2m > [22m[2m记录事件并携带回合/阶段上下文
+2026-11-28T03:46:25.7516742Z [22m[39m[b3d] ctx-lost { renderer: [32m'test'[39m } round=3 phase=act 
+2026-11-28T03:46:25.7517124Z 
+2026-11-28T03:46:25.7520605Z  [32m✓[39m tests/ui/battle3d.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 40[2mms[22m[39m
+2026-11-28T03:46:26.7322553Z  [32m✓[39m tests/ui/battle-queue.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 18355[2mms[22m[39m
+2026-11-28T03:46:26.7324117Z    [33m[2m✓[22m[39m 队列播放[2m > [22mseq 幂等：重复推送同一批日志只演出一次 [33m965[2mms[22m[39m
+2026-11-28T03:46:26.7325382Z    [33m[2m✓[22m[39m 队列播放[2m > [22m簇内顺序：行动 fx 先播，伤害随后；多簇按序 [33m2083[2mms[22m[39m
+2026-11-28T03:46:26.7326548Z    [33m[2m✓[22m[39m 队列播放[2m > [22m大伊万链：爆炸先于逐目标结算演出（同簇顺序保留） [33m4252[2mms[22m[39m
+2026-11-28T03:46:26.7327710Z    [33m[2m✓[22m[39m 队列播放[2m > [22mAOE 分组：事件按段序播放且全部演出 [33m1108[2mms[22m[39m
+2026-11-28T03:46:26.7328874Z    [33m[2m✓[22m[39m 队列播放[2m > [22msetSpeed(4) 明显快于 setSpeed(1) [33m2309[2mms[22m[39m
+2026-11-28T03:46:26.7330110Z    [33m[2m✓[22m[39m 队列播放[2m > [22mskipCurrent 跳过当前簇，下一簇继续播放 [33m995[2mms[22m[39m
+2026-11-28T03:46:26.7331556Z    [33m[2m✓[22m[39m 队列播放[2m > [22m拥堵自动压缩：超过阈值进入 fast（丢弃低重要度事件） [33m1103[2mms[22m[39m
+2026-11-28T03:46:26.7333033Z    [33m[2m✓[22m[39m 队列播放[2m > [22m极端拥堵保留重大簇：淘汰/复活/大伊万不被积压丢弃（Phase D） [33m1755[2mms[22m[39m
+2026-11-28T03:46:26.7334295Z    [33m[2m✓[22m[39m 队列播放[2m > [22m极端拥堵保留致命一击簇（lethal damage 不被丢弃） [33m846[2mms[22m[39m
+2026-11-28T03:46:26.7335441Z    [33m[2m✓[22m[39m 队列播放[2m > [22m极端拥堵：丢弃最旧积压、保留最新事件（最新事件不丢演出） [33m1104[2mms[22m[39m
+2026-11-28T03:46:26.7336682Z    [33m[2m✓[22m[39m 队列播放[2m > [22minitFromLogs：重连补发的历史日志只推进游标，不回放特效 [33m687[2mms[22m[39m
+2026-11-28T03:46:26.7338160Z    [33m[2m✓[22m[39m 队列播放[2m > [22mdispose→revive：StrictMode 双调用兼容，游标保留不回放 [33m1031[2mms[22m[39m
+2026-11-28T03:46:26.8421318Z  [32m✓[39m tests/ui/announce-ui.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[90m 270[2mms[22m[39m
+2026-11-28T03:46:27.4876171Z  [32m✓[39m tests/ui/player-status.test.ts [2m([22m[2m10 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+2026-11-28T03:46:27.7263181Z  [32m✓[39m tests/ui/finale-gate.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[90m 38[2mms[22m[39m
+2026-11-28T03:46:28.4723433Z  [32m✓[39m tests/ui/throw-privacy.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[90m 89[2mms[22m[39m
+2026-11-28T03:46:28.7595815Z  [32m✓[39m tests/ui/skill-judge-ui.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[90m 132[2mms[22m[39m
+2026-11-28T03:46:29.3469796Z  [32m✓[39m tests/ui/exit-guard.test.tsx [2m([22m[2m1 test[22m[2m)[22m[90m 94[2mms[22m[39m
+2026-11-28T03:46:30.0100419Z  [32m✓[39m tests/ui/sfx.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+2026-11-28T03:46:30.0295750Z 
+2026-11-28T03:46:30.0322459Z [2m Test Files [22m [1m[32m50 passed[39m[22m[90m (50)[39m
+2026-11-28T03:46:30.0324565Z [2m      Tests [22m [1m[32m819 passed[39m[22m[90m (819)[39m
+2026-11-28T03:46:30.0325578Z [2m   Start at [22m 03:46:06
+2026-11-28T03:46:30.0327267Z [2m   Duration [22m 23.57s[2m (transform 1.79s, setup 0ms, collect 4.57s, tests 26.61s, environment 5.22s, prepare 2.82s)[22m
+2026-11-28T03:46:30.0328316Z 
+2026-11-28T03:46:30.0877969Z ##[group]Run npx tsc -p tsconfig.json
+2026-11-28T03:46:30.0878326Z [36;1mnpx tsc -p tsconfig.json[0m
+2026-11-28T03:46:30.0912011Z shell: /usr/bin/bash -e {0}
+2026-11-28T03:46:30.0912278Z ##[endgroup]
+2026-11-28T03:46:35.2956317Z ##[error]shared/src/characters/index.ts(898,18): error TS2339: Property 'towerWallBetween' does not exist on type 'Pick<GameLike, "roundNo" | "players" | "roomIds" | "roomMembers" | "isSameRoom" | "getStatus" | "hasStatus">'.
+2026-11-28T03:46:35.3592509Z ##[error]Process completed with exit code 2.
+2026-11-28T03:46:35.3764181Z Post job cleanup.
+2026-11-28T03:46:35.4665223Z [command]/usr/bin/git version
+2026-11-28T03:46:35.4712246Z git version 2.56.1
+2026-11-28T03:46:35.4751211Z Temporarily overriding HOME='/home/runner/work/_temp/495a91ae-c383-4782-9f6e-134efaa50adb' before making global git config changes
+2026-11-28T03:46:35.4752809Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T03:46:35.4756730Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BA-DIAN/BA-DIAN
+2026-11-28T03:46:35.4802046Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T03:46:35.4841128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T03:46:35.5267864Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T03:46:35.5326469Z http.https://github.com/.extraheader
+2026-11-28T03:46:35.5353468Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-28T03:46:35.5407581Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T03:46:35.5864512Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T03:46:35.5922315Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T03:46:35.6398085Z Cleaning up orphan processes
+2026-11-28T03:46:35.6756750Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

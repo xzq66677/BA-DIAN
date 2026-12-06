@@ -1,10 +1,11 @@
 import type { Game } from './engine.js';
 import { PROTOCOL_VERSION, type GameSnapshot } from './protocol.js';
-import { publicStatusEffects } from './statuses.js';
+import { publicStatusEffects, SEAL_KIND, sealEntries } from './statuses.js';
 
 /** Public state for clients and the test arena. Pending throw values stay in the engine. */
 export function serializeSnapshot(game: Game): GameSnapshot {
   const currentActor = game.currentActor();
+  const extra = currentActor ? game.extraActionsFor(currentActor) : [];
   const players = game.playerIds.map((pid) => {
     const p = game.players[pid];
     return {
@@ -16,7 +17,7 @@ export function serializeSnapshot(game: Game): GameSnapshot {
       char: { ...p.char }, // 判定历史（完整记录）单独剥离，只下发最近 3 条公开结果
       judgeStreak: game.judgeHistory(pid).slice(-3),
       /** 行动封印：公开信息（谁被封了什么行动），UI 据此置灰行动 */
-      actionLocks: (p.actionLocks ?? []).map((l) => ({ ...l })),
+      actionLocks: sealEntries(game.getStatus(pid, SEAL_KIND)).map((l) => ({ ...l })),
     };
   });
   return {
@@ -43,8 +44,9 @@ export function serializeSnapshot(game: Game): GameSnapshot {
     /** 技能内判定（马保国系）：进行中的出拳面板数据；非判定阶段为 null */
     judge: game.skillJudgeView(),
     /** 当前行动者由状态 / 在场角色提供的附加行动（服务端权威，客户端只展示） */
-    extraActions: game.extraActionViews(currentActor),
-    actionDisabledReasons: game.actionDisabledReasons(currentActor),
+    extraActions: game.extraActionViews(currentActor, extra),
+    actionDisabledReasons: game.actionDisabledReasons(currentActor, extra),
+    ...game.actionChoices(currentActor, extra),
     /** 二次判定（rps2）：当前子轮等待出拳的玩家 / 已提交玩家 / 已确定顺序前缀 / 子轮号 */
     orderGroup: game.currentOrderGroup(),
     orderSubmittedIds: [...game.orderSubmittedIds],

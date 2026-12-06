@@ -36,6 +36,7 @@ export default function Home({ onEnter, onArena }: {
 
   useEffect(() => {
     const off = net.onLobbyRooms(setRooms);
+    if (net.connected) void net.requestLobbyRooms();
     return off;
   }, []);
 

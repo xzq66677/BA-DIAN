@@ -1,0 +1,94 @@
+{
+  "desktop": {
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 166,
+      "triangles": 23844,
+      "geometries": 166,
+      "textures": 2
+    },
+    "map": {
+      "map": "floating-ruins",
+      "shot": "overview",
+      "rooms": [
+        {
+          "id": "R1",
+          "center": [
+            0,
+            0,
+            6.35
+          ],
+          "pending": false,
+          "slots": [
+            [
+              "P1-bbyx",
+              0
+            ]
+          ]
+        },
+        {
+          "id": "R2",
+          "center": [
+            5.939202219153681,
+            0,
+            -3.1749999999999985
+          ],
+          "pending": false,
+          "slots": [
+            [
+              "P2-wmh5",
+              0
+            ]
+          ]
+        },
+        {
+          "id": "R3",
+          "center": [
+            -5.939202219153678,
+            0,
+            -3.1750000000000025
+          ],
+          "pending": false,
+          "slots": [
+            [
+              "P3-54mw",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    "renderer": {
+      "calls": 166,
+      "triangles": 23844,
+      "geometries": 166,
+      "textures": 2
+    }
+  },
+  "mobile": {
+    "stats": {
+      "fx": 0,
+      "tweens": 0,
+      "walks": 0,
+      "entities": 3,
+      "rooms": 3,
+      "bodiesHidden": 0,
+      "calls": 167,
+      "triangles": 23844,
+      "geometries": 167,
+      "textures": 2
+    },
+    "renderer": {
+      "calls": 167,
+      "triangles": 23844,
+      "geometries": 167,
+      "textures": 2
+    }
+  },
+  "errors": []
+}

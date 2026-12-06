@@ -6,29 +6,15 @@
 
 > **实时地图（推荐）**：[docs/WORKTREE-LIVE.html](docs/WORKTREE-LIVE.html) — 打开即自动拉 GitHub API，
 > 实时显示远程分支、开放 PR、Issue 认领状态（无需 token，需联网）。
-> 静态快照：[docs/WORKTREE-MAP.html](docs/WORKTREE-MAP.html) — 2026-11-22 交互式树图。
-> 以下为 worktree 的文字版；以 `git worktree list` / `git branch -a` 实测为准。
+> 历史快照：[docs/WORKTREE-MAP.html](docs/WORKTREE-MAP.html) — 2026-11-22 交互式树图。
 
-### 活动 worktree（3 个）
+开始工作时用 Git 查看当前工作区、分支与本地保存的远程跟踪分支：
 
-| Worktree | 路径 | 分支 / HEAD | 任务 |
-|---|---|---|---|
-| 主工作区 | `D:\AI工作区\badian-game` | `feat/v6-hair-style` @ b358f356 | V6 全员低模发型增强层 |
-| 75a3 | `E:\zcode resource\.zcode\worktrees\75a3\badian-game` | `release/v6-map` @ 5190307 | V6 悬浮遗迹大版本 |
-| a926 | `E:\zcode resource\.zcode\worktrees\a926\badian-game` | detached @ 89360e2 | V3.0 基线检查点 |
-
-### 本地分支（12）
-
-`main`（主干/治理）、`feat/v6-hair-style`、`release/v6-map`、
-`feat/3d-battlefield-v4.2`（3D 战场）、`feat/bottom-chat-dock`（局内发言）、
-MAP 链：`feat/map101-stone-refinement`、`feat/map102-labels-danger`、
-`feat/map103-perf-sampling`、`feat/map105-edge-tests`、`feat/v5-floating-ruins`、
-`codex/v5-map-original-work`，以及 `docs/map-task-status`。
-
-### 远程分支（origin）
-
-`main`、`governance-setup`（认领机制 PR）、
-`fix/MMR12345-ivan-girl`、`feat/MMR12345-tie-round`。
+```bash
+git status --short --branch
+git worktree list
+git branch --all --verbose --verbose
+```
 
 ## 认领规则（防重复，必须遵守）
 
@@ -80,7 +66,7 @@ MAP 链：`feat/map101-stone-refinement`、`feat/map102-labels-danger`、
 
 ```bash
 npm install          # 安装依赖（Node >= 20，验证用 v24）
-npm test             # 615 项测试（含真实 Chromium E2E）
+npm test             # 全量测试（含真实 Chromium E2E）
 npm run build        # tsc + vite 构建
 npm run dev:server   # 游戏服务 :3100
 npm start            # 启动服务（systemd: badian）

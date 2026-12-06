@@ -88,6 +88,7 @@ registerActionPresentation('myCharacterSkill', {
 | 层 | 文件 | 键 | 职责 |
 |---|---|---|---|
 | 行动配置 | `client/src/battle/action-presentation.ts` | 服务端 `data.actionName` / 旧日志 `data.fx` | fx 名、manual/automatic、时长、是否重大事件 |
+| 通用事件演出 | `client/src/battle/presentation-registry.ts` | `BattleEvent.kind` | 队列节奏、音效、叠加层时长与 3D 场景命令 |
 | DOM 演出 | `client/src/battle/fx-overlays.tsx` + 角色 overlay | 结构化 `data.fx` | 2D/3D 共用中央 UI、手动输入、状态反馈 |
 | 3D 演出 | `client/src/battle3d/action-presenters.ts` + 角色 presenter | 结构化 `data.fx` | 将公开事件转换为场景命令 |
 | 角色视觉 | `client/src/battle3d/characters/index.ts` + 角色 rig | `charId` | 专属模型、材质、挂点和语义姿态 |
