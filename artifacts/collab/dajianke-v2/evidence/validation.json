@@ -1,0 +1,1438 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-28T04:04:11.314Z",
+  "asset": "dajianke-v2",
+  "provider": {
+    "name": "local-procedural",
+    "tripoCredentials": "MISSING",
+    "externalGenerationUsed": false
+  },
+  "file": {
+    "file": "model/dajianke-v2.glb",
+    "bytes": 1265264,
+    "megabytes": 1.265264,
+    "sha256": "59b1b8cbd92c439022f1f983362496ff107ce94b4f39e40e50dcdaacdad8e5f5",
+    "glbHeader": {
+      "magic": "glTF",
+      "version": 2,
+      "declaredLength": 1265264,
+      "fileLength": 1265264
+    }
+  },
+  "loaded": {
+    "bones": 24,
+    "boneNames": [
+      "Root",
+      "Pelvis",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "UpperArmL",
+      "ForearmL",
+      "HandL",
+      "UpperArmR",
+      "ForearmR",
+      "HandR",
+      "FingerTip",
+      "CollarL",
+      "CollarR",
+      "HaloPivot",
+      "ThighL",
+      "ShinL",
+      "FootL",
+      "ThighR",
+      "ShinR",
+      "FootR",
+      "CoatTailL",
+      "CoatTailR"
+    ],
+    "meshes": 12,
+    "skinnedMeshes": 12,
+    "skins": 12,
+    "jointsPerSkin": [
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24
+    ],
+    "triangles": 17690,
+    "vertices": 12276,
+    "materials": 12,
+    "pbrMaterials": [
+      "coal_green_trousers",
+      "cracked_leather",
+      "tarnished_brass",
+      "weathered_teal_coat",
+      "oxblood_lining",
+      "mustard_mending",
+      "sallow_skin",
+      "eye_white",
+      "mouth_and_eyes",
+      "greasy_black_hair",
+      "dirty_linen",
+      "black_iron"
+    ],
+    "loadedTextures": 48,
+    "embeddedImageDimensions": {
+      "map:128x128": 12,
+      "normalMap:64x64": 12,
+      "roughnessMap:64x64": 12,
+      "metalnessMap:64x64": 12
+    },
+    "maxSkinIndex": 23,
+    "minWeightSum": 1,
+    "maxWeightSum": 1,
+    "invalidWeights": 0,
+    "invalidSkinIndices": 0,
+    "restBounds": {
+      "min": [
+        -0.40331596134340675,
+        -1.4901161693448017e-9,
+        -0.3260548659524801
+      ],
+      "max": [
+        0.3990155274811197,
+        2.082612047396794,
+        0.5027177346443529
+      ],
+      "size": [
+        0.8023314888245264,
+        2.08261204888691,
+        0.828772600596833
+      ]
+    },
+    "gripSamples": [
+      {
+        "time": 0,
+        "distances": [
+          5.310529793689511e-11
+        ]
+      },
+      {
+        "time": 0.35200000762939454,
+        "distances": [
+          1.6720083595433977e-8
+        ]
+      },
+      {
+        "time": 0.7040000152587891,
+        "distances": [
+          5.99323568550858e-9
+        ]
+      },
+      {
+        "time": 1.0560000228881836,
+        "distances": [
+          4.748529680576041e-9
+        ]
+      },
+      {
+        "time": 1.4080000305175782,
+        "distances": [
+          4.4503867258072205e-10
+        ]
+      },
+      {
+        "time": 1.8040000391006468,
+        "distances": [
+          2.574377711006548e-9
+        ]
+      },
+      {
+        "time": 2.200000047683716,
+        "distances": [
+          5.898487254185625e-11
+        ]
+      }
+    ],
+    "maxGripError": 1.6720083595433977e-8,
+    "reverse": {
+      "sampleCount": 141,
+      "maxPositionError": 1.2319989362019612e-8,
+      "maxQuaternionError": 2.4564445505470545e-8,
+      "maxScaleError": 0
+    },
+    "ground": {
+      "dead": {
+        "sampleCount": 26,
+        "minY": -1.9371510229238e-9,
+        "maxPenetrationMeters": 1.9371510229238e-9
+      },
+      "reviveRise": {
+        "sampleCount": 26,
+        "minY": -1.9371510229238e-9,
+        "maxPenetrationMeters": 1.9371510229238e-9
+      }
+    },
+    "deadBounds": {
+      "min": [
+        -0.025818808693078822,
+        0.042449673790709574,
+        -0.3273732734536482
+      ],
+      "max": [
+        2.0417258983133575,
+        0.9138903773170612,
+        0.5027177346826366
+      ],
+      "size": [
+        2.0675447070064363,
+        0.8714407035263516,
+        0.8300910081362848
+      ]
+    },
+    "revivedBounds": {
+      "min": [
+        -0.40331596134340675,
+        -1.9371510229238e-9,
+        -0.46358905431801434
+      ],
+      "max": [
+        0.3990155274811197,
+        2.082612047246512,
+        0.5027177346826366
+      ],
+      "size": [
+        0.8023314888245264,
+        2.082612049183663,
+        0.9663067890006509
+      ]
+    },
+    "animations": [
+      {
+        "name": "idle",
+        "duration": 4,
+        "tracks": 11,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 2.9012970470532196e-8
+      },
+      {
+        "name": "walk",
+        "duration": 1,
+        "tracks": 17,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 2.778294971861328e-8
+      },
+      {
+        "name": "swing",
+        "duration": 2.200000047683716,
+        "tracks": 15,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 3.5676192333689016e-8
+      },
+      {
+        "name": "cast",
+        "duration": 2.700000047683716,
+        "tracks": 12,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 3.99884823032437e-8
+      },
+      {
+        "name": "flinch",
+        "duration": 0.75,
+        "tracks": 10,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 2.823192679635156e-8
+      },
+      {
+        "name": "dead",
+        "duration": 1.25,
+        "tracks": 6,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 2.997447956509802e-8
+      },
+      {
+        "name": "reviveRise",
+        "duration": 1.25,
+        "tracks": 6,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 2.997447956509802e-8
+      },
+      {
+        "name": "victory",
+        "duration": 2.799999952316284,
+        "tracks": 11,
+        "finite": true,
+        "targetsExist": true,
+        "maxQuaternionNormalizationError": 3.468943243767342e-8
+      }
+    ],
+    "rootTracks": [
+      {
+        "name": "idle",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "walk",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "swing",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "cast",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "flinch",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "dead",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "reviveRise",
+        "horizontalTravel": 0
+      },
+      {
+        "name": "victory",
+        "horizontalTravel": 0
+      }
+    ]
+  },
+  "sourceValidation": {
+    "clips": {
+      "idle": {
+        "duration": 4,
+        "tracks": 11
+      },
+      "walk": {
+        "duration": 1,
+        "tracks": 17
+      },
+      "swing": {
+        "duration": 2.2,
+        "tracks": 15
+      },
+      "cast": {
+        "duration": 2.7,
+        "tracks": 12
+      },
+      "flinch": {
+        "duration": 0.75,
+        "tracks": 10
+      },
+      "dead": {
+        "duration": 1.25,
+        "tracks": 6
+      },
+      "reviveRise": {
+        "duration": 1.25,
+        "tracks": 6
+      },
+      "victory": {
+        "duration": 2.8,
+        "tracks": 11
+      }
+    },
+    "restBounds": {
+      "min": [
+        -0.40331596136093123,
+        -2.7755575615628914e-17,
+        -0.32605484127998363
+      ],
+      "max": [
+        0.39901551604270935,
+        2.0826120376586914,
+        0.5027177333831787
+      ],
+      "size": [
+        0.8023314774036405,
+        2.0826120376586914,
+        0.8287725746631623
+      ]
+    },
+    "swingGripErrors": [
+      {
+        "time": 0,
+        "distances": [
+          5.310529793689511e-11
+        ]
+      },
+      {
+        "time": 0.35,
+        "distances": [
+          1.688350703688002e-8
+        ]
+      },
+      {
+        "time": 0.7,
+        "distances": [
+          6.406630392863377e-9
+        ]
+      },
+      {
+        "time": 1.05,
+        "distances": [
+          4.982673329489984e-9
+        ]
+      },
+      {
+        "time": 1.4,
+        "distances": [
+          4.653548102417915e-10
+        ]
+      },
+      {
+        "time": 1.8,
+        "distances": [
+          2.6580864731506892e-9
+        ]
+      },
+      {
+        "time": 2.2,
+        "distances": [
+          5.924361001774514e-11
+        ]
+      }
+    ],
+    "maxSwingGripError": 1.688350703688002e-8,
+    "reverse": {
+      "sampleCount": 21,
+      "maxPositionError": 1.1414107908835902e-8,
+      "maxQuaternionError": 2.2666353904909897e-8,
+      "maxScaleError": 0
+    },
+    "ground": {
+      "dead": {
+        "sampleCount": 26,
+        "minY": -4.470348813345737e-10,
+        "maxPenetrationMeters": 4.470348813345737e-10
+      },
+      "reviveRise": {
+        "sampleCount": 26,
+        "minY": -4.470348813345737e-10,
+        "maxPenetrationMeters": 4.470348813345737e-10
+      }
+    },
+    "deadBounds": {
+      "min": [
+        -0.025818806965900408,
+        0.04244968378936537,
+        -0.3273732928450246
+      ],
+      "max": [
+        2.041725888617285,
+        0.9138903793801538,
+        0.5027177334214625
+      ],
+      "size": [
+        2.0675446955831855,
+        0.8714406955907885,
+        0.8300910262664871
+      ]
+    },
+    "revivedBounds": {
+      "min": [
+        -0.40331596136093123,
+        -4.470348813345737e-10,
+        -0.46358906870012606
+      ],
+      "max": [
+        0.39901551604270935,
+        2.0826120375084103,
+        0.5027177334214625
+      ],
+      "size": [
+        0.8023314774036405,
+        2.082612037955445,
+        0.9663068021215886
+      ]
+    },
+    "renderer": {
+      "calls": 62,
+      "triangles": 39940,
+      "geometries": 51,
+      "textures": 53
+    }
+  },
+  "mobile": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 489.515625,
+      "top": 0,
+      "right": 390,
+      "bottom": 489.515625,
+      "left": 0
+    }
+  },
+  "pageErrors": [],
+  "checks": [
+    {
+      "name": "GLB 2 header and declared length",
+      "passed": true,
+      "details": {
+        "magic": "glTF",
+        "version": 2,
+        "declaredLength": 1265264,
+        "fileLength": 1265264
+      }
+    },
+    {
+      "name": "All glTF resources embedded",
+      "passed": true,
+      "details": {
+        "buffers": 1,
+        "images": 36
+      }
+    },
+    {
+      "name": "GLB under 4 MiB",
+      "passed": true,
+      "details": {
+        "bytes": 1265264,
+        "megabytes": 1.265264
+      }
+    },
+    {
+      "name": "Triangle budget under 65000",
+      "passed": true,
+      "details": {
+        "triangles": 17690
+      }
+    },
+    {
+      "name": "Expected animation set",
+      "passed": true,
+      "details": [
+        "idle",
+        "walk",
+        "swing",
+        "cast",
+        "flinch",
+        "dead",
+        "reviveRise",
+        "victory"
+      ]
+    },
+    {
+      "name": "Humanoid skeleton and signature nodes",
+      "passed": true,
+      "details": {
+        "bones": 24
+      }
+    },
+    {
+      "name": "All meshes skinned with complete joint sets",
+      "passed": true,
+      "details": {
+        "meshes": 12,
+        "skinnedMeshes": 12,
+        "jointsPerSkin": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ]
+      }
+    },
+    {
+      "name": "Skin indices and normalized weights valid",
+      "passed": true,
+      "details": {
+        "bones": 24,
+        "boneNames": [
+          "Root",
+          "Pelvis",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "UpperArmL",
+          "ForearmL",
+          "HandL",
+          "UpperArmR",
+          "ForearmR",
+          "HandR",
+          "FingerTip",
+          "CollarL",
+          "CollarR",
+          "HaloPivot",
+          "ThighL",
+          "ShinL",
+          "FootL",
+          "ThighR",
+          "ShinR",
+          "FootR",
+          "CoatTailL",
+          "CoatTailR"
+        ],
+        "meshes": 12,
+        "skinnedMeshes": 12,
+        "skins": 12,
+        "jointsPerSkin": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "triangles": 17690,
+        "vertices": 12276,
+        "materials": 12,
+        "pbrMaterials": [
+          "coal_green_trousers",
+          "cracked_leather",
+          "tarnished_brass",
+          "weathered_teal_coat",
+          "oxblood_lining",
+          "mustard_mending",
+          "sallow_skin",
+          "eye_white",
+          "mouth_and_eyes",
+          "greasy_black_hair",
+          "dirty_linen",
+          "black_iron"
+        ],
+        "loadedTextures": 48,
+        "embeddedImageDimensions": {
+          "map:128x128": 12,
+          "normalMap:64x64": 12,
+          "roughnessMap:64x64": 12,
+          "metalnessMap:64x64": 12
+        },
+        "maxSkinIndex": 23,
+        "minWeightSum": 1,
+        "maxWeightSum": 1,
+        "invalidWeights": 0,
+        "invalidSkinIndices": 0,
+        "restBounds": {
+          "min": [
+            -0.40331596134340675,
+            -1.4901161693448017e-9,
+            -0.3260548659524801
+          ],
+          "max": [
+            0.3990155274811197,
+            2.082612047396794,
+            0.5027177346443529
+          ],
+          "size": [
+            0.8023314888245264,
+            2.08261204888691,
+            0.828772600596833
+          ]
+        },
+        "gripSamples": [
+          {
+            "time": 0,
+            "distances": [
+              5.310529793689511e-11
+            ]
+          },
+          {
+            "time": 0.35200000762939454,
+            "distances": [
+              1.6720083595433977e-8
+            ]
+          },
+          {
+            "time": 0.7040000152587891,
+            "distances": [
+              5.99323568550858e-9
+            ]
+          },
+          {
+            "time": 1.0560000228881836,
+            "distances": [
+              4.748529680576041e-9
+            ]
+          },
+          {
+            "time": 1.4080000305175782,
+            "distances": [
+              4.4503867258072205e-10
+            ]
+          },
+          {
+            "time": 1.8040000391006468,
+            "distances": [
+              2.574377711006548e-9
+            ]
+          },
+          {
+            "time": 2.200000047683716,
+            "distances": [
+              5.898487254185625e-11
+            ]
+          }
+        ],
+        "maxGripError": 1.6720083595433977e-8,
+        "reverse": {
+          "sampleCount": 141,
+          "maxPositionError": 1.2319989362019612e-8,
+          "maxQuaternionError": 2.4564445505470545e-8,
+          "maxScaleError": 0
+        },
+        "ground": {
+          "dead": {
+            "sampleCount": 26,
+            "minY": -1.9371510229238e-9,
+            "maxPenetrationMeters": 1.9371510229238e-9
+          },
+          "reviveRise": {
+            "sampleCount": 26,
+            "minY": -1.9371510229238e-9,
+            "maxPenetrationMeters": 1.9371510229238e-9
+          }
+        },
+        "deadBounds": {
+          "min": [
+            -0.025818808693078822,
+            0.042449673790709574,
+            -0.3273732734536482
+          ],
+          "max": [
+            2.0417258983133575,
+            0.9138903773170612,
+            0.5027177346826366
+          ],
+          "size": [
+            2.0675447070064363,
+            0.8714407035263516,
+            0.8300910081362848
+          ]
+        },
+        "revivedBounds": {
+          "min": [
+            -0.40331596134340675,
+            -1.9371510229238e-9,
+            -0.46358905431801434
+          ],
+          "max": [
+            0.3990155274811197,
+            2.082612047246512,
+            0.5027177346826366
+          ],
+          "size": [
+            0.8023314888245264,
+            2.082612049183663,
+            0.9663067890006509
+          ]
+        },
+        "animations": [
+          {
+            "name": "idle",
+            "duration": 4,
+            "tracks": 11,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 2.9012970470532196e-8
+          },
+          {
+            "name": "walk",
+            "duration": 1,
+            "tracks": 17,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 2.778294971861328e-8
+          },
+          {
+            "name": "swing",
+            "duration": 2.200000047683716,
+            "tracks": 15,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 3.5676192333689016e-8
+          },
+          {
+            "name": "cast",
+            "duration": 2.700000047683716,
+            "tracks": 12,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 3.99884823032437e-8
+          },
+          {
+            "name": "flinch",
+            "duration": 0.75,
+            "tracks": 10,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 2.823192679635156e-8
+          },
+          {
+            "name": "dead",
+            "duration": 1.25,
+            "tracks": 6,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 2.997447956509802e-8
+          },
+          {
+            "name": "reviveRise",
+            "duration": 1.25,
+            "tracks": 6,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 2.997447956509802e-8
+          },
+          {
+            "name": "victory",
+            "duration": 2.799999952316284,
+            "tracks": 11,
+            "finite": true,
+            "targetsExist": true,
+            "maxQuaternionNormalizationError": 3.468943243767342e-8
+          }
+        ],
+        "rootTracks": [
+          {
+            "name": "idle",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "walk",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "swing",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "cast",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "flinch",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "dead",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "reviveRise",
+            "horizontalTravel": 0
+          },
+          {
+            "name": "victory",
+            "horizontalTravel": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Animation tracks finite and targets exist",
+      "passed": true,
+      "details": [
+        {
+          "name": "idle",
+          "duration": 4,
+          "tracks": 11,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 2.9012970470532196e-8
+        },
+        {
+          "name": "walk",
+          "duration": 1,
+          "tracks": 17,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 2.778294971861328e-8
+        },
+        {
+          "name": "swing",
+          "duration": 2.200000047683716,
+          "tracks": 15,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 3.5676192333689016e-8
+        },
+        {
+          "name": "cast",
+          "duration": 2.700000047683716,
+          "tracks": 12,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 3.99884823032437e-8
+        },
+        {
+          "name": "flinch",
+          "duration": 0.75,
+          "tracks": 10,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 2.823192679635156e-8
+        },
+        {
+          "name": "dead",
+          "duration": 1.25,
+          "tracks": 6,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 2.997447956509802e-8
+        },
+        {
+          "name": "reviveRise",
+          "duration": 1.25,
+          "tracks": 6,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 2.997447956509802e-8
+        },
+        {
+          "name": "victory",
+          "duration": 2.799999952316284,
+          "tracks": 11,
+          "finite": true,
+          "targetsExist": true,
+          "maxQuaternionNormalizationError": 3.468943243767342e-8
+        }
+      ]
+    },
+    {
+      "name": "No horizontal root motion",
+      "passed": true,
+      "details": [
+        {
+          "name": "idle",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "walk",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "swing",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "cast",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "flinch",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "dead",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "reviveRise",
+          "horizontalTravel": 0
+        },
+        {
+          "name": "victory",
+          "horizontalTravel": 0
+        }
+      ]
+    },
+    {
+      "name": "PBR maps present on all model materials",
+      "passed": true,
+      "details": [
+        "coal_green_trousers",
+        "cracked_leather",
+        "tarnished_brass",
+        "weathered_teal_coat",
+        "oxblood_lining",
+        "mustard_mending",
+        "sallow_skin",
+        "eye_white",
+        "mouth_and_eyes",
+        "greasy_black_hair",
+        "dirty_linen",
+        "black_iron"
+      ]
+    },
+    {
+      "name": "Rest pose grounded and upright",
+      "passed": true,
+      "details": {
+        "min": [
+          -0.40331596134340675,
+          -1.4901161693448017e-9,
+          -0.3260548659524801
+        ],
+        "max": [
+          0.3990155274811197,
+          2.082612047396794,
+          0.5027177346443529
+        ],
+        "size": [
+          0.8023314888245264,
+          2.08261204888691,
+          0.828772600596833
+        ]
+      }
+    },
+    {
+      "name": "Right-hand pointing finger stays attached",
+      "passed": true,
+      "details": [
+        {
+          "time": 0,
+          "distances": [
+            5.310529793689511e-11
+          ]
+        },
+        {
+          "time": 0.35200000762939454,
+          "distances": [
+            1.6720083595433977e-8
+          ]
+        },
+        {
+          "time": 0.7040000152587891,
+          "distances": [
+            5.99323568550858e-9
+          ]
+        },
+        {
+          "time": 1.0560000228881836,
+          "distances": [
+            4.748529680576041e-9
+          ]
+        },
+        {
+          "time": 1.4080000305175782,
+          "distances": [
+            4.4503867258072205e-10
+          ]
+        },
+        {
+          "time": 1.8040000391006468,
+          "distances": [
+            2.574377711006548e-9
+          ]
+        },
+        {
+          "time": 2.200000047683716,
+          "distances": [
+            5.898487254185625e-11
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Revive is exact reverse of death",
+      "passed": true,
+      "details": {
+        "sampleCount": 141,
+        "maxPositionError": 1.2319989362019612e-8,
+        "maxQuaternionError": 2.4564445505470545e-8,
+        "maxScaleError": 0
+      }
+    },
+    {
+      "name": "Death and revive do not penetrate ground",
+      "passed": true,
+      "details": {
+        "dead": {
+          "sampleCount": 26,
+          "minY": -1.9371510229238e-9,
+          "maxPenetrationMeters": 1.9371510229238e-9
+        },
+        "reviveRise": {
+          "sampleCount": 26,
+          "minY": -1.9371510229238e-9,
+          "maxPenetrationMeters": 1.9371510229238e-9
+        }
+      }
+    },
+    {
+      "name": "Source preview validation matches exported behavior",
+      "passed": true,
+      "details": {
+        "clips": {
+          "idle": {
+            "duration": 4,
+            "tracks": 11
+          },
+          "walk": {
+            "duration": 1,
+            "tracks": 17
+          },
+          "swing": {
+            "duration": 2.2,
+            "tracks": 15
+          },
+          "cast": {
+            "duration": 2.7,
+            "tracks": 12
+          },
+          "flinch": {
+            "duration": 0.75,
+            "tracks": 10
+          },
+          "dead": {
+            "duration": 1.25,
+            "tracks": 6
+          },
+          "reviveRise": {
+            "duration": 1.25,
+            "tracks": 6
+          },
+          "victory": {
+            "duration": 2.8,
+            "tracks": 11
+          }
+        },
+        "restBounds": {
+          "min": [
+            -0.40331596136093123,
+            -2.7755575615628914e-17,
+            -0.32605484127998363
+          ],
+          "max": [
+            0.39901551604270935,
+            2.0826120376586914,
+            0.5027177333831787
+          ],
+          "size": [
+            0.8023314774036405,
+            2.0826120376586914,
+            0.8287725746631623
+          ]
+        },
+        "swingGripErrors": [
+          {
+            "time": 0,
+            "distances": [
+              5.310529793689511e-11
+            ]
+          },
+          {
+            "time": 0.35,
+            "distances": [
+              1.688350703688002e-8
+            ]
+          },
+          {
+            "time": 0.7,
+            "distances": [
+              6.406630392863377e-9
+            ]
+          },
+          {
+            "time": 1.05,
+            "distances": [
+              4.982673329489984e-9
+            ]
+          },
+          {
+            "time": 1.4,
+            "distances": [
+              4.653548102417915e-10
+            ]
+          },
+          {
+            "time": 1.8,
+            "distances": [
+              2.6580864731506892e-9
+            ]
+          },
+          {
+            "time": 2.2,
+            "distances": [
+              5.924361001774514e-11
+            ]
+          }
+        ],
+        "maxSwingGripError": 1.688350703688002e-8,
+        "reverse": {
+          "sampleCount": 21,
+          "maxPositionError": 1.1414107908835902e-8,
+          "maxQuaternionError": 2.2666353904909897e-8,
+          "maxScaleError": 0
+        },
+        "ground": {
+          "dead": {
+            "sampleCount": 26,
+            "minY": -4.470348813345737e-10,
+            "maxPenetrationMeters": 4.470348813345737e-10
+          },
+          "reviveRise": {
+            "sampleCount": 26,
+            "minY": -4.470348813345737e-10,
+            "maxPenetrationMeters": 4.470348813345737e-10
+          }
+        },
+        "deadBounds": {
+          "min": [
+            -0.025818806965900408,
+            0.04244968378936537,
+            -0.3273732928450246
+          ],
+          "max": [
+            2.041725888617285,
+            0.9138903793801538,
+            0.5027177334214625
+          ],
+          "size": [
+            2.0675446955831855,
+            0.8714406955907885,
+            0.8300910262664871
+          ]
+        },
+        "revivedBounds": {
+          "min": [
+            -0.40331596136093123,
+            -4.470348813345737e-10,
+            -0.46358906870012606
+          ],
+          "max": [
+            0.39901551604270935,
+            2.0826120375084103,
+            0.5027177334214625
+          ],
+          "size": [
+            0.8023314774036405,
+            2.082612037955445,
+            0.9663068021215886
+          ]
+        },
+        "renderer": {
+          "calls": 62,
+          "triangles": 39940,
+          "geometries": 51,
+          "textures": 53
+        }
+      }
+    },
+    {
+      "name": "Preview control plays idle",
+      "passed": true,
+      "details": {
+        "current": "idle",
+        "time": 1.103599999999627
+      }
+    },
+    {
+      "name": "Preview control plays walk",
+      "passed": true,
+      "details": {
+        "current": "walk",
+        "time": 0.43909999999962745
+      }
+    },
+    {
+      "name": "Preview control plays swing",
+      "passed": true,
+      "details": {
+        "current": "swing",
+        "time": 0.42420000000111757
+      }
+    },
+    {
+      "name": "Preview control plays cast",
+      "passed": true,
+      "details": {
+        "current": "cast",
+        "time": 0
+      }
+    },
+    {
+      "name": "Preview control plays flinch",
+      "passed": true,
+      "details": {
+        "current": "flinch",
+        "time": 0
+      }
+    },
+    {
+      "name": "Preview control plays dead",
+      "passed": true,
+      "details": {
+        "current": "dead",
+        "time": 0
+      }
+    },
+    {
+      "name": "Preview control plays reviveRise",
+      "passed": true,
+      "details": {
+        "current": "reviveRise",
+        "time": 0
+      }
+    },
+    {
+      "name": "Preview control plays victory",
+      "passed": true,
+      "details": {
+        "current": "victory",
+        "time": 0.4649000000003725
+      }
+    },
+    {
+      "name": "One-shot swing returns to idle",
+      "passed": true
+    },
+    {
+      "name": "Timeline scrubbing seeks current clip",
+      "passed": true
+    },
+    {
+      "name": "390px mobile layout has no horizontal overflow",
+      "passed": true,
+      "details": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 489.515625,
+          "top": 0,
+          "right": 390,
+          "bottom": 489.515625,
+          "left": 0
+        }
+      }
+    },
+    {
+      "name": "Evidence screenshots saved",
+      "passed": true,
+      "details": [
+        {
+          "file": "evidence/preview-idle.png",
+          "bytes": 325259
+        },
+        {
+          "file": "evidence/preview-face.png",
+          "bytes": 853069
+        },
+        {
+          "file": "evidence/preview-back.png",
+          "bytes": 364305
+        },
+        {
+          "file": "evidence/preview-walk.png",
+          "bytes": 346889
+        },
+        {
+          "file": "evidence/preview-swing-windup.png",
+          "bytes": 502895
+        },
+        {
+          "file": "evidence/preview-swing-sweep.png",
+          "bytes": 528065
+        },
+        {
+          "file": "evidence/preview-cast.png",
+          "bytes": 481837
+        },
+        {
+          "file": "evidence/preview-flinch.png",
+          "bytes": 332347
+        },
+        {
+          "file": "evidence/preview-victory.png",
+          "bytes": 330802
+        },
+        {
+          "file": "evidence/preview-dead.png",
+          "bytes": 332920
+        },
+        {
+          "file": "evidence/preview-revive.png",
+          "bytes": 340037
+        },
+        {
+          "file": "evidence/preview-mobile-390.png",
+          "bytes": 340169
+        }
+      ]
+    },
+    {
+      "name": "No browser page errors",
+      "passed": true,
+      "details": []
+    }
+  ],
+  "summary": {
+    "passed": 29,
+    "total": 29,
+    "passedAll": true
+  },
+  "evidence": [
+    {
+      "file": "evidence/preview-idle.png",
+      "bytes": 325259
+    },
+    {
+      "file": "evidence/preview-face.png",
+      "bytes": 853069
+    },
+    {
+      "file": "evidence/preview-back.png",
+      "bytes": 364305
+    },
+    {
+      "file": "evidence/preview-walk.png",
+      "bytes": 346889
+    },
+    {
+      "file": "evidence/preview-swing-windup.png",
+      "bytes": 502895
+    },
+    {
+      "file": "evidence/preview-swing-sweep.png",
+      "bytes": 528065
+    },
+    {
+      "file": "evidence/preview-cast.png",
+      "bytes": 481837
+    },
+    {
+      "file": "evidence/preview-flinch.png",
+      "bytes": 332347
+    },
+    {
+      "file": "evidence/preview-victory.png",
+      "bytes": 330802
+    },
+    {
+      "file": "evidence/preview-dead.png",
+      "bytes": 332920
+    },
+    {
+      "file": "evidence/preview-revive.png",
+      "bytes": 340037
+    },
+    {
+      "file": "evidence/preview-mobile-390.png",
+      "bytes": 340169
+    }
+  ]
+}

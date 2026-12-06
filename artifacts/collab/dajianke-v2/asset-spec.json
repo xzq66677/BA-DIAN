@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "displayName": "大贱客",
+  "suggestedCharId": "dajianke",
+  "visualId": "dajianke-v2",
+  "workScope": "visual-asset-only",
+  "provider": {
+    "name": "local-procedural",
+    "externalGenerationUsed": false,
+    "paidTaskIds": [],
+    "note": "Original local procedural character. No Tripo task, third-party mesh, or external texture was used."
+  },
+  "source": "preview/dajianke-v2.js",
+  "generatedAsset": "model/dajianke-v2.glb",
+  "sha256": "59b1b8cbd92c439022f1f983362496ff107ce94b4f39e40e50dcdaacdad8e5f5",
+  "bytes": 1265264,
+  "validation": "evidence/validation.json",
+  "preview": "preview/index.html",
+  "assetOrigin": "Original procedural mesh, embedded PBR maps, skeleton, and animation; no third-party mesh or texture inputs.",
+  "artDirection": {
+    "silhouette": "Hunched, gaunt, sharp-nosed itinerant lawyer with an elongated right arm, high collar, asymmetric boots, and a broken brass-and-iron fragment halo.",
+    "face": "Greasy swept-back hair spikes, uneven eyes, arched brow, long nose, crooked mouth, and a single gold tooth.",
+    "costume": "Weathered teal coat, wine-red lining, mustard mending patches, dirty linen wrappings, belt, and hanging curse tags.",
+    "props": "Rolled scroll in the left hand; oversized pointing finger on the right; segmented broken halo and paper tags behind the shoulders.",
+    "motion": "Hunched breathing, limping walk, theatrical accusation point, curse-halo pulse, hit recoil, grounded fall, and sly victory pose.",
+    "gameplay": "swing visualizes insult/pointing. cast visualizes damage attraction through the accelerating fragment halo. Rules and damage transfer remain authoritative engine behavior."
+  },
+  "standardization": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "height": 2.082612,
+    "width": 0.802331,
+    "depth": 0.828773,
+    "footY": 0,
+    "pivot": "ground center under Root",
+    "rootMotion": false,
+    "coordinateNote": "All clips are in place. dead rotates and lifts Root for a grounded fall without horizontal travel.",
+    "compression": "None",
+    "externalResources": false
+  },
+  "rig": {
+    "type": "glTF SkinnedMesh skeleton with baked TRS animation tracks",
+    "bones": 24,
+    "invalidSkinWeights": 0,
+    "invalidSkinIndices": 0,
+    "anchors": {
+      "root": "Root",
+      "pelvis": "Pelvis",
+      "spine": "Spine",
+      "chest": "Chest",
+      "head": "Head",
+      "leftHand": "HandL",
+      "rightHand": "HandR",
+      "rightFingerTip": "FingerTip",
+      "haloPivot": "HaloPivot",
+      "coatTailLeft": "CoatTailL",
+      "coatTailRight": "CoatTailR",
+      "collarLeft": "CollarL",
+      "collarRight": "CollarR"
+    },
+    "binding": "Arms and legs use continuous three-bone skinning. Rigid parts use one normalized joint weight. FingerTip follows HandR; HaloPivot follows Chest."
+  },
+  "clips": [
+    { "name": "idle", "seconds": 4, "loop": true, "semantic": "hunched breathing, head twitch, coat sway, slow halo rotation" },
+    { "name": "walk", "seconds": 1, "loop": true, "semantic": "in-place asymmetric limp with long right-arm swing" },
+    { "name": "swing", "seconds": 2.2, "loop": false, "semantic": "insult: coil, elongated right-arm accusation point, torso lean, recovery" },
+    { "name": "cast", "seconds": 2.7, "loop": false, "semantic": "damage attraction: arms spread, halo accelerates and expands" },
+    { "name": "flinch", "seconds": 0.75, "loop": false, "semantic": "neck recoil, backward weight shift, cloth and halo lag" },
+    { "name": "dead", "seconds": 1.25, "loop": false, "semantic": "grounded sideways elimination fall" },
+    { "name": "reviveRise", "seconds": 1.25, "loop": false, "semantic": "exact reverse of dead" },
+    { "name": "victory", "seconds": 2.8, "loop": false, "semantic": "long right arm raised, halo rotating, sly finish" }
+  ],
+  "budget": {
+    "bytes": 1265264,
+    "megabytes": 1.265264,
+    "triangles": 17690,
+    "vertices": 12276,
+    "meshes": 12,
+    "modelDrawCalls": 12,
+    "materials": 12,
+    "pbrMaterials": 12,
+    "loadedTextures": 48,
+    "targetBytes": 4194304,
+    "targetTriangles": 65000,
+    "targetModelDrawCalls": 20
+  },
+  "integration": {
+    "loader": "Three.js GLTFLoader",
+    "root": "gltf.scene",
+    "animations": "gltf.animations with AnimationMixer",
+    "recommendedLoopingClips": ["idle", "walk"],
+    "recommendedOneShotClips": ["swing", "cast", "flinch", "dead", "reviveRise", "victory"],
+    "characterRigMapping": {
+      "idle": "idle",
+      "walk": "walk",
+      "attackSwing": "swing",
+      "cast": "cast",
+      "flinch": "flinch",
+      "dead": "dead",
+      "reviveRise": "reviveRise",
+      "cheer": "victory"
+    },
+    "renderer": "sRGB output, ACES Filmic tone mapping, optional environment and shadows",
+    "runtimeRegistration": "Not performed; production CharacterRig integration remains a separate task."
+  },
+  "validationSummary": {
+    "passed": 29,
+    "total": 29,
+    "passedAll": true,
+    "rightFingerAttachmentMaxErrorMeters": 1.6720083595433977e-8,
+    "deathReviveSamples": 141,
+    "deathReviveMaxPositionError": 1.2319987362016112e-8,
+    "deathReviveMaxQuaternionError": 2.4564445505470545e-8,
+    "maxGroundPenetrationMeters": 1.9371510229238e-9,
+    "mobileViewport": "390x844",
+    "browserPageErrors": 0
+  },
+  "limitations": [
+    "Polished procedural stylization, not a photorealistic scan or externally generated character.",
+    "No external generation service or paid task was used.",
+    "The swing and cast clips are visual only; insult counting, damage attraction, and elimination rules are not included.",
+    "Runtime registration, asynchronous production loading, and CharacterRig integration are intentionally excluded."
+  ]
+}
