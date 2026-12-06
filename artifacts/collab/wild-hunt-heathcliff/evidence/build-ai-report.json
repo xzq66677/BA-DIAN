@@ -1,0 +1,20 @@
+{
+  "exported": {
+    "file": "model/wild-hunt-heathcliff-ai.glb",
+    "bytes": 27095460,
+    "sha256": "d74c289a9644daf5126ba6736f295f29fa0af352e15a43d4ea75043a6bebb27c"
+  },
+  "sha256": "d74c289a9644daf5126ba6736f295f29fa0af352e15a43d4ea75043a6bebb27c",
+  "validationErrors": [],
+  "shots": [
+    "idle",
+    "mount",
+    "mountedAttack",
+    "dismount",
+    "attackSwing",
+    "dead"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

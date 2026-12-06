@@ -1,0 +1,79 @@
+{
+  "errors": [],
+  "stats": {
+    "triangles": 796902,
+    "vertices": 526094,
+    "meshes": 2,
+    "materials": 2,
+    "height": 1.85,
+    "clips": [
+      {
+        "name": "idle",
+        "duration": 3.2
+      },
+      {
+        "name": "walk",
+        "duration": 1.4
+      },
+      {
+        "name": "mount",
+        "duration": 1.7
+      },
+      {
+        "name": "dismount",
+        "duration": 1.6
+      },
+      {
+        "name": "mountedAttack",
+        "duration": 1.5
+      },
+      {
+        "name": "attackSwing",
+        "duration": 1
+      },
+      {
+        "name": "flinch",
+        "duration": 0.7
+      },
+      {
+        "name": "dead",
+        "duration": 1.6
+      },
+      {
+        "name": "reviveRise",
+        "duration": 1.6
+      },
+      {
+        "name": "cheer",
+        "duration": 1.4
+      }
+    ]
+  },
+  "checks": {
+    "chargeSamples": [
+      0,
+      0.0964,
+      0.1993,
+      0.3439,
+      0.4886,
+      0.6332,
+      0.8057,
+      1.02,
+      1.2343,
+      1.4486,
+      1.7105,
+      1.9962,
+      2.2819,
+      2.4268,
+      2.55
+    ],
+    "chargeDelta": 2.55,
+    "ground": {
+      "idle": 0,
+      "mount": 0,
+      "mountedAttack": 0,
+      "dismount": 0,
+      "dead": 0
+    }
+  }
+}

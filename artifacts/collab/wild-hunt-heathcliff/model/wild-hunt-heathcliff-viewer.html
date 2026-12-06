@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>希斯克利夫·狂猎 · GLB</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #0b0b0e; color: #efe6dd; }
+    header { padding: 18px 24px; border-bottom: 1px solid #3a2025; }
+    h1 { margin: 0; font: 500 22px Georgia, serif; }
+    .meta { margin-top: 6px; color: #a9908a; font-size: 12px; }
+    model-viewer { width: 100%; height: 70vh; background: #121014; --poster-color: transparent; }
+    .help { padding: 12px 24px 28px; color: #a9908a; font-size: 12px; line-height: 1.7; }
+    code { color: #e08d7e; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>希斯克利夫 · 狂猎 / Wild Hunt Heathcliff</h1>
+    <div class="meta">wild-hunt-heathcliff-v2 · GLB 2.63 MB · 57,316 三角面 · 10 动画 · 独眼 + 杜拉罕幽马</div>
+  </header>
+  <model-viewer
+    src="./wild-hunt-heathcliff.glb"
+    alt="希斯克利夫·狂猎与杜拉罕幽马三维模型"
+    camera-controls touch-action="pan-y" auto-rotate
+    shadow-intensity="1" exposure="1.1" environment-image="neutral">
+  </model-viewer>
+  <div class="help">
+    动画：<code>idle</code> · <code>walk</code> · <code>mount</code>（上马）· <code>dismount</code>（下马）·
+    <code>mountedAttack</code>（上马攻击，附带位移 2.55 m，读取 <code>ChargeOffset.position.z</code>）·
+    <code>attackSwing</code> · <code>flinch</code> · <code>dead</code> · <code>reviveRise</code> · <code>cheer</code>。
+    完整预览与逐帧检查见 <code>../preview/index.html</code>（通过本地 vite 服务打开）。
+  </div>
+</body>
+</html>

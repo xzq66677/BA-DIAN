@@ -1,0 +1,48 @@
+{
+  "asset": "wild-hunt-heathcliff",
+  "visualId": "wild-hunt-heathcliff-v1",
+  "suggestedCharId": "wild-hunt-heathcliff",
+  "source": {
+    "referenceImage": "clipboard-2026-11-26T11-28-40-004Z-3197245b.png (用户提供)",
+    "wiki": "https://limbuscompany.huijiwiki.com/wiki/希斯克利夫狂猎",
+    "concept": "边狱巴士 · 希斯克利夫·狂猎 — 被愤怒与复仇支配的狂猎者，骑乘幽马「杜拉罕」追猎呼啸山庄。",
+    "style": "程序化低多边形风格化资产（非照片写实扫描）；与项目 procedural 角色风格一致"
+  },
+  "contract": {
+    "units": "meters",
+    "upAxis": "+Y",
+    "forwardAxis": "+Z",
+    "footY": 0,
+    "pivot": "脚底中心，无根运动（位移通过 presenter 对挂载点做变换，不烘进骨骼位姿）",
+    "textures": "内嵌 CanvasTexture，无外部贴图请求",
+    "budget": {
+      "glbMaxBytes": 4194304,
+      "trianglesMax": 65000,
+      "targetTriangles": 40000
+    }
+  },
+  "features": {
+    "oneEye": "独眼：左眼为发光猩红义眼/燃烬眼，右眼被凌乱棕黑发型与疤痕遮挡，保留用户要求",
+    "horse": "马要素：杜拉罕幽马为独立骨骼 rig，可单独待机；骑乘态由 mount/mountedAttack 动画体现",
+    "signature": ["红荆棘披挂（背后血色荆棘束）", "长风衣+皮带+锁链", "玻璃碎片长剑", "棺材意象"]
+  },
+  "clips": [
+    { "name": "idle", "semantic": "idle", "duration": 4, "loop": true, "note": "骑手下马待机，杜拉罕在旁呼吸" },
+    { "name": "walk", "semantic": "walk", "duration": 1, "loop": true, "note": "骑手行走循环" },
+    { "name": "mount", "semantic": "custom:mount", "duration": 1.6, "loop": false, "note": "上马动作：踏镫→翻身→落座，末帧保持骑乘姿态" },
+    { "name": "dismount", "semantic": "custom:dismount", "duration": 1.5, "loop": false, "note": "下马动作：支撑→跨腿→落地，末帧回到地面待机姿态" },
+    { "name": "mountedAttack", "semantic": "custom:mountedAttack", "duration": 1.4, "loop": false, "note": "上马攻击附带位移：杜拉罕前冲 + 骑手挥剑；位移由 Root.position 轨道提供，供 presenter 读取" },
+    { "name": "attackSwing", "semantic": "attackSwing", "duration": 1.0, "loop": false, "note": "下马挥剑（通用攻击语义）" },
+    { "name": "flinch", "semantic": "flinch", "duration": 0.7, "loop": false },
+    { "name": "dead", "semantic": "dead", "duration": 1.4, "loop": false },
+    { "name": "reviveRise", "semantic": "reviveRise", "duration": 1.4, "loop": false },
+    { "name": "cheer", "semantic": "cheer", "duration": 1.2, "loop": false }
+  ],
+  "attachmentPoints": {
+    "saddle": "杜拉罕马背鞍座挂点（Bone: Saddle）",
+    "rightHand": "武器挂点（Bone: HandR）",
+    "brambleCloak": "红荆棘披挂挂点（Bone: BrambleRoot）",
+    "displacementRoot": "位移读取 Root (Bone: Root) 的 position 轨道，非骨骼根运动"
+  },
+  "integrationNotes": "mount/dismount/mountedAttack 为新增语义类别，不属于现有 CharacterRig 通用姿态；演出负责人需按工作流 §6 在 CharacterRig 与场景公开能力中新增安全默认实现后接入，本资产包不修改 client/server/shared。"
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "generatedOn": "2026-11-28T06:40:22.094Z",
+  "scope": "visual-assets-only",
+  "previewUrl": "http://127.0.0.1:5209/",
+  "asset": {
+    "file": "model/wuliuqi.glb",
+    "bytes": 674172,
+    "megabytes": 0.674172,
+    "mebibytes": 0.6429405212402344,
+    "sha256": "2e70453a003a5f4b56fe874f1f83f80c3c4739cb5983ee63d0393b5288c0d5da",
+    "magic": "glTF",
+    "version": 2,
+    "declaredLength": 674172,
+    "fileLength": 674172,
+    "jsonBytes": 72876,
+    "jsonChunkType": "4e4f534a",
+    "chunks": [
+      {
+        "type": 1313821514,
+        "length": 72876,
+        "offset": 20
+      },
+      {
+        "type": 5130562,
+        "length": 601268,
+        "offset": 72904
+      }
+    ],
+    "externalResources": false,
+    "embeddedImages": 36,
+    "rawSkin": {
+      "passed": false,
+      "issues": [
+        "Invalid inverse bind matrices",
+        "Skin index outside joint range",
+        "Skin weights are not normalized"
+      ],
+      "verticesChecked": 1346
+    }
+  },
+  "model": {},
+  "animations": {},
+  "gltfLoaderReload": {},
+  "sourcePreviewValidation": {},
+  "previewRegression": {},
+  "mobilePreview": {},
+  "finalCaptureSamples": [],
+  "checks": {
+    "glbHeaderAndChunks": true,
+    "embeddedResources": true,
+    "skeletonAndNormalizedWeights": false,
+    "animationClips": false,
+    "pbrMaterialMaps": false,
+    "loadedTextureObjects": false,
+    "groundedRestFeet": false,
+    "denseRegularGroundContact": false,
+    "deathGroundContact141Points": false,
+    "reverseAnimation141Points": false,
+    "reviveRestoresRest": false,
+    "attackSlash0VisibleAndForward": false,
+    "castCutRingVisible": false,
+    "effectsHiddenAtRest": false,
+    "walkHasNoHorizontalRootDisplacement": false,
+    "allEightAnimationButtons": false,
+    "oneShotReturnsToIdle": false,
+    "deadKeepsTerminalPose": false,
+    "mobile390NoHorizontalOverflow": false,
+    "noPageErrors": false,
+    "glbUnder4MiB": true,
+    "trianglesAtMost65000": false,
+    "sourceStatsMatchReload": false,
+    "previewApiContract": false,
+    "validationEndpointWritable": false,
+    "fatalError": false
+  },
+  "failedChecks": [],
+  "limitations": [
+    "该报告只验证伍六七视觉资产、动画、预览交互与 GLB 结构，不覆盖游戏规则或生产角色注册。",
+    "接地采样允许 6mm 数值容差；截图与数值采样不能替代人工造型、节奏和美术质量评审。"
+  ],
+  "fatalError": "page.evaluate: Error: THREE.GLTFLoader: setMeshoptDecoder must be called before loading compressed files\n    at GLTFMeshoptCompression.loadBufferView (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:896:17)\n    at http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:1631:46\n    at GLTFParser._invokeOne (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:1585:22)\n    at GLTFParser.getDependency (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:1630:29)\n    at GLTFParser.loadAccessor (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:1748:36)\n    at GLTFParser.getDependency (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:1627:29)\n    at assignAttributeAccessor (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:2693:19)\n    at addPrimitiveAttributes (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:2700:18)\n    at GLTFParser.loadGeometries (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:2146:29)\n    at GLTFParser.loadMesh (http://127.0.0.1:5209/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=0bc19d4f:2177:25)"
+}

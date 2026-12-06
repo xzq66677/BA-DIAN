@@ -1,0 +1,23 @@
+{
+  "exported": {
+    "file": "model/wild-hunt-heathcliff.glb",
+    "bytes": 2754620,
+    "sha256": "988b1acd2199442ad919209aedb18dfc2fc94a58e5e62ec62d31be904881eebd"
+  },
+  "sha256": "988b1acd2199442ad919209aedb18dfc2fc94a58e5e62ec62d31be904881eebd",
+  "validationErrors": [],
+  "shots": [
+    "preview-idle.png",
+    "preview-mount-stride.png",
+    "preview-mounted-rest.png",
+    "preview-charge-impact.png",
+    "preview-charge-end.png",
+    "preview-dismount-stride.png",
+    "preview-dismount-landed.png",
+    "preview-attack-swing.png",
+    "preview-dead.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

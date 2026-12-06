@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "generatedOn": "2026-11-28T06:42:13.867Z",
+  "scope": "visual-assets-only",
+  "previewUrl": "http://127.0.0.1:5208/",
+  "asset": {
+    "file": "model/chuixiao.glb",
+    "bytes": 654500,
+    "megabytes": 0.6545,
+    "mebibytes": 0.6241798400878906,
+    "sha256": "3a33330546efca213e19340a171207638a7e7fe871752fd7f0809a669ec86592",
+    "magic": "glTF",
+    "version": 2,
+    "declaredLength": 654500,
+    "fileLength": 654500,
+    "jsonBytes": 78784,
+    "jsonChunkType": "4e4f534a",
+    "chunks": [
+      {
+        "type": 5130562,
+        "length": 575688
+      }
+    ],
+    "externalResources": false,
+    "embeddedImages": 36
+  },
+  "model": {},
+  "animations": {},
+  "gltfLoaderReload": {},
+  "sourcePreviewValidation": {},
+  "previewRegression": {},
+  "mobilePreview": {},
+  "finalCaptureSamples": [],
+  "checks": {
+    "glbHeader": true,
+    "embeddedResources": true,
+    "skeletonAndWeights": false,
+    "animationClips": false,
+    "embeddedPbrMaps": false,
+    "groundedFeet": false,
+    "regularClipGroundContact": false,
+    "deathGroundContact": false,
+    "reverseAnimation141Points": false,
+    "reviveRestoresBoundary": false,
+    "attackNoteVisible": false,
+    "castSoundRingVisible": false,
+    "hiddenEffectsAtRest": false,
+    "walkHasNoHorizontalRootDisplacement": false,
+    "allPreviewControls": false,
+    "oneShotReturnsToIdle": false,
+    "deadKeepsTerminalPose": false,
+    "mobileNoHorizontalOverflow": false,
+    "noPageErrors": false,
+    "glbSizeUnder4MiB": true,
+    "triangleTarget65k": false,
+    "sourceStatsContract": false,
+    "previewApiContract": false,
+    "validationEndpointWritable": false,
+    "fatalError": false
+  },
+  "limitations": [
+    "该报告只验证吹箫哥视觉资产、动画、预览交互与 GLB 结构，不覆盖游戏规则或生产角色注册。",
+    "idle、walk、flinch、dead 与 reviveRise 的 Root.position 轨道用于垂直贴地修正；行走检查只约束水平根位移。",
+    "截图与数值采样不能替代人工对造型、节奏和美术质量的评审。"
+  ],
+  "fatalError": "page.evaluate: Error: THREE.GLTFLoader: setMeshoptDecoder must be called before loading compressed files\n    at GLTFMeshoptCompression.loadBufferView (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:896:17)\n    at http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:1631:46\n    at GLTFParser._invokeOne (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:1585:22)\n    at GLTFParser.getDependency (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:1630:29)\n    at GLTFParser.loadAccessor (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:1748:36)\n    at GLTFParser.getDependency (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:1627:29)\n    at assignAttributeAccessor (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:2693:19)\n    at addPrimitiveAttributes (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:2700:18)\n    at GLTFParser.loadGeometries (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:2146:29)\n    at GLTFParser.loadMesh (http://127.0.0.1:5208/@fs/D:/AI%E5%B7%A5%E4%BD%9C%E5%8C%BA/badian-game-slot-hero-effects/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=503cc432:2177:25)"
+}

@@ -1,0 +1,23 @@
+{
+  "source": "D:\\AI工作区\\badian-game-slot-hero-effects\\artifacts\\collab\\wild-hunt-heathcliff\\evidence\\gen3d-foot-result.json",
+  "files": [
+    {
+      "key": "PreviewImageUrl",
+      "file": "previewimageurl.png",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1379431822/preview_05d506b8-dbb8-48b8-bd55-426a4d54fdff_0.png?q-sign-algorithm=sha1&q-ak=REDACTED&q-sign-time=1795696665%3B1795783064&q-key-time=1795696665%3B1795783064&q-header-list=host&q-url-param-list=&q-signature=REDACTED",
+      "bytes": 83820
+    },
+    {
+      "key": "Url",
+      "file": "url.zip",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1379431822/05d506b8-dbb8-48b8-bd55-426a4d54fdff_0.zip?q-sign-algorithm=sha1&q-ak=REDACTED&q-sign-time=1795696665%3B1795783064&q-key-time=1795696665%3B1795783064&q-header-list=host&q-url-param-list=&q-signature=REDACTED",
+      "bytes": 39885304
+    },
+    {
+      "key": "Url",
+      "file": "url.glb",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1379431822/05d506b8-dbb8-48b8-bd55-426a4d54fdff_0.glb?q-sign-algorithm=sha1&q-ak=REDACTED&q-sign-time=1795696665%3B1795783064&q-key-time=1795696665%3B1795783064&q-header-list=host&q-url-param-list=&q-signature=REDACTED",
+      "bytes": 49678288
+    }
+  ]
+}

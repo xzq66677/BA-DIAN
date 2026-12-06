@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>希斯克利夫·狂猎 · GLB 资产实验室</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif; background: #0b0b0e; color: #efe6dd; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; overflow: hidden; background: radial-gradient(circle at 50% 40%, #2a1114 0, #0b0b0e 68%); }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; height: 100vh; }
+    #stage { position: relative; min-width: 0; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .brand { position: absolute; left: 28px; top: 22px; pointer-events: none; }
+    .eyebrow { color: #d5685a; letter-spacing: .22em; font-size: 11px; font-weight: 700; }
+    h1 { margin: 8px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 3.6vw, 52px); font-weight: 500; letter-spacing: -.03em; text-shadow: 0 4px 24px #000; }
+    .subtitle { color: #a9908a; font-size: 12px; }
+    .view-hint { position: absolute; left: 28px; bottom: 22px; color: #8c7671; font-size: 12px; pointer-events: none; }
+    aside { padding: 26px 22px; background: linear-gradient(180deg, rgba(22, 14, 16, .97), rgba(8, 7, 9, .98)); border-left: 1px solid #43272b; overflow-y: auto; }
+    .panel-label { color: #d5685a; font-size: 10px; letter-spacing: .18em; font-weight: 700; text-transform: uppercase; }
+    h2 { margin: 9px 0 7px; font: 500 22px Georgia, serif; }
+    .description { margin: 0 0 20px; color: #a9908a; font-size: 12px; line-height: 1.7; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { appearance: none; border: 1px solid #553038; border-radius: 9px; padding: 10px 8px; background: #1e1417; color: #efe6dd; font: inherit; font-size: 11px; cursor: pointer; transition: background .18s, border-color .18s, transform .18s; }
+    button:hover { background: #331b20; border-color: #c0594c; }
+    button:active { transform: translateY(1px); }
+    button.primary { grid-column: 1 / -1; padding: 12px; border-color: #d5685a; background: linear-gradient(135deg, #d5685a, #8c2f3c); color: #160b0d; font-weight: 750; }
+    button.hero { grid-column: 1 / -1; border-color: #e0763f; background: linear-gradient(135deg, #7d2c22, #3a1418); color: #ffdcc4; font-weight: 700; }
+    button.active { border-color: #ff9d8e; background: #4a2227; }
+    .section { margin-top: 22px; padding-top: 18px; border-top: 1px solid #382026; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-top: 12px; }
+    .stat span { display: block; color: #8c716d; font-size: 10px; margin-bottom: 4px; }
+    .stat strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .status { min-height: 54px; margin-top: 16px; padding: 10px 12px; border: 1px solid #4b2830; border-radius: 8px; color: #d8b8b4; background: #130c0e; font-size: 11px; line-height: 1.55; }
+    .timeline { margin-top: 16px; }
+    .timeline-labels { display: flex; justify-content: space-between; color: #8c716d; font-size: 10px; margin-bottom: 7px; }
+    input[type="range"] { width: 100%; accent-color: #d5685a; }
+    .progress { height: 3px; margin-top: 10px; background: #382026; border-radius: 3px; overflow: hidden; }
+    #progressBar { height: 100%; width: 0; background: linear-gradient(90deg, #d53a26, #ffb35a); }
+    .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: #a9908a; font-size: 11px; }
+    .check::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #e0594a; box-shadow: 0 0 10px #ff3a18; }
+    @media (max-width: 760px) {
+      body { overflow: auto; }
+      main { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+      #stage { height: 58vh; min-height: 390px; }
+      aside { border-left: 0; border-top: 1px solid #43272b; padding: 22px 18px 30px; }
+      .brand { left: 18px; top: 18px; }
+      .view-hint { left: 18px; bottom: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="stage" aria-label="希斯克利夫·狂猎三维模型预览">
+      <div class="brand">
+        <div class="eyebrow">BA-DIAN · CHARACTER ASSET LAB</div>
+        <h1>希斯克利夫 · 狂猎</h1>
+        <div class="subtitle">WILD HUNT HEATHCLIFF / wild-hunt-heathcliff-ai / 高精度图生3D</div>
+      </div>
+      <div class="view-hint">拖拽旋转 · 滚轮缩放 · 拖动时间轴逐帧检查上马/下马接触点</div>
+    </section>
+    <aside>
+      <div class="panel-label">AI-generated 400k-face PBR / GLB 2.0</div>
+      <h2>狂猎不息，杜拉罕疾驰</h2>
+      <p class="description">独眼燃烬的狂猎者与幽马「杜拉罕」。红荆棘披挂、玻璃碎片长剑；支持上马、下马与附带位移的骑乘冲锋攻击。</p>
+      <div class="actions" aria-label="动画控制">
+        <button data-clip="mount" class="hero" type="button">上马 · mount</button>
+        <button data-clip="mountedAttack" class="hero" type="button">上马攻击（位移）· mountedAttack</button>
+        <button data-clip="dismount" class="hero" type="button">下马 · dismount</button>
+        <button data-clip="idle" class="active" type="button">待机</button>
+        <button data-clip="walk" type="button">行走</button>
+        <button data-clip="attackSwing" type="button">下马挥剑</button>
+        <button data-clip="flinch" type="button">受击</button>
+        <button data-clip="dead" type="button">倒地</button>
+        <button data-clip="reviveRise" type="button">复活</button>
+        <button data-clip="cheer" type="button">胜利</button>
+        <button id="export" type="button" class="primary">导出 GLB 到 model/</button>
+      </div>
+      <div class="timeline">
+        <div class="timeline-labels"><span>逐帧时间轴</span><span id="timeLabel">0.00 / 4.00s</span></div>
+        <input id="timeline" type="range" min="0" max="1000" value="0" aria-label="动画时间轴" />
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="status" id="status" aria-live="polite">资产就绪。选择「上马 / 上马攻击 / 下马」检查骑乘接触点与位移。</div>
+      <div class="section">
+        <div class="panel-label">资产预算</div>
+        <div class="stats">
+          <div class="stat"><span>三角面</span><strong id="triangles">—</strong></div>
+          <div class="stat"><span>模型态</span><strong id="bones">2 (徒步/骑乘)</strong></div>
+          <div class="stat"><span>网格 / 材质</span><strong id="meshes">—</strong></div>
+          <div class="stat"><span>高度</span><strong id="height">—</strong></div>
+          <div class="stat"><span>动画片段</span><strong id="clips">—</strong></div>
+          <div class="stat"><span>内嵌纹理</span><strong id="textures">—</strong></div>
+        </div>
+        <div class="check">独眼（猩红燃烬眼）+ 杜拉罕马骨架保留</div>
+        <div class="check">位移读取 ChargeOffset.position.z，不烘入根运动</div>
+      </div>
+    </aside>
+  </main>
+  <script type="module" src="/ai-main.js"></script>
+</body>
+</html>
